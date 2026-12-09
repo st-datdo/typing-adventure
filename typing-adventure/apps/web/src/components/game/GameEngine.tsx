@@ -2,6 +2,7 @@
 
 import { useEffect, useCallback, useState, useRef, type CSSProperties } from 'react'
 import { useSession, signOut } from 'next-auth/react'
+import dynamic from 'next/dynamic'
 import { useGameEngine } from '@/hooks/useGameEngine'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -20,8 +21,9 @@ import { SyncIndicator } from '@/components/auth/SyncIndicator'
 import { TopBar } from '@/components/ui/TopBar'
 import { Icon } from '@/components/ui/icons/Icon'
 import { SceneBackdrop } from '@/components/decor/SceneBackdrop'
-import { GameOwl } from './GameOwl'
-import { ComboBurst } from './ComboBurst'
+import { OwlDock } from './fx/OwlDock'
+import { useFxStore } from '@/stores/fx-store'
+import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureSpace } from '@/lib/game-input'
 
@@ -30,6 +32,28 @@ import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import { isModeAllowed } from '@typing-adventure/game-engine'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
+
+const loadTierRunner = () => import('./fx/TierRunner')
+const loadFxBackdrop = () => import('./fx/FxBackdrop')
+const loadTierConfetti = () => import('./fx/TierConfetti')
+const TierRunner = dynamic(() => loadTierRunner().then((m) => m.TierRunner), { ssr: false })
+const FxBackdrop = dynamic(() => loadFxBackdrop().then((m) => m.FxBackdrop), { ssr: false })
+const TierConfetti = dynamic(() => loadTierConfetti().then((m) => m.TierConfetti), {
+  ssr: false,
+})
+
+function whenIdle(cb: () => void): () => void {
+  const w = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+    cancelIdleCallback?: (id: number) => void
+  }
+  if (w.requestIdleCallback) {
+    const id = w.requestIdleCallback(cb, { timeout: 1500 })
+    return () => w.cancelIdleCallback?.(id)
+  }
+  const t = setTimeout(cb, 300)
+  return () => clearTimeout(t)
+}
 
 const enter = (i: number) => ({ '--i': i }) as CSSProperties
 
@@ -46,6 +70,20 @@ export function GameEngine() {
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
   const [navOpen, setNavOpen] = useState(false)
+  const fxPop = useFxStore((s) => s.pop)
+  const fxWord = useFxStore((s) => s.word)
+  const fxSuper = useFxStore((s) => s.superMode)
+  const fxSky = useFxStore((s) => s.sky)
+
+  useEffect(
+    () =>
+      whenIdle(() => {
+        loadTierRunner()
+        loadFxBackdrop()
+        loadTierConfetti().then((m) => m.prefetchCanvas())
+      }),
+    [],
+  )
   const flashIdRef = useRef(0)
   const [lastKeyFlash, setLastKeyFlash] = useState<{
     key: string
@@ -328,6 +366,12 @@ export function GameEngine() {
     [handleKeypress, focusInput],
   )
 
+  useEffect(() => {
+    useFxStore
+      .getState()
+      .dispatch({ type: 'suppress', value: showCelebration || panel !== 'none' || navOpen })
+  }, [showCelebration, panel, navOpen])
+
   const lang = settings.lang
   const greetName = session?.user
     ? settings.playerName || session.user.name || session.user.email
@@ -337,11 +381,14 @@ export function GameEngine() {
     : settings.playerAvatar
 
   const playing = gameState.startTime !== null && !gameState.isFinished
+  const overlayOpen = showCelebration || panel !== 'none' || navOpen
+  const fxSuppressed = overlayOpen || gameState.startTime === null || gameState.isFinished
 
   return (
     <div
       className="ta-screen"
       data-playing={playing ? 'true' : 'false'}
+      data-fx-sky={fxSky ?? undefined}
       onClick={(e) => {
         const target = e.target as HTMLElement
         if (
@@ -373,6 +420,8 @@ export function GameEngine() {
         onOpenHistory={() => setPanel('history')}
       />
 
+      <FxBackdrop suppressed={fxSuppressed} />
+
       <div className="ta-head kr-enter" style={enter(0)}>
         <TopBar
           start={
@@ -389,9 +438,12 @@ export function GameEngine() {
             </button>
           }
           title={
-            <>
-              <GameOwl playing={playing} /> Typing Adventure
-            </>
+            <OwlDock
+              playing={playing}
+              combo={gameState.isFinished ? 0 : gameState.combo}
+              suppressed={fxSuppressed}
+              keyStamp={gameState.totalKeystrokes}
+            />
           }
           subtitle={t(lang, 'subtitle')}
           end={
@@ -445,8 +497,16 @@ export function GameEngine() {
           <StatsBar gameState={gameState} />
         </div>
         <div className="kr-enter word-stage" style={enter(2)}>
-          <WordDisplay gameState={gameState} onCustomText={() => setPanel('customText')} />
-          <ComboBurst suppressed={showCelebration || panel !== 'none' || navOpen} />
+          <WordDisplay
+            gameState={gameState}
+            onCustomText={() => setPanel('customText')}
+            pop={fxPop}
+            word={fxWord}
+            superMode={fxSuper}
+            fxSuppressed={fxSuppressed}
+            runnerSlot={<TierRunner suppressed={fxSuppressed} />}
+          />
+          <ComboLabel suppressed={fxSuppressed} />
         </div>
         <div
           className={`kr-enter kb-stage${settings.fingerGuide ? ' kb-stage--hands' : ''}`}
@@ -521,6 +581,7 @@ export function GameEngine() {
 
       <ComboAnnouncer />
       <SyncIndicator status={syncStatus} />
+      <TierConfetti suppressed={fxSuppressed} />
     </div>
   )
 }
