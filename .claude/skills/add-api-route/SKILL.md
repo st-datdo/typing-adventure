@@ -8,4 +8,8 @@ description: Use when creating a new Next.js API route under apps/web/src/app/ap
 3. Zod schema cho query/body ở đầu file.
 4. Guard: `getSessionUser` hoặc `requireAdmin`.
 5. Thêm client function trong `apps/web/src/lib/api/`.
-6. Verify: `pnpm --filter web build` + gọi thử bằng curl localhost.
+6. Verify (trong `typing-adventure/`):
+   - `pnpm --filter @typing-adventure/web test`
+   - `pnpm --filter @typing-adventure/web lint`
+   - `pnpm --filter @typing-adventure/web build`
+   - Gọi thử bằng curl localhost.

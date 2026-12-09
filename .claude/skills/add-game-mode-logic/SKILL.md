@@ -20,5 +20,5 @@ description: Use when adding or changing gameplay logic — a new game mode, sco
 7. i18n: thêm key vào **cả** `packages/i18n/src/vi.ts` và `en.ts` (key đặt theo mẫu sẵn có, vd `modeXxx`, `tipXxx`). `TranslationKey` lấy từ `vi`, thiếu key bên `en` sẽ lỗi type.
 8. Verify:
    - `pnpm test`
-   - `pnpm --filter web build`
+   - `pnpm --filter @typing-adventure/web build`
    - `pnpm dev` → chơi thử mode/logic mới trên trình duyệt, kiểm tra cả VI và EN.
