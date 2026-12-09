@@ -12,3 +12,6 @@
 
 # Agent board log (tools/agent-board)
 .agent-board/
+
+# Project Hub runtime env (written by Hub, never commit)
+.env.hub
