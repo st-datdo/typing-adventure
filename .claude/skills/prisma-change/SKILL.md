@@ -24,6 +24,6 @@ description: Use when changing the database schema — adding/altering a Prisma 
    ```
    Tìm chỗ dùng model trong `apps/web/src/app/api/**` và `lib/**`; cập nhật `select`, Zod schema và type liên quan.
 7. Verify:
-   - `pnpm --filter web build`
+   - `pnpm --filter @typing-adventure/web build`
    - `pnpm test`
    - Gọi thử API bị ảnh hưởng bằng curl localhost hoặc mở `pnpm --filter @typing-adventure/db db:studio` kiểm tra dữ liệu.
