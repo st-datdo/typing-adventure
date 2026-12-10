@@ -4,32 +4,19 @@ Trạng thái: draft
 Lesson/PR: <LNN hoặc #PR>
 
 ## Mục tiêu
-- <1-3 gạch: kết quả người dùng/hệ thống thấy được>
+<1-3 gạch: kết quả người dùng/hệ thống thấy được, và thứ cố ý không làm>
 
-## Ngoài phạm vi
-- <thứ cố ý không làm, để reviewer không hỏi>
-
-## File thay đổi (dự đoán)
-- `<đường dẫn từ gốc repo>` (thêm|sửa)
+## File thay đổi
+<mỗi dòng một file sẽ tạo/sửa; hook guard-scope chỉ cho sửa file có trong mục này>
+- `src/foo.ts`: lý do
+Ghi chú: đường dẫn có dấu `/` ở cuối (vd `src/lib/`) nghĩa là cả thư mục.
 
 ## Interface chạm tới
-- Hàm export: `<chữ ký>`
-- HTTP: <route, status, header>
-- Env / dependency mới: <tên hoặc "không">
+<hàm export, route HTTP, env/dependency mới; ghi "không" nếu không có>
 
-## Verify
-```bash
-<lệnh cụ thể, kết quả mong đợi>
-```
-
-## Tự review
-1. Đoán được diff chưa? <có/không, file nào còn mơ hồ>
-2. Interface nào người khác đang dùng? <caller hiện có>
-3. Rollback thế nào? <revert commit / tắt cờ>
+## Cách kiểm
+<lệnh cụ thể và kết quả mong đợi>
 
 ## Lịch sử
-- v1 <giờ từ `date '+%F %H:%M'`, chạy ngay trước khi commit plan; không ước lượng>: bản đầu.
-- v2 <`date '+%F %H:%M'`>: <đổi gì, vì sao> (sửa Lịch sử trước khi sửa code).
-
-## Thực tế
-<điền sau khi code: file thật, 3 nhóm khớp / dự đoán mà không đổi / đổi mà không dự đoán, tỉ lệ khớp, design round 2>
+<mỗi lần đổi hướng một dòng, giờ lấy từ `date '+%F %H:%M'`; sửa ở đây trước khi sửa code>
+- v1 <YYYY-MM-DD HH:MM>: bản đầu.
