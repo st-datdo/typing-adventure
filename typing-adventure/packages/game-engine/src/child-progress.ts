@@ -14,7 +14,7 @@ import { EMPTY_PET, PET_KINDS } from './pet'
 const MAX_COUNT = 1_000_000
 const MAX_STICKERS = 2000
 const MAX_STICKER_LENGTH = 16
-const MINI_GAMES: MiniGameId[] = ['balloon', 'picture']
+const MINI_GAMES: MiniGameId[] = ['balloon', 'picture', 'meteor']
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 export function emptyChildProgress(): ChildProgress {
@@ -64,7 +64,7 @@ function normalizeDaily(v: unknown): DailyPlay {
 
 function normalizePet(v: unknown): PetState {
   if (!isRecord(v)) return EMPTY_PET
-  const kind = PET_KINDS.find(k => k === v.kind) ?? null
+  const kind = PET_KINDS.find((k) => k === v.kind) ?? null
   if (kind === null) return EMPTY_PET
   return { kind, days: count(v.days), lastDay: day(v.lastDay) }
 }
@@ -86,21 +86,28 @@ export function normalizeChildProgress(raw: unknown): ChildProgress {
   const games = isRecord(raw.games) ? raw.games : {}
   const stickers = Array.isArray(little.stickers)
     ? little.stickers
-      .filter((s): s is string => typeof s === 'string' && s.length > 0 && s.length <= MAX_STICKER_LENGTH)
-      .slice(0, MAX_STICKERS)
+        .filter(
+          (s): s is string =>
+            typeof s === 'string' && s.length > 0 && s.length <= MAX_STICKER_LENGTH,
+        )
+        .slice(0, MAX_STICKERS)
     : []
   return {
     little: {
       progress: normalizeProgress(little.progress),
       stickers,
       daily: normalizeDaily(little.daily),
-      dailyLimit: typeof little.dailyLimit === 'number' && Number.isFinite(little.dailyLimit)
-        ? clampDailyLimit(little.dailyLimit)
-        : DEFAULT_DAILY_LIMIT,
+      dailyLimit:
+        typeof little.dailyLimit === 'number' && Number.isFinite(little.dailyLimit)
+          ? clampDailyLimit(little.dailyLimit)
+          : DEFAULT_DAILY_LIMIT,
       pet: normalizePet(little.pet),
     },
     games: { best: normalizeGameMap(games.best), plays: normalizeGameMap(games.plays) },
-    updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? Math.max(0, raw.updatedAt) : 0,
+    updatedAt:
+      typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+        ? Math.max(0, raw.updatedAt)
+        : 0,
   }
 }
 
@@ -120,7 +127,11 @@ function mergeProgress(a: LetterProgress, b: LetterProgress): LetterProgress {
 
 function mergeDaily(a: DailyPlay, b: DailyPlay): DailyPlay {
   if (a.date === b.date) {
-    return { date: a.date, sessions: Math.max(a.sessions, b.sessions), bonus: Math.max(a.bonus, b.bonus) }
+    return {
+      date: a.date,
+      sessions: Math.max(a.sessions, b.sessions),
+      bonus: Math.max(a.bonus, b.bonus),
+    }
   }
   return a.date > b.date ? a : b
 }
@@ -129,7 +140,11 @@ function mergePet(a: PetState, b: PetState, aNewer: boolean): PetState {
   if (a.kind === null) return b
   if (b.kind === null) return a
   if (a.kind === b.kind) {
-    return { kind: a.kind, days: Math.max(a.days, b.days), lastDay: a.lastDay > b.lastDay ? a.lastDay : b.lastDay }
+    return {
+      kind: a.kind,
+      days: Math.max(a.days, b.days),
+      lastDay: a.lastDay > b.lastDay ? a.lastDay : b.lastDay,
+    }
   }
   if (a.days !== b.days) return a.days > b.days ? a : b
   return aNewer ? a : b
@@ -173,7 +188,11 @@ export function mergeChildProgress(a: ChildProgress, b: ChildProgress): ChildPro
 function sortedJson(v: unknown): string {
   return JSON.stringify(v, (_key, value: unknown) => {
     if (!isRecord(value)) return value
-    return Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]))
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((k) => [k, value[k]]),
+    )
   })
 }
 

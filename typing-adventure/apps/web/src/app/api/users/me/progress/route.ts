@@ -1,13 +1,21 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { prisma, Prisma } from '@typing-adventure/db'
-import { mergeChildProgress, normalizeChildProgress, PET_KINDS } from '@typing-adventure/game-engine'
+import {
+  mergeChildProgress,
+  normalizeChildProgress,
+  PET_KINDS,
+} from '@typing-adventure/game-engine'
 import { getSessionUser } from '@/lib/auth'
 import { ok, err, unauthorized } from '@/lib/api-response'
 
 const count = z.number().int().min(0).max(1_000_000)
 const day = z.string().max(10)
-const gameMap = z.object({ balloon: count.optional(), picture: count.optional() })
+const gameMap = z.object({
+  balloon: count.optional(),
+  picture: count.optional(),
+  meteor: count.optional(),
+})
 
 const childProgressSchema = z.object({
   little: z.object({
@@ -67,9 +75,10 @@ export async function PUT(req: NextRequest) {
         where: { userId: user.id },
         select: { data: true },
       })
-      const next = parsed.data.replace || !row
-        ? incoming
-        : mergeChildProgress(normalizeChildProgress(row.data), incoming)
+      const next =
+        parsed.data.replace || !row
+          ? incoming
+          : mergeChildProgress(normalizeChildProgress(row.data), incoming)
       const data = next as unknown as Prisma.InputJsonObject
       await tx.childProgress.upsert({
         where: { userId: user.id },

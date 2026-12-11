@@ -79,6 +79,22 @@ export {
   balloonSpeed,
 } from './balloon-game'
 
+export type { Meteor, MeteorGameState, MeteorHit } from './meteor-game'
+export {
+  METEOR_LIVES,
+  METEOR_WAVES,
+  METEOR_SPAWN_MS,
+  METEOR_MAX_ON_SCREEN,
+  createMeteorGame,
+  tickMeteors,
+  typeMeteor,
+  meteorSpeed,
+  meteorWaveSize,
+  meteorMaxLength,
+  pickMeteorWord,
+  meteorStars,
+} from './meteor-game'
+
 export type { PictureGameState, PictureOutcome } from './picture-game'
 export {
   KID_PICTURE_WORDS,
