@@ -44,6 +44,7 @@ export type {
   CampaignProgress,
   CampaignStageStatus,
   CampaignStageView,
+  GhostSource,
 } from './types'
 
 export {
@@ -154,6 +155,7 @@ export {
   generateLessonWords,
   generateChallengeWords,
 } from './words'
+export { LEVELS, isLevel } from './levels'
 
 // Scoring
 export {
@@ -168,6 +170,15 @@ export {
 } from './scoring'
 
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
+
+export {
+  GHOST_SOURCES,
+  GHOST_AVERAGE_WINDOW,
+  resolveGhostWpm,
+  ghostIndex,
+  supportsGhost,
+  beatGhost,
+} from './ghost'
 export type { SessionClaim } from './plausibility'
 
 // Achievements

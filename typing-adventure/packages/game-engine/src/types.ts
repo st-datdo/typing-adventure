@@ -6,6 +6,7 @@ export type Theme = 'dark' | 'light' | 'colorful'
 export type SpeechRate = 'slow' | 'normal' | 'fast'
 export type Lang = 'vi' | 'en'
 export type AgeGroup = 'little' | 'kid' | 'big'
+export type GhostSource = 'off' | 'best' | 'average' | 'last'
 
 export interface AgeProfile {
   allowedModes: GameMode[]

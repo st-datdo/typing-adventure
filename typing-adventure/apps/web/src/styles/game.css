@@ -403,6 +403,35 @@
   transition: width var(--duration-normal) var(--ease-out);
 }
 
+.progress-bar:has(.ghost-marker) {
+  position: relative;
+  overflow: visible;
+}
+
+.ghost-marker {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  font-size: 22px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+  pointer-events: none;
+  transition:
+    left 100ms linear,
+    opacity var(--duration-normal) var(--ease-out);
+}
+
+.ghost-marker[data-ahead='true'] {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-marker {
+    transition: none;
+  }
+}
+
 .btn-custom-text {
   min-height: 44px;
   min-width: 44px;
@@ -1058,6 +1087,7 @@
 }
 
 .new-record,
+.beat-ghost,
 .record-close {
   display: inline-block;
   padding: 4px 16px;
@@ -1065,7 +1095,8 @@
   font-weight: 800;
 }
 
-.new-record {
+.new-record,
+.beat-ghost {
   background-color: var(--kr-play);
   color: var(--kr-on-play);
   box-shadow: 0 3px 0 var(--sun-deep);

@@ -10,7 +10,9 @@ import type {
   Theme,
   Lang,
   AgeGroup,
+  GhostSource,
 } from '@typing-adventure/game-engine'
+import { GHOST_SOURCES } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
@@ -30,6 +32,7 @@ interface SettingsState {
   playerName: string
   playerAvatar: string
   effectsLevel: EffectsLevel
+  ghostSource: GhostSource
 }
 
 interface SettingsActions {
@@ -47,6 +50,7 @@ interface SettingsActions {
   setPlayerName: (value: string) => void
   setPlayerAvatar: (value: string) => void
   setEffectsLevel: (value: EffectsLevel) => void
+  setGhostSource: (value: GhostSource) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -72,6 +76,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   playerName: '',
   playerAvatar: '🧒',
   effectsLevel: 'lots',
+  ghostSource: 'off',
 }
 
 // Debounced DB sync for settings
@@ -149,9 +154,15 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ effectsLevel: value })
       },
 
+      setGhostSource: (value) => {
+        set({ ghostSource: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ ghostSource: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
+        const ghostSource = GHOST_SOURCES.find((g) => g === s.ghostSource)
         set({
           playerName: profile.name ?? '',
           playerAvatar: profile.avatar ?? '🧒',
@@ -166,6 +177,7 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(s.lang != null && { lang: s.lang as Lang }),
           ...(s.ageGroup != null && { ageGroup: s.ageGroup as AgeGroup }),
           ...(effectsLevel && { effectsLevel }),
+          ...(ghostSource && { ghostSource }),
         })
       },
 
