@@ -38,6 +38,7 @@ Lesson/PR: Hub task 41c01e46 (đề xuất "Tìm hiểu thị trường")
 - `typing-adventure/packages/game-engine/src/dictation.ts`: (thêm) hằng số, `DictationState`/`DictationAnswer`/`DictationResult` và các pure function bên dưới, random truyền vào qua `rng`.
 - `typing-adventure/packages/game-engine/src/types.ts`: (sửa) `MiniGameId` thêm `'dictation'`.
 - `typing-adventure/packages/game-engine/src/child-progress.ts`: (sửa) `MINI_GAMES` thêm `'dictation'`.
+- `typing-adventure/apps/web/src/app/api/users/me/progress/route.ts`: (sửa) schema `gameMap` của PUT nhận thêm khoá `dictation`, để sao và lượt Nghe-chép không bị zod bỏ khi đồng bộ.
 - `typing-adventure/packages/game-engine/src/index.ts`: (sửa) export dictation.
 - `typing-adventure/apps/web/src/components/games/DictationGame.tsx`: (thêm) các phase intro/play/end, ô chữ, nút 🔊 Nghe lại (còn n), 💡 Gợi ý, ⌫ Xoá, ✅ Nộp. Phím: chữ cái qua `useLetterKeys`, Backspace/Enter/Space qua một listener keydown riêng. Có `BigKeyboard` để bấm bằng chuột/cảm ứng. Hiện cảnh báo khi trình duyệt không có `speechSynthesis`. Ghi sao bằng `useGamesStore.recordResult('dictation', stars)`.
 - `typing-adventure/apps/web/src/components/games/DictationReview.tsx`: (thêm) danh sách từ sai (đã gõ → đáp án).
@@ -66,4 +67,5 @@ Lesson/PR: Hub task 41c01e46 (đề xuất "Tìm hiểu thị trường")
 
 ## Lịch sử
 - v1 2026-12-11 15:42: bản đầu. Đổi so với đề xuất: dùng mini-game `/games` thay cho `GameMode`, chỉ tiếng Anh, chấm theo cả từ và có thêm % ký tự đúng.
+- v2 2026-12-11 16:39: review L7 vòng 2: PUT `/api/users/me/progress` dùng `z.object({ balloon, picture })` nên bỏ khoá `dictation`. Thêm `route.ts` vào File thay đổi để schema nhận `dictation`.
 - 11/12/2026: duyệt
