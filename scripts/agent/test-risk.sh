@@ -23,75 +23,111 @@ ko() {
 }
 
 expect_risk() {
-  local name=$1 want=$2 input=$3 out rc
-  shift 3
+  local name=$1 input=$2 want out rc
+  shift 2
+  want=$(printf '%s\n' "$@")
   out=$(printf '%b' "$input" | bash "$risk" 2>&1)
   rc=$?
-  local good=1 p
-  [ "$rc" = "0" ] || good=0
-  [ "${out%%$'\n'*}" = "risk=$want" ] || good=0
-  for p in "$@"; do
-    grep -qF -- "$p" <<< "$out" || good=0
-  done
-  if [ "$good" = "1" ]; then
-    ok "$name -> risk=$want"
+  if [ "$rc" = "0" ] && [ "$out" = "$want" ]; then
+    ok "$name -> ${want%%$'\n'*}"
   else
-    ko "$name: expected risk=$want with [$*], got exit $rc:"
+    ko "$name: exit $rc, expected:"
+    printf '%s\n' "$want" | sed 's/^/    /'
+    echo "  got:"
     printf '%s\n' "$out" | sed 's/^/    /'
   fi
 }
 
 pr10='docs/ai-levelup/learner/L07-parallel/task-A.md\nspecs/RG/spec.md\ntyping-adventure/apps/web/src/app/api/auth/register/__tests__/register-limit.test.ts\ntyping-adventure/apps/web/src/app/api/auth/register/route.ts\ntyping-adventure/apps/web/src/lib/__tests__/rate-limit.test.ts\ntyping-adventure/apps/web/src/lib/rate-limit.ts\n'
 pr11='docs/ai-levelup/learner/L07-parallel/task-B.md\nspecs/WM/spec.md\nspecs/WP/spec.md\ntyping-adventure/packages/game-engine/src/__tests__/moderation-v3.test.ts\ntyping-adventure/packages/game-engine/src/moderation.ts\n'
-expect_risk "PR #10 file list (auth register + rate limit)" high "$pr10" \
-  "typing-adventure/apps/web/src/app/api/auth/register/route.ts${tab}high: auth route" \
-  "typing-adventure/apps/web/src/lib/rate-limit.ts${tab}high: rate limit" \
-  "specs/RG/spec.md${tab}standard"
-expect_risk "PR #11 file list (game-engine only)" standard "$pr11" \
-  "typing-adventure/packages/game-engine/src/moderation.ts${tab}standard"
+expect_risk "plain file" "typing-adventure/packages/game-engine/src/scoring.ts\n" "risk=standard"
+expect_risk "workflow file" ".github/workflows/x.yml\n" "risk=high" ".github/workflows/x.yml${tab}github config/workflow"
+expect_risk "auth dir" "src/auth/login.ts\n" "risk=high" "src/auth/login.ts${tab}auth"
+expect_risk "migration file" "typing-adventure/packages/db/prisma/migrations/20261030_x/migration.sql\n" \
+  "risk=high" "typing-adventure/packages/db/prisma/migrations/20261030_x/migration.sql${tab}migration"
+expect_risk "nested package.json" "typing-adventure/apps/web/package.json\n" "risk=high" "typing-adventure/apps/web/package.json${tab}package manifest"
+expect_risk "empty stdin fails closed" "" "risk=high" "-${tab}no paths on stdin (diff unreadable or empty)"
+expect_risk "blank-only stdin fails closed" "\n  \n\r\n" "risk=high" "-${tab}no paths on stdin (diff unreadable or empty)"
+expect_risk "path with .. fails closed" "docs/../README.md\n../etc/passwd\ndocs/..\n" \
+  "risk=high" "docs/../README.md${tab}path escapes repo root" "../etc/passwd${tab}path escapes repo root" "docs/..${tab}path escapes repo root"
+expect_risk "mixed files: only high ones listed" \
+  "docs/readme.md\n.github/workflows/ci.yml\ntyping-adventure/packages/game-engine/src/combo.ts\ntyping-adventure/apps/web/src/lib/auth.ts\ntyping-adventure/pnpm-lock.yaml\n" \
+  "risk=high" ".github/workflows/ci.yml${tab}github config/workflow" "typing-adventure/apps/web/src/lib/auth.ts${tab}auth" "typing-adventure/pnpm-lock.yaml${tab}lockfile"
+expect_risk "PR #10 file list (auth register + rate limit)" "$pr10" "risk=high" \
+  "typing-adventure/apps/web/src/app/api/auth/register/__tests__/register-limit.test.ts${tab}auth" \
+  "typing-adventure/apps/web/src/app/api/auth/register/route.ts${tab}auth" \
+  "typing-adventure/apps/web/src/lib/rate-limit.ts${tab}rate limit"
+expect_risk "PR #11 file list (game-engine only)" "$pr11" "risk=standard"
+expect_risk "control character fails closed" "docs/a\033[2Jb.md\n" "risk=high" "docs/a?[2Jb.md${tab}control character in path"
+expect_risk "tab inside path fails closed" "docs/a\tb.md\n" "risk=high" "docs/a?b.md${tab}control character in path"
+
+out=$(bash "$risk" <&- 2>/dev/null)
+rc=$?
+if [ "$rc" = "0" ] && [ "$out" = "risk=high"$'\n'"-${tab}cannot read stdin" ]; then ok "closed stdin fails closed -> risk=high"; else ko "closed stdin: exit $rc '$out'"; fi
 
 while IFS='|' read -r path why; do
-  expect_risk "high path $path" high "docs/readme.md\n$path\n" "$path${tab}high: $why" "docs/readme.md${tab}standard"
+  expect_risk "high path $path" "docs/readme.md\n$path\n" "risk=high" "$path${tab}$why"
 done <<'EOF'
-typing-adventure/apps/web/src/app/api/auth/[...nextauth]/route.ts|auth route
-typing-adventure/apps/web/src/lib/auth.ts|auth config
-typing-adventure/apps/web/src/lib/admin-guard.ts|admin guard
-typing-adventure/apps/web/src/middleware.ts|route protection middleware
-typing-adventure/apps/web/src/lib/multiplayer/anti-cheat.ts|multiplayer/anti-cheat
-typing-adventure/apps/web/server.ts|socket server
-typing-adventure/packages/db/prisma/migrations/20261030_x/migration.sql|prisma schema/migration
-.github/workflows/ci.yml|github config/workflow
 .github/ISSUE_TEMPLATE/agent-task.yml|github config/workflow
-.claude/agents/issue-runner.md|agent config
+.claude/agents/reviewer-spec.md|agent config
 .claude/rules/game-engine.md|agent config
+.hub/services.compose.yml|hub config
 scripts/agent/ready-gate.sh|repo scripts
 lefthook.yml|git hooks
+.gitleaks.toml|secret scan config
+.mcp.json|agent MCP config
+tools/agent-board/hook-adapter.mjs|agent board hook adapter
+.devcontainer/init-db/01.sql|devcontainer
+typing-adventure/apps/web/src/app/(auth)/login/page.tsx|auth pages
+typing-adventure/apps/web/src/app/api/auth/[...nextauth]/route.ts|auth
+typing-adventure/apps/web/src/lib/auth-helpers.ts|auth
+typing-adventure/apps/web/src/components/AuthButton.tsx|auth
+typing-adventure/apps/web/src/app/admin/dashboard/page.tsx|admin area
+typing-adventure/apps/web/src/app/api/admin/stats/route.ts|admin area
+typing-adventure/apps/web/src/lib/admin-guard.ts|admin guard
+typing-adventure/apps/web/src/lib/rate-limit.ts|rate limit
+typing-adventure/apps/web/src/lib/security-headers.ts|security headers
+typing-adventure/apps/web/src/lib/multiplayer/anti-cheat.ts|multiplayer/anti-cheat
+src/security/policy.ts|security
+typing-adventure/apps/web/src/middleware.ts|route protection middleware
+typing-adventure/apps/web/server.ts|socket server
+typing-adventure/apps/web/next.config.ts|next config (security headers)
+config/client_secret.json|secret
+src/lib/crypto-utils.ts|crypto
+db/migration/V1__init.java|migration
+db/migrate/001_init.rb|migration
+data/fix.sql|sql
+typing-adventure/packages/db/prisma/schema.prisma|prisma schema
+typing-adventure/packages/db/prisma/seed.ts|prisma schema/seed/migration
 package.json|package manifest
-typing-adventure/packages/game-engine/package.json|package manifest
-typing-adventure/pnpm-lock.yaml|lockfile
+web/package-lock.json|lockfile
+web/yarn.lock|lockfile
+api/pom.xml|dependency manifest
+api/build.gradle.kts|dependency manifest
+py/requirements-dev.txt|dependency manifest
+svc/go.mod|dependency manifest
+rs/Cargo.toml|dependency manifest
+typing-adventure/Dockerfile|container config
+typing-adventure/docker-compose.yml|container config
+.devcontainer/docker-compose.devcontainer.yml|devcontainer
+typing-adventure/.env.example|env file
+typing-adventure/apps/web/.env.local|env file
+typing-adventure/apps/web/tsconfig.json|lint/build config
+typing-adventure/apps/web/eslint.config.mjs|lint/build config
+typing-adventure/turbo.json|lint/build config
 EOF
 
-expect_risk "near-miss paths stay standard" standard \
-  "typing-adventure/apps/web/src/lib/auth-helpers.ts\ntyping-adventure/apps/web/src/app/api/authors/route.ts\ntyping-adventure/apps/web/scripts/voice-clips.ts\ntyping-adventure/apps/web/src/lib/rate-limit-store.ts\ndocs/scripts/notes.md\npackage.json.bak\n" \
-  "typing-adventure/apps/web/scripts/voice-clips.ts${tab}standard" "package.json.bak${tab}standard"
-expect_risk "case variants on case-insensitive FS" high ".GitHub/workflows/ci.yml\nTyping-Adventure/apps/web/src/Middleware.ts\n" \
-  ".GitHub/workflows/ci.yml${tab}high: github config/workflow" "Typing-Adventure/apps/web/src/Middleware.ts${tab}high: route protection middleware"
-expect_risk "./ prefix, CRLF, blank lines, no trailing newline" high "\r\n./.claude/hooks/guard-bash.sh\r\n\n  docs/a.md  \ndocs/b.md" \
-  ".claude/hooks/guard-bash.sh${tab}high: agent config" "docs/a.md${tab}standard" "docs/b.md${tab}standard"
-expect_risk "path escaping the repo root" high "typing-adventure/../.github/x\n../etc/passwd\n" \
-  "typing-adventure/../.github/x${tab}high: path escapes repo root" "../etc/passwd${tab}high: path escapes repo root"
-expect_risk "empty stdin fails closed" high "" "high: no paths on stdin"
+expect_risk "near-miss paths stay standard" \
+  "typing-adventure/apps/web/src/app/api/authors/route.ts\ntyping-adventure/apps/web/scripts/voice-clips.ts\ntyping-adventure/apps/web/src/lib/rate-limit-store.ts\ndocs/scripts/notes.md\ndocs/plans/L03-security-headers.md\npackage.json.bak\nmy-migrations.md\n" \
+  "risk=standard"
+expect_risk "case variants on case-insensitive FS" ".GitHub/workflows/ci.yml\nTyping-Adventure/apps/web/src/Middleware.ts\n" \
+  "risk=high" ".GitHub/workflows/ci.yml${tab}github config/workflow" "Typing-Adventure/apps/web/src/Middleware.ts${tab}route protection middleware"
+expect_risk "./ prefix, CRLF, blank lines, no trailing newline" "\r\n./.claude/hooks/guard-bash.sh\r\n\n  docs/a.md  \ndocs/b.md" \
+  "risk=high" ".claude/hooks/guard-bash.sh${tab}agent config"
 
 out=$(printf 'a\n' | bash "$risk" extra 2>&1)
 rc=$?
 if [ "$rc" = "2" ] && grep -q usage <<< "$out"; then ok "argument given: exit 2"; else ko "argument given: got exit $rc '$out'"; fi
-
-out=$(printf '%b' "$pr10" | bash "$risk")
-if [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = "7" ] && [ "$(printf '%s\n' "$out" | tail -n +2 | grep -c "$tab")" = "6" ]; then
-  ok "one line per path with a TAB after the risk line"
-else
-  ko "output format: $out"
-fi
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/gh" <<'EOF'
