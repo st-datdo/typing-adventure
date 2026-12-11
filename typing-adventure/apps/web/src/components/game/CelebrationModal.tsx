@@ -1,7 +1,7 @@
 'use client'
 
 import type { GameState, GameResult } from '@typing-adventure/game-engine'
-import { formatTime, LESSONS, AGE_PROFILES } from '@typing-adventure/game-engine'
+import { formatTime, LESSONS, AGE_PROFILES, beatGhost } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { t, tReplace } from '@typing-adventure/i18n'
@@ -20,6 +20,7 @@ interface CelebrationModalProps {
   onPlayAgain: () => void
   onTryLevel: (level: string) => void
   onPracticeWeak: (chars: string[]) => void
+  ghostWpm?: number | null
 }
 
 export function CelebrationModal({
@@ -28,6 +29,7 @@ export function CelebrationModal({
   onPlayAgain,
   onTryLevel,
   onPracticeWeak,
+  ghostWpm = null,
 }: CelebrationModalProps) {
   const lang = useSettingsStore((s) => s.lang)
   const ageGroup = useSettingsStore((s) => s.ageGroup)
@@ -36,6 +38,7 @@ export function CelebrationModal({
 
   const prevBestWpm = records.bestWpm[gameState.level] ?? 0
   const isNewRecord = result.wpm > 0 && result.wpm >= prevBestWpm
+  const beatOwnGhost = beatGhost(gameState, result, ghostWpm)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -96,6 +99,9 @@ export function CelebrationModal({
         </div>
 
         <div className="celebration-record">
+          {beatOwnGhost && (
+            <span className="beat-ghost record-shine">{t(lang, 'celBeatGhost')}</span>
+          )}
           {showSpeed && isNewRecord && (
             <span className="new-record record-shine">{t(lang, 'celNewRecord')}</span>
           )}

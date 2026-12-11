@@ -3,6 +3,7 @@
 import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import { EffectsLevelField } from './EffectsLevelField'
+import { GhostField } from './GhostField'
 import type { Theme, KeyboardCase, SpeechRate, AgeGroup } from '@typing-adventure/game-engine'
 
 interface SettingsPanelProps {
@@ -137,6 +138,7 @@ export function SettingsPanel({ onClose, onOpenAchievements }: SettingsPanelProp
           </div>
 
           <EffectsLevelField />
+          <GhostField />
 
           <div className="ta-field">
             <label className="ui-label" htmlFor="set-case">
