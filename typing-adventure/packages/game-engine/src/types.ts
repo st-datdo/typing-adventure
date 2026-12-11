@@ -178,7 +178,18 @@ export interface UserRecord {
   totalWords: number
   dayStreak: number
   lastPlayDate: string | null
+  goalStreak?: number
 }
+
+export interface DailyGoalProgress {
+  date: string
+  activeMs: number
+  lastKeyAt: number | null
+  goalStreak: number
+  lastGoalDate: string | null
+}
+
+export type GoalLockTarget = GameMode | 'miniGames'
 
 export interface HistoryEntry {
   date: string

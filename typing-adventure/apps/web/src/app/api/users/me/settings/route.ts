@@ -4,6 +4,7 @@ import { prisma, Prisma } from '@typing-adventure/db'
 import { getSessionUser } from '@/lib/auth'
 import { ok, err, unauthorized } from '@/lib/api-response'
 import { EFFECTS_LEVELS } from '@/lib/fx/levels'
+import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventure/game-engine'
 
 const settingsSchema = z
   .object({
@@ -18,6 +19,14 @@ const settingsSchema = z
     lang: z.enum(['vi', 'en']).optional(),
     ageGroup: z.enum(['little', 'kid', 'big']).nullable().optional(),
     effectsLevel: z.enum(EFFECTS_LEVELS).optional(),
+    dailyGoalMinutes: z
+      .number()
+      .int()
+      .min(DAILY_GOAL_MIN)
+      .max(DAILY_GOAL_MAX)
+      .multipleOf(DAILY_GOAL_STEP)
+      .optional(),
+    lockGamesUntilGoal: z.boolean().optional(),
   })
   .passthrough()
 

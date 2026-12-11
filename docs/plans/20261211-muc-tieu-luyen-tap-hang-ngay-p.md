@@ -81,3 +81,4 @@ bash ../scripts/ci/check-tdd-commits.sh origin/main HEAD
 ## Lịch sử
 - v1 2026-12-11 15:35: bản đầu.
 - 11/12/2026: duyệt
+- v2 2026-12-11 16:30: implementer thêm export `goalPercentOf(activeMs, goalMinutes)` (DailyGoalRing dùng, `dailyGoalPercent` gọi lại) và `activeMsToday(p, today)` vào `daily-goal.ts` để web không tự viết lại luật ngày; `.games-locked` đặt trong `game.css`.

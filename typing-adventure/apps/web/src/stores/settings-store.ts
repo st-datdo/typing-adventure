@@ -11,6 +11,7 @@ import type {
   Lang,
   AgeGroup,
 } from '@typing-adventure/game-engine'
+import { DAILY_GOAL_DEFAULT, clampDailyGoal } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
@@ -30,6 +31,8 @@ interface SettingsState {
   playerName: string
   playerAvatar: string
   effectsLevel: EffectsLevel
+  dailyGoalMinutes: number
+  lockGamesUntilGoal: boolean
 }
 
 interface SettingsActions {
@@ -47,6 +50,8 @@ interface SettingsActions {
   setPlayerName: (value: string) => void
   setPlayerAvatar: (value: string) => void
   setEffectsLevel: (value: EffectsLevel) => void
+  setDailyGoalMinutes: (value: number) => void
+  setLockGamesUntilGoal: (value: boolean) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -72,6 +77,8 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   playerName: '',
   playerAvatar: '🧒',
   effectsLevel: 'lots',
+  dailyGoalMinutes: DAILY_GOAL_DEFAULT,
+  lockGamesUntilGoal: false,
 }
 
 // Debounced DB sync for settings
@@ -149,6 +156,17 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ effectsLevel: value })
       },
 
+      setDailyGoalMinutes: (value) => {
+        const dailyGoalMinutes = clampDailyGoal(value)
+        set({ dailyGoalMinutes })
+        if (get()._isLoggedIn) syncSettingsToDB({ dailyGoalMinutes })
+      },
+
+      setLockGamesUntilGoal: (value) => {
+        set({ lockGamesUntilGoal: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ lockGamesUntilGoal: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
@@ -166,6 +184,12 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(s.lang != null && { lang: s.lang as Lang }),
           ...(s.ageGroup != null && { ageGroup: s.ageGroup as AgeGroup }),
           ...(effectsLevel && { effectsLevel }),
+          ...(s.dailyGoalMinutes != null && {
+            dailyGoalMinutes: clampDailyGoal(s.dailyGoalMinutes),
+          }),
+          ...(typeof s.lockGamesUntilGoal === 'boolean' && {
+            lockGamesUntilGoal: s.lockGamesUntilGoal,
+          }),
         })
       },
 

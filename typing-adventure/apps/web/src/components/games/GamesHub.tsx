@@ -5,6 +5,9 @@ import { TopBar } from '@/components/ui/TopBar'
 import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import type { MiniGameId } from '@typing-adventure/game-engine'
+import { isDailyGoalMet, isLockedByGoal } from '@typing-adventure/game-engine'
+import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { localToday } from '@/lib/little/today'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useGamesStore } from '@/stores/games-store'
 import { useLittleVoice } from '@/hooks/useLittleVoice'
@@ -23,6 +26,9 @@ const enter = (i: number) => ({ '--i': i }) as CSSProperties
 
 export function GamesHub() {
   const lang = useSettingsStore((s) => s.lang)
+  const lockEnabled = useSettingsStore((s) => s.lockGamesUntilGoal)
+  const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, localToday()))
+  const locked = isLockedByGoal('miniGames', lockEnabled, goalMet)
   const best = useGamesStore((s) => s.best)
   const plays = useGamesStore((s) => s.plays)
   const voice = useLittleVoice()
@@ -48,45 +54,51 @@ export function GamesHub() {
               }
             />
           </div>
-          <div className="games-cards">
-            {GAMES.map((g, i) => (
-              <button
-                key={g.id}
-                type="button"
-                className={`games-card games-card--${g.id} kr-enter`}
-                style={enter(i + 1)}
-                onClick={() => {
-                  voice.unlockAudio()
-                  voice.sound('pop')
-                  setScreen(g.id)
-                }}
-              >
-                <img
-                  className="games-card-icon"
-                  src={`/illustrations/game-${g.id}.svg`}
-                  alt=""
-                  width={120}
-                  height={120}
-                />
-                <span className="games-card-name">{t(lang, g.name)}</span>
-                <span className="games-card-desc">{t(lang, g.desc)}</span>
-                <span className="games-card-best">
-                  {(best[g.id] ?? 0) > 0 ? (
-                    <Stars n={best[g.id] ?? 0} />
-                  ) : (
-                    <span className="games-card-new">
-                      <Icon name="sparkle" size={18} /> {t(lang, 'gamesNew')}
+          {locked ? (
+            <p className="games-locked kr-enter" role="status" style={enter(1)}>
+              {t(lang, 'gamesLocked')}
+            </p>
+          ) : (
+            <div className="games-cards">
+              {GAMES.map((g, i) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={`games-card games-card--${g.id} kr-enter`}
+                  style={enter(i + 1)}
+                  onClick={() => {
+                    voice.unlockAudio()
+                    voice.sound('pop')
+                    setScreen(g.id)
+                  }}
+                >
+                  <img
+                    className="games-card-icon"
+                    src={`/illustrations/game-${g.id}.svg`}
+                    alt=""
+                    width={120}
+                    height={120}
+                  />
+                  <span className="games-card-name">{t(lang, g.name)}</span>
+                  <span className="games-card-desc">{t(lang, g.desc)}</span>
+                  <span className="games-card-best">
+                    {(best[g.id] ?? 0) > 0 ? (
+                      <Stars n={best[g.id] ?? 0} />
+                    ) : (
+                      <span className="games-card-new">
+                        <Icon name="sparkle" size={18} /> {t(lang, 'gamesNew')}
+                      </span>
+                    )}
+                  </span>
+                  {(plays[g.id] ?? 0) > 0 && (
+                    <span className="games-card-plays">
+                      {tReplace(lang, 'gamePlays', plays[g.id] ?? 0)}
                     </span>
                   )}
-                </span>
-                {(plays[g.id] ?? 0) > 0 && (
-                  <span className="games-card-plays">
-                    {tReplace(lang, 'gamePlays', plays[g.id] ?? 0)}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {screen === 'balloon' && <BalloonGame voice={voice} onBack={back} />}

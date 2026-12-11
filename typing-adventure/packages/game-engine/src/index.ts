@@ -38,7 +38,27 @@ export type {
   LittleSaved,
   GamesSaved,
   ChildProgress,
+  DailyGoalProgress,
+  GoalLockTarget,
 } from './types'
+
+export {
+  DAILY_GOAL_MIN,
+  DAILY_GOAL_MAX,
+  DAILY_GOAL_STEP,
+  DAILY_GOAL_DEFAULT,
+  DAILY_GOAL_IDLE_MS,
+  emptyDailyGoal,
+  addTypingTime,
+  clampDailyGoal,
+  settleDailyGoal,
+  isDailyGoalMet,
+  dailyGoalPercent,
+  goalPercentOf,
+  activeMsToday,
+  currentGoalStreak,
+  isLockedByGoal,
+} from './daily-goal'
 
 export {
   PET_KINDS,

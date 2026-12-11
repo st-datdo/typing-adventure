@@ -30,7 +30,16 @@ import { shouldCaptureSpace } from '@/lib/game-input'
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
-import { isModeAllowed } from '@typing-adventure/game-engine'
+import {
+  activeMsToday,
+  currentGoalStreak,
+  isDailyGoalMet,
+  isLockedByGoal,
+  isModeAllowed,
+} from '@typing-adventure/game-engine'
+import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { localToday } from '@/lib/little/today'
+import { DailyGoalRing } from './DailyGoalRing'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
 
 const loadTierRunner = () => import('./fx/TierRunner')
@@ -67,6 +76,10 @@ export function GameEngine() {
   const gameStore = useGameStore()
   const settings = useSettingsStore()
   const recordsStore = useRecordsStore()
+  const goalProgress = useDailyGoalStore((s) => s.progress)
+  const goalCelebratedAt = useDailyGoalStore((s) => s.celebratedAt)
+  const today = localToday()
+  const goalMet = isDailyGoalMet(goalProgress, today)
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
   const [navOpen, setNavOpen] = useState(false)
@@ -132,6 +145,7 @@ export function GameEngine() {
   const handleSignOut = useCallback(() => {
     signOut().then(() => {
       settings.clearAll()
+      useDailyGoalStore.getState().clearAll()
       recordsStore.clearAll()
     })
   }, [])
@@ -228,7 +242,10 @@ export function GameEngine() {
   }, [focusInput])
 
   useEffect(() => {
-    if (!isModeAllowed(settings.ageGroup, gameState.gameMode)) {
+    if (
+      !isModeAllowed(settings.ageGroup, gameState.gameMode) ||
+      isLockedByGoal(gameState.gameMode, settings.lockGamesUntilGoal, goalMet)
+    ) {
       gameStore.startGame(
         'classic',
         settings.level,
@@ -238,7 +255,13 @@ export function GameEngine() {
         selectedWordPackWords,
       )
     }
-  }, [settings.ageGroup, gameState.gameMode])
+  }, [settings.ageGroup, gameState.gameMode, settings.lockGamesUntilGoal, goalMet])
+
+  useEffect(() => {
+    if (goalCelebratedAt === null) return
+    const id = window.setTimeout(() => useDailyGoalStore.getState().dismissCelebration(), 4000)
+    return () => window.clearTimeout(id)
+  }, [goalCelebratedAt])
 
   const handleModeChange = useCallback(
     (mode: GameMode) => {
@@ -448,6 +471,13 @@ export function GameEngine() {
           subtitle={t(lang, 'subtitle')}
           end={
             <>
+              <DailyGoalRing
+                activeMs={activeMsToday(goalProgress, today)}
+                goalMinutes={settings.dailyGoalMinutes}
+                streak={currentGoalStreak(goalProgress, today)}
+                lang={lang}
+                celebrate={goalCelebratedAt !== null}
+              />
               {greetName && (
                 <span
                   className="ui-chip ui-chip--text ta-profile"
