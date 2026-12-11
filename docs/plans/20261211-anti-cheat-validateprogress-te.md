@@ -14,7 +14,7 @@ Ký hiệu: `prev = { lastIndex, lastTimestamp, flagCount }`, `input = { current
 | ID | EARS | Test |
 |---|---|---|
 | AC-01 | WHEN không vi phạm luật nào THE SYSTEM SHALL trả `verdict.action = 'accept'` và `next = { lastIndex: currentIndex, lastTimestamp: now, flagCount: prev.flagCount }`, không sửa object `prev` | `typing-adventure/packages/game-engine/src/__tests__/progress-check.test.ts` |
-| AC-02 | IF `currentIndex < prev.lastIndex` THEN THE SYSTEM SHALL trả `flag` reason `'Index decreased'`; IF `currentIndex > textLength` THEN `flag` reason `'Index exceeds text length'`; cả hai: `next.flagCount = prev.flagCount + 1`, `next.lastIndex`/`lastTimestamp` = của `prev` | `progress-check.test.ts` |
+| AC-02 | IF `currentIndex` không phải số nguyên hoặc `wpm` không hữu hạn hoặc `wpm < 0` THEN THE SYSTEM SHALL trả `flag` reason `'Invalid progress payload'` (kiểm đầu tiên); IF `currentIndex < prev.lastIndex` THEN THE SYSTEM SHALL trả `flag` reason `'Index decreased'`; IF `currentIndex > textLength` THEN `flag` reason `'Index exceeds text length'`; cả hai: `next.flagCount = prev.flagCount + 1`, `next.lastIndex`/`lastTimestamp` = của `prev` | `progress-check.test.ts` |
 | AC-03 | IF `jump > 5` và `dt < 100` THEN THE SYSTEM SHALL trả `flag` reason `'Index jumped too fast'`; `jump = 5` hoặc `dt = 100` (không vi phạm luật khác) thì `accept` | `progress-check.test.ts` |
 | AC-04 | IF `wpm > MAX_WPM` (200) THEN THE SYSTEM SHALL trả `flag` reason `` `WPM too high: ${wpm}` ``; `wpm = 200` thì `accept` | `progress-check.test.ts` |
 | AC-05 | IF `jump > 2` và `dt > 0` và `dt / jump < 20` THEN THE SYSTEM SHALL trả `flag` reason `` `Keystroke interval too fast: ${(dt/jump).toFixed(0)}ms` `` (vd jump 10, dt 150 → `'… 15ms'`); jump 3, dt 60 thì `accept` | `progress-check.test.ts` |
@@ -60,4 +60,5 @@ Commit: `test(anti-cheat): AC-01..AC-07` (gồm file plan), rồi `refactor(anti
 
 ## Lịch sử
 - v1 2026-12-11 15:30: bản đầu.
+- v2 2026-12-11 16:17: review L7 vòng 1: AC-02 thêm luật payload sai kiểu (`currentIndex` không phải số nguyên, `wpm` không hữu hạn hoặc âm) → `flag` reason `'Invalid progress payload'`, kiểm trước mọi luật khác, không ghi đè `lastIndex`. Lý do: NaN làm mọi phép so sánh false, được accept và ghi `lastIndex = NaN`, tắt các luật còn lại tới hết trận. Test cho luật này chưa có (vai implementer không được sửa test), cần thêm ở vòng sau.
 - 11/12/2026: duyệt

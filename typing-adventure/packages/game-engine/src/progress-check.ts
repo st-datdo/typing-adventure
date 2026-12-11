@@ -28,7 +28,12 @@ export function createProgressCheckState(now: number): ProgressCheckState {
   return { lastIndex: 0, lastTimestamp: now, flagCount: 0 }
 }
 
+function isValidInput(input: ProgressInput): boolean {
+  return Number.isInteger(input.currentIndex) && Number.isFinite(input.wpm) && input.wpm >= 0
+}
+
 function findViolation(prev: ProgressCheckState, input: ProgressInput, now: number): string | null {
+  if (!isValidInput(input)) return 'Invalid progress payload'
   if (input.currentIndex < prev.lastIndex) return 'Index decreased'
 
   const jump = input.currentIndex - prev.lastIndex
