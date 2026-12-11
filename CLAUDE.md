@@ -34,7 +34,7 @@ bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (C
 - Do not add code comments or Javadoc/JSDoc unless explicitly asked.
 - Add dependencies with `pnpm --filter <pkg> add`, never `npm install`.
 - Multi-file task: write `docs/plans/<slug>.md` from `docs/plans/_template.md`, mark it `approved`, then edit code; change direction = update the plan's Lịch sử first.
-- New feature: start from `specs/<ID>/spec.md` (`specs/_template.md`, EARS rows with IDs), then a `test:` commit (red, tests cite IDs) before the `feat:` commit; `feat:` never touches test files (CI `check-tdd-commits.sh`).
+- Feature mới bắt đầu từ spec có ID (`specs/_template.md`); commit `test:` trước `feat:`; commit `feat:` không sửa file test (CI `check-tdd-commits.sh`, agent `test-writer` → `implementer`).
 - Or run `/feature <mô tả>`: branch `feature/<slug>`, `ba` → `designer` → `ptl` write `docs/features/<slug>/01..03-*.md`, user approves, then `dev` ⇄ `qc` (`04-qc-report.md`, max 3 fix rounds). AC IDs `<ID>-NN` play the role of spec IDs. `ba`/`designer`/`ptl` may only write `docs/features/**`, `qc` only tests + `docs/features/**` (hook `role-scope.sh`).
 - Game rules live only in `packages/game-engine` (no React/DOM/Node APIs), each change with a Vitest test; web stores call engine functions, never duplicate logic.
 - i18n: add every key to both `packages/i18n/src/vi.ts` and `en.ts` (`TranslationKey = keyof typeof vi`).

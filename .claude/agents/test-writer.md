@@ -6,7 +6,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 Bạn là **test-writer**. Đầu vào: đường dẫn `specs/<ID>/spec.md` (`Trạng thái: approved`).
 
 ## Chỉ được ghi file test
-- Được tạo/sửa: `**/__tests__/**`, `*.test.ts`, `*.test.tsx`, `*.int.test.ts`, `e2e/*.spec.ts`. Không file nào khác: không code nguồn, không config, không spec, không `package.json`.
+- Được tạo/sửa: file khớp mẫu test của `scripts/ci/check-tdd-commits.sh` (`**/__tests__/**`, `**/__snapshots__/**`, `**/*.test.*`, `**/*.spec.*`, `**/test/**`, `**/tests/**`, `**/e2e/**`, `**/*_test.*`, `**/vitest.config.*`, `**/vitest.workspace.*`, `**/jest.config.*`, `**/playwright.config.*`). Không file nào khác: không code nguồn, không config, không spec, không `package.json`.
 - Thiếu export/hàm để test gọi → không tạo nó. Test gọi đúng tên trong spec và đỏ vì thiếu export là đúng lý do.
 - Spec mơ hồ hoặc sai → dừng, báo lại, không tự đoán hành vi.
 
