@@ -4,23 +4,35 @@ pre-commit:
     prettier:
       root: typing-adventure/
       glob: "*.{ts,tsx,js,jsx,mjs,cjs,css,json}"
-      run: pnpm exec prettier --write --log-level warn {staged_files}
+      run: >-
+        command -v pnpm >/dev/null 2>&1 || { echo "pnpm not installed, run: corepack enable (Node >= 20)"; exit 1; };
+        pnpm exec prettier --write --log-level warn {staged_files}
       stage_fixed: true
     eslint:
       root: typing-adventure/apps/web/
       glob: "*.{ts,tsx,js,jsx,mjs}"
-      run: pnpm exec eslint --no-warn-ignored {staged_files}
+      run: >-
+        command -v pnpm >/dev/null 2>&1 || { echo "pnpm not installed, run: corepack enable (Node >= 20)"; exit 1; };
+        pnpm exec eslint --no-warn-ignored {staged_files}
     gitleaks:
       run: >-
         command -v gitleaks >/dev/null 2>&1 || { echo "gitleaks not installed, run: brew install gitleaks"; exit 1; };
-        gitleaks git --staged --redact --no-banner .
+        if gitleaks git --help >/dev/null 2>&1; then
+        gitleaks git --staged --redact --no-banner .;
+        else
+        gitleaks protect --staged --redact --no-banner;
+        fi
 
 pre-push:
   parallel: true
   commands:
     typecheck:
       root: typing-adventure/
-      run: pnpm typecheck
+      run: >-
+        command -v pnpm >/dev/null 2>&1 || { echo "pnpm not installed, run: corepack enable (Node >= 20)"; exit 1; };
+        pnpm typecheck
     engine-test:
       root: typing-adventure/
-      run: pnpm --filter @typing-adventure/game-engine test
+      run: >-
+        command -v pnpm >/dev/null 2>&1 || { echo "pnpm not installed, run: corepack enable (Node >= 20)"; exit 1; };
+        pnpm --filter @typing-adventure/game-engine test

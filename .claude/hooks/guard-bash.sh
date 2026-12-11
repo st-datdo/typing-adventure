@@ -13,6 +13,9 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) |
 cwd=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
 [ -n "$cmd" ] || exit 0
 
+sandbox=0
+[ "${HUB_SANDBOX:-}" = "1" ] && sandbox=1
+
 unquote() {
   local w=$1
   w=${w//\"/}
@@ -21,8 +24,26 @@ unquote() {
   printf '%s' "$w"
 }
 
+lower() {
+  printf '%s' "$1" | sed 'y/ABCDEFGHIJKLMNOPQRSTUVWXYZ/abcdefghijklmnopqrstuvwxyz/'
+}
+
+find_root() {
+  local d=${1%/}
+  case "$d" in /*) ;; *) return 1 ;; esac
+  while [ -n "$d" ]; do
+    if [ -e "$d/.git" ]; then
+      printf '%s' "$d"
+      return 0
+    fi
+    d=${d%/*}
+  done
+  return 1
+}
+
 check_rm() {
   local recursive=0 force=0 seen=0 w
+  [ "$sandbox" = "1" ] && return 0
   for w in "$@"; do
     w=$(unquote "$w")
     if [ "$seen" = "0" ]; then
@@ -58,13 +79,84 @@ check_push() {
       continue
     fi
     case "$w" in
-      --force|--force-with-lease|--force-with-lease=*|--force-if-includes)
-        block "git push $w rewrites remote history; the agent never force pushes (including --force-with-lease)"
+      --force*)
+        block "git push with a --force option rewrites remote history; the agent never force pushes (including --force-with-lease)"
+        ;;
+      --mirror)
+        block "git push --mirror overwrites and deletes remote refs; push a single branch instead"
         ;;
       --*) ;;
-      -*f*) block "git push $w contains -f (force); the agent never force pushes" ;;
+      -*f*) block "git push with a short flag cluster containing f (force); the agent never force pushes" ;;
       +*) block "git push refspec starting with + forces the update; the agent never force pushes" ;;
     esac
+  done
+}
+
+check_hook_bypass() {
+  local git_seen=0 sub="" in_q="" skip_next=0 global_val=0 raw w lw
+  for raw in "$@"; do
+    if [ -n "$in_q" ]; then
+      case "$raw" in *"$in_q") in_q="" ;; esac
+      continue
+    fi
+    case "$raw" in
+      \"*|\'*)
+        local q=${raw:0:1}
+        if [ "${#raw}" -lt 2 ] || [ "${raw: -1}" != "$q" ]; then
+          in_q=$q
+          skip_next=0
+          continue
+        fi
+        ;;
+    esac
+    if [ "$skip_next" = "1" ]; then
+      skip_next=0
+      continue
+    fi
+    w=$(unquote "$raw")
+    lw=$(lower "$w")
+    case "$lw" in
+      *core.hookspath*) block "changing core.hooksPath disables the repo git hooks; hooks must stay on" ;;
+      lefthook=0|lefthook=false|lefthook=off|lefthook=no) block "LEFTHOOK=0 skips the repo git hooks; fix the failing check instead" ;;
+      lefthook_exclude=*) block "LEFTHOOK_EXCLUDE skips repo git hook commands; fix the failing check instead" ;;
+    esac
+    if [ "$git_seen" = "0" ]; then
+      case "$w" in git|*/git) git_seen=1 ;; esac
+      continue
+    fi
+    case "$w" in
+      --no-verify) block "--no-verify skips the repo git hooks; fix the failing check instead" ;;
+    esac
+    if [ -z "$sub" ]; then
+      if [ "$global_val" = "1" ]; then
+        global_val=0
+        continue
+      fi
+      case "$w" in
+        -c|-C|--git-dir|--work-tree|--namespace) global_val=1 ;;
+        -*) ;;
+        *) sub=$w ;;
+      esac
+      continue
+    fi
+    if [ "$sub" = "commit" ]; then
+      case "$w" in
+        -m|-F|-c|-C|--message|--file|--author|--date|--template|--fixup|--squash|--reuse-message|--reedit-message|--cleanup|--trailer)
+          skip_next=1
+          ;;
+        --*) ;;
+        -*)
+          local cl=${w#-} i ch
+          for ((i = 0; i < ${#cl}; i++)); do
+            ch=${cl:i:1}
+            case "$ch" in
+              n) block "git commit -n (--no-verify) skips the repo git hooks; fix the failing check instead" ;;
+              m|F|c|C) break ;;
+            esac
+          done
+          ;;
+      esac
+    fi
   done
 }
 
@@ -115,7 +207,7 @@ check_prisma() {
     require_local "$DATABASE_URL" "the DATABASE_URL environment variable"
     found=1
   fi
-  if [ -n "$cwd" ] && root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null); then
+  if [ -n "$cwd" ] && root=$(find_root "$cwd"); then
     for f in typing-adventure/.env typing-adventure/apps/web/.env typing-adventure/packages/db/.env; do
       [ -f "$root/$f" ] || continue
       line=$(grep -m1 '^DATABASE_URL=' "$root/$f" 2>/dev/null) || continue
@@ -133,6 +225,7 @@ fi
 
 check_find() {
   local seen=0 prev="" w
+  [ "$sandbox" = "1" ] && return 0
   for w in "$@"; do
     w=$(unquote "$w")
     if [ "$seen" = "0" ]; then
@@ -144,7 +237,7 @@ check_find() {
     esac
     case "$prev" in
       -exec|-execdir|-ok|-okdir)
-        case "$w" in rm|*/rm) block "find $prev rm removes files in bulk; list the files first and delete specific paths, or ask the user" ;; esac
+        case "$w" in rm|*/rm) block "find -exec rm removes files in bulk; list the files first and delete specific paths, or ask the user" ;; esac
         ;;
     esac
     prev=$w
@@ -163,7 +256,7 @@ check_env_read() {
     name=${w##*/}
     case "$name" in
       .env.example) ;;
-      .env|.env.*) block "$seen $name prints secrets; read .env.example for variable names, or compare names with grep -o '^[A-Z_]*='" ;;
+      .env|.env.*) block "printing a .env file exposes secrets; read .env.example for variable names, or compare names with grep -o '^[A-Z_]*='" ;;
     esac
   done
 }
@@ -183,7 +276,7 @@ check_eval() {
 
 gate_label() {
   local l
-  l=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+  l=$(lower "$1")
   case ",$l," in
     *,agent-ready,*|*,config-change-approved,*) return 0 ;;
   esac
@@ -204,7 +297,7 @@ check_gh() {
       esac
       continue
     fi
-    lw=$(printf '%s' "$w" | tr '[:upper:]' '[:lower:]')
+    lw=$(lower "$w")
     case "$w" in
       --add-label=*|--label=*)
         adding=0
@@ -220,7 +313,7 @@ check_gh() {
       -*) adding=0 ;;
       *)
         if [ "$adding" = "1" ]; then
-          gate_label "$(printf '%s' "$w" | tr -d ' ')" && gate=1
+          gate_label "${w// /}" && gate=1
         fi
         case "$prev" in
           -X|--method)
@@ -259,6 +352,7 @@ check_segments() {
     [ "${#words[@]}" -gt 0 ] || continue
     check_rm "${words[@]}"
     check_push "${words[@]}"
+    check_hook_bypass "${words[@]}"
     check_find "${words[@]}"
     check_env_read "${words[@]}"
     check_eval "${words[@]}"

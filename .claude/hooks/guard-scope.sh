@@ -50,8 +50,20 @@ resolve_path() {
   printf '%s' "$real$rest"
 }
 
-root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0
-root=$(cd -P "$root" 2>/dev/null && pwd -P) || exit 0
+find_root() {
+  local d=${1%/}
+  while [ -n "$d" ]; do
+    if [ -e "$d/.git" ]; then
+      printf '%s' "$d"
+      return 0
+    fi
+    d=${d%/*}
+  done
+  return 1
+}
+
+cwd=$(cd -P "$cwd" 2>/dev/null && pwd -P) || exit 0
+root=$(find_root "$cwd") || exit 0
 
 scope=${CLAUDE_SCOPE_FILE:-}
 if [ -z "$scope" ] && [ -f "$root/.wt-scope" ]; then

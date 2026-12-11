@@ -27,8 +27,19 @@ markers=$(git diff --no-color --no-ext-diff --unified=0 "$range" -- \
     line++
   }
 ')
+sh_markers=$(git diff --no-color --no-ext-diff --unified=0 "$range" -- '*.sh' '*.bash' | awk '
+  /^\+\+\+ / { file = substr($0, 5); sub(/^b\//, "", file); next }
+  /^@@/ { split($3, a, ","); line = substr(a[1], 2) + 0; next }
+  /^\+/ {
+    if ($0 ~ /shellcheck[[:space:]]+disable/) print file ":" line ": " substr($0, 2)
+    line++
+  }
+')
+if [ -n "$sh_markers" ]; then
+  markers=$(printf '%s\n%s' "$markers" "$sh_markers" | sed '/^$/d')
+fi
 if [ -n "$markers" ]; then
-  echo "guard-diff: FAIL: added lines disable lint/type checks (eslint-disable, @ts-ignore, @ts-nocheck are not allowed; fix the code instead):"
+  echo "guard-diff: FAIL: added lines disable lint/type checks (eslint-disable, @ts-ignore, @ts-nocheck, shellcheck disable are not allowed; fix the code instead):"
   printf '%s\n' "$markers" | sed 's/^/  /'
   failed=1
 fi
@@ -50,8 +61,11 @@ protected=()
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   case "$f" in
-    eslint.config.*|*/eslint.config.*|.prettierrc*|*/.prettierrc*|tsconfig*.json|*/tsconfig*.json|\
-    lefthook.yml|.gitleaks.toml|.github/workflows/*|.github/actions/*|.github/rulesets/*|.github/ISSUE_TEMPLATE/*|\
+    eslint.config.*|*/eslint.config.*|.eslintrc*|*/.eslintrc*|.eslintignore|*/.eslintignore|\
+    .prettierrc*|*/.prettierrc*|prettier.config.*|*/prettier.config.*|.prettierignore|*/.prettierignore|\
+    tsconfig*.json|*/tsconfig*.json|vitest.config.*|*/vitest.config.*|vitest.workspace.*|*/vitest.workspace.*|\
+    .shellcheckrc|.editorconfig|\
+    lefthook.yml|.lefthook.yml|lefthook-local.yml|.lefthook-local.yml|.gitleaks.toml|.github/workflows/*|.github/actions/*|.github/rulesets/*|.github/ISSUE_TEMPLATE/*|\
     .github/*.yml|.github/*.yaml|scripts/ci/*|scripts/agent/*|scripts/metrics/*|.claude/hooks/*|.claude/agents/*|\
     turbo.json|*/turbo.json|.claude/settings*.json)
       protected+=("$f")

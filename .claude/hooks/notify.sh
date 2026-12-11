@@ -30,9 +30,28 @@ if [ -z "$msg" ]; then
   esac
 fi
 
+read_branch() {
+  local d=${1%/} gitdir line
+  while [ -n "$d" ] && [ ! -e "$d/.git" ]; do
+    d=${d%/*}
+  done
+  [ -n "$d" ] || return 1
+  gitdir="$d/.git"
+  if [ -f "$gitdir" ]; then
+    IFS= read -r line < "$gitdir" || return 1
+    gitdir=${line#gitdir: }
+    case "$gitdir" in /*) ;; *) gitdir="$d/$gitdir" ;; esac
+  fi
+  IFS= read -r line < "$gitdir/HEAD" || return 1
+  case "$line" in
+    "ref: refs/heads/"*) printf '%s' "${line#ref: refs/heads/}" ;;
+    *) printf '%s' "${line:0:7}" ;;
+  esac
+}
+
 branch=-
 if [ -n "$cwd" ] && [ -d "$cwd" ]; then
-  branch=$(git -C "$cwd" symbolic-ref --short -q HEAD 2>/dev/null || git -C "$cwd" rev-parse --short HEAD 2>/dev/null) || branch=-
+  branch=$(read_branch "$(cd -P "$cwd" && pwd -P)") || branch=-
   [ -n "$branch" ] || branch=-
 fi
 
@@ -41,7 +60,7 @@ title="Claude · $branch · $event"
 log=${CLAUDE_NOTIFY_LOG:-$HOME/.claude/notify.log}
 short=${msg//[$'\n\r\t']/ }
 short=${short:0:200}
-mkdir -p "$(dirname "$log")" 2>/dev/null
+mkdir -p "${log%/*}" 2>/dev/null
 printf '%s\t%s\t%s\t%s\n' "$(date '+%F %H:%M:%S')" "$event" "$branch" "$short" >> "$log" 2>/dev/null
 
 if command -v osascript >/dev/null 2>&1; then
