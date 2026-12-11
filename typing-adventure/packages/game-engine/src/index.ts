@@ -136,6 +136,7 @@ export {
   generateLessonWords,
   generateChallengeWords,
 } from './words'
+export { LEVELS, isLevel } from './levels'
 
 // Scoring
 export {
