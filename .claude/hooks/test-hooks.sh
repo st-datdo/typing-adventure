@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-hooks_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-repo_root=$(git -C "$hooks_dir" rev-parse --show-toplevel)
+src=${BASH_SOURCE[0]}
+case "$src" in */*) ;; *) src="./$src" ;; esac
+hooks_dir=$(cd "${src%/*}" && pwd -P)
+repo_root=${hooks_dir%/.claude/hooks}
 web="$repo_root/typing-adventure/apps/web"
+sh_bin=${BASH:-bash}
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/hooktest.XXXXXX")
 probe_fmt="$web/src/hooktest-fmt-$$.ts"
@@ -16,8 +19,7 @@ trap cleanup EXIT
 
 make_fake_repo() {
   local dir=$1 url=$2
-  mkdir -p "$dir/typing-adventure/packages/db"
-  git -C "$dir" init -q
+  mkdir -p "$dir/typing-adventure/packages/db" "$dir/.git"
   if [ -n "$url" ]; then
     printf 'DATABASE_URL="%s"\n' "$url" > "$dir/typing-adventure/packages/db/.env"
   fi
@@ -37,9 +39,9 @@ leaks=0
 run_case() {
   local name=$1 hook=$2 expect=$3 json=$4 rc out
   shift 4
-  out=$(printf '%s' "$json" | env -u DATABASE_URL "$@" "$hooks_dir/$hook" 2>&1)
+  out=$(printf '%s' "$json" | env -u DATABASE_URL -u HUB_SANDBOX "$@" "$sh_bin" "$hooks_dir/$hook" 2>&1)
   rc=$?
-  if printf '%s' "$out" | grep -qE '://|fakepw'; then
+  if grep -qE '://|fakepw' <<< "$out"; then
     leaks=$((leaks + 1))
     echo "FAIL [$hook] $name: output leaks a URL or password"
     fail=$((fail + 1))
@@ -131,6 +133,35 @@ run_case "allow: gh label list" $G 0 "$(bash_json 'gh label list --search agent'
 run_case "allow: gh pr list -l agent-ready" $G 0 "$(bash_json 'gh pr list -l agent-ready --state open')"
 run_case "allow: gh api GET issue labels" $G 0 "$(bash_json 'gh api repos/o/r/issues/1/labels')"
 run_case "allow: commit message mentions gh label create" $G 0 "$(bash_json 'git commit -m "docs: never gh label create"')"
+run_case "git push --mirror" $G 2 "$(bash_json 'git push --mirror origin')"
+run_case "git push --force-if-includes" $G 2 "$(bash_json 'git push --force-if-includes origin main')"
+run_case "git commit --no-verify" $G 2 "$(bash_json 'git commit --no-verify -m "wip"')"
+run_case "git push --no-verify" $G 2 "$(bash_json 'git push --no-verify origin x')"
+run_case "git commit -n" $G 2 "$(bash_json 'git commit -n -m "wip"')"
+run_case "git commit -anm cluster" $G 2 "$(bash_json 'git commit -anm wip')"
+run_case "LEFTHOOK=0 git commit" $G 2 "$(bash_json 'LEFTHOOK=0 git commit -m wip')"
+run_case "export LEFTHOOK=false" $G 2 "$(bash_json 'export LEFTHOOK=false && git commit -m wip')"
+run_case "LEFTHOOK_EXCLUDE=eslint" $G 2 "$(bash_json 'LEFTHOOK_EXCLUDE=eslint,gitleaks git commit -m wip')"
+run_case "git -c core.hooksPath=/dev/null commit" $G 2 "$(bash_json 'git -c core.hooksPath=/dev/null commit -m wip')"
+run_case "git config core.hooksPath" $G 2 "$(bash_json 'git config core.hooksPath /tmp/none')"
+run_case "bash -c nested --no-verify" $G 2 "$(bash_json "bash -c 'git commit --no-verify -m x'")"
+run_case "block message does not echo the command" $G 2 "$(bash_json 'git push --force-with-lease=secret-ref-zz9 origin main')"
+msg=$(bash_json 'git push --force-with-lease=secret-ref-zz9 origin main' | env -u HUB_SANDBOX "$sh_bin" "$hooks_dir/$G" 2>&1)
+if grep -q 'secret-ref-zz9' <<< "$msg"; then
+  echo "FAIL [$G] block message repeats command text"
+  fail=$((fail + 1))
+else
+  echo "PASS [$G] block message does not repeat command text"
+  pass=$((pass + 1))
+fi
+run_case "allow: commit -m mentioning -n" $G 0 "$(bash_json 'git commit -m "fix: handle -n flag"')"
+run_case "allow: commit message mentions --no-verify" $G 0 "$(bash_json 'git commit -m "docs: never use --no-verify or LEFTHOOK=0"')"
+run_case "allow: git push -n dry run" $G 0 "$(bash_json 'git push -n origin x')"
+run_case "allow: git log -n 5" $G 0 "$(bash_json 'git log -n 5 --oneline')"
+run_case "HUB_SANDBOX=1 allows rm -rf (Hub asks the user)" $G 0 "$(bash_json 'rm -rf x')" HUB_SANDBOX=1
+run_case "HUB_SANDBOX=1 still blocks git push -f" $G 2 "$(bash_json 'git push -f origin main')" HUB_SANDBOX=1
+run_case "HUB_SANDBOX=1 still blocks --no-verify" $G 2 "$(bash_json 'git commit --no-verify -m x')" HUB_SANDBOX=1
+run_case "HUB_SANDBOX=1 still blocks LEFTHOOK=0" $G 2 "$(bash_json 'LEFTHOOK=0 git push origin x')" HUB_SANDBOX=1
 
 R=guard-read.sh
 run_case "read .env" $R 2 "$(read_json "$repo_root/typing-adventure/.env")"
@@ -141,7 +172,7 @@ run_case "allow: read README" $R 0 "$(read_json "$repo_root/CLAUDE.md")"
 
 F=format-lint.sh
 run_case "out of scope file is silent" $F 0 "$(edit_json "$repo_root/docs/plans/_template.md")"
-silent=$(edit_json "$repo_root/docs/plans/_template.md" | "$hooks_dir/$F" 2>&1)
+silent=$(edit_json "$repo_root/docs/plans/_template.md" | env -u HUB_SANDBOX "$sh_bin" "$hooks_dir/$F" 2>&1)
 if [ -z "$silent" ]; then
   echo "PASS [$F] out of scope file prints nothing"
   pass=$((pass + 1))
@@ -150,19 +181,27 @@ else
   fail=$((fail + 1))
 fi
 run_case "missing file" $F 0 "$(edit_json "$tmp/nope.ts")"
-printf 'export const hookProbe = {a:1,\n    b:"x"}\n' > "$probe_fmt"
-before=$(cksum < "$probe_fmt")
-run_case "unformatted ts is formatted, exit 0" $F 0 "$(edit_json "$probe_fmt")"
-after=$(cksum < "$probe_fmt")
-if [ "$before" != "$after" ] && grep -q "b: 'x'" "$probe_fmt"; then
-  echo "PASS [$F] prettier rewrote the file"
-  pass=$((pass + 1))
-else
-  echo "FAIL [$F] prettier did not rewrite the file"
-  fail=$((fail + 1))
-fi
 printf 'export function hookProbe() {\n  let a = 1\n  return a\n}\n' > "$probe_lint"
-run_case "eslint error blocks (exit 2)" $F 2 "$(edit_json "$probe_lint")"
+if [ -x "$repo_root/typing-adventure/node_modules/.bin/prettier" ] && [ -x "$web/node_modules/.bin/eslint" ]; then
+  printf 'export const hookProbe = {a:1,\n    b:"x"}\n' > "$probe_fmt"
+  before=$(cksum < "$probe_fmt")
+  run_case "unformatted ts is formatted, exit 0" $F 0 "$(edit_json "$probe_fmt")"
+  after=$(cksum < "$probe_fmt")
+  if [ "$before" != "$after" ] && grep -q "b: 'x'" "$probe_fmt"; then
+    echo "PASS [$F] prettier rewrote the file"
+    pass=$((pass + 1))
+  else
+    echo "FAIL [$F] prettier did not rewrite the file"
+    fail=$((fail + 1))
+  fi
+  run_case "eslint error blocks (exit 2)" $F 2 "$(edit_json "$probe_lint")"
+elif [ "${CI:-}" = "true" ]; then
+  echo "FAIL [$F] prettier/eslint missing in CI (pnpm install did not run?)"
+  fail=$((fail + 1))
+else
+  echo "SKIP [$F] prettier/eslint not installed (run pnpm install in typing-adventure): format and lint cases not run"
+fi
+run_case "HUB_SANDBOX=1 exits 0 before linting" $F 0 "$(edit_json "$probe_lint")" HUB_SANDBOX=1
 
 check() {
   local name=$1
@@ -178,9 +217,8 @@ check() {
 
 scope_repo="$tmp/scope"
 noscope_repo="$tmp/noscope"
-mkdir -p "$scope_repo/specs/S" "$scope_repo/tasks" "$scope_repo/src/lib" "$scope_repo/src/sub" "$noscope_repo"
-git -C "$scope_repo" init -q
-git -C "$noscope_repo" init -q
+mkdir -p "$scope_repo/specs/S" "$scope_repo/tasks" "$scope_repo/src/lib" "$scope_repo/src/sub" "$scope_repo/.git" "$noscope_repo/.git"
+printf 'ref: refs/heads/main\n' > "$scope_repo/.git/HEAD"
 cat > "$scope_repo/specs/S/spec.md" <<'EOF'
 # Spec: S
 Trạng thái: approved
@@ -224,13 +262,13 @@ run_case "CLAUDE_SCOPE_FILE wins over .wt-scope (plan allows)" $S 0 "$(scope_jso
 run_case "CLAUDE_SCOPE_FILE wins over .wt-scope (spec file blocked)" $S 2 "$(scope_json "$scope_repo/src/lib/rate.ts")" CLAUDE_SCOPE_FILE=tasks/plan.md
 run_case "plan: backtick outside File thay đổi section" $S 2 "$(scope_json "$scope_repo/src/not-in-section.ts")" CLAUDE_SCOPE_FILE=tasks/plan.md
 run_case "scope file itself is editable" $S 0 "$(scope_json "$scope_repo/tasks/plan.md")" CLAUDE_SCOPE_FILE="$scope_repo/tasks/plan.md"
-scope_msg=$(scope_json "$scope_repo/src/other.ts" | env CLAUDE_SCOPE_FILE= "$hooks_dir/$S" 2>&1 >/dev/null)
+scope_msg=$(scope_json "$scope_repo/src/other.ts" | env -u HUB_SANDBOX CLAUDE_SCOPE_FILE= "$sh_bin" "$hooks_dir/$S" 2>&1 >/dev/null)
 check "[$S] block message names scope file and fix" grep -q 'specs/S/spec.md.*File dự kiến.*Lịch sử' <<< "$scope_msg"
 
 R=role-scope.sh
 role_case() {
   local name=$1 mode=$2 expect=$3 json=$4 rc
-  printf '%s' "$json" | "$hooks_dir/role-scope.sh" "$mode" >/dev/null 2>&1
+  printf '%s' "$json" | env -u HUB_SANDBOX "$sh_bin" "$hooks_dir/role-scope.sh" "$mode" >/dev/null 2>&1
   rc=$?
   if [ "$rc" = "$expect" ]; then
     echo "PASS [$R] $name (exit $rc)"
@@ -261,22 +299,23 @@ cat > "$stub_bin/osascript" <<EOF
 for a in "\$@"; do printf '%s\n' "\$a"; done > "$tmp/osa-argv"
 EOF
 chmod +x "$stub_bin/osascript"
-for b in jq git dirname; do ln -s "$(command -v "$b")" "$no_osa_bin/$b"; done
-jq_dir=$(dirname "$(command -v jq)")
+ln -s "$(command -v jq)" "$no_osa_bin/jq"
+jq_path=$(command -v jq)
+jq_dir=${jq_path%/*}
 notify_log="$tmp/notify.log"
 N=notify.sh
 evil='He said "hi" \ then; do shell script "touch /tmp/pwn"'
 
 run_notify() {
   local json=$1 path=$2
-  printf '%s' "$json" | env CLAUDE_NOTIFY_LOG="$notify_log" PATH="$path" "$hooks_dir/$N" 2>/dev/null
+  printf '%s' "$json" | env -u HUB_SANDBOX CLAUDE_NOTIFY_LOG="$notify_log" PATH="$path" "$sh_bin" "$hooks_dir/$N" 2>/dev/null
 }
 log_lines() { if [ -f "$notify_log" ]; then wc -l < "$notify_log" | tr -d ' '; else echo 0; fi; }
 argv_has_line() { grep -qxF -- "$1" "$tmp/osa-argv"; }
 no_payload_in_e() { ! awk 'p=="-e" && /touch \/tmp\/pwn/ {f=1} {p=$0} END {exit !f}' "$tmp/osa-argv"; }
 
 evil_json=$(jq -cn --arg m "$evil" --arg d "$scope_repo" '{hook_event_name:"Notification", message:$m, cwd:$d}')
-scope_branch=$(git -C "$scope_repo" symbolic-ref --short HEAD)
+scope_branch=main
 out=$(run_notify "$evil_json" "$stub_bin:$jq_dir:/usr/bin:/bin"); rc=$?
 check "[$N] Notification exit 0" test "$rc" = 0
 check "[$N] Notification stdout empty" test -z "$out"
@@ -304,7 +343,7 @@ run_notify "$long_json" "$stub_bin:$jq_dir:/usr/bin:/bin" >/dev/null
 last=$(tail -n 1 "$notify_log")
 check "[$N] log message cut to 200 chars, one line" test "${#last}" -lt 260 -a "$(log_lines)" = "$((after + 1))"
 
-out=$(printf '{"hook_event_name":"Stop"}' | env CLAUDE_NOTIFY_LOG=/dev/null/nope/notify.log PATH="$stub_bin:$jq_dir:/usr/bin:/bin" "$hooks_dir/$N" 2>/dev/null); rc=$?
+out=$(printf '{"hook_event_name":"Stop"}' | env CLAUDE_NOTIFY_LOG=/dev/null/nope/notify.log PATH="$stub_bin:$jq_dir:/usr/bin:/bin" "$sh_bin" "$hooks_dir/$N" 2>/dev/null); rc=$?
 check "[$N] unwritable log: exit 0, stdout empty" test "$rc:$out" = "0:"
 
 total=$((pass + fail))

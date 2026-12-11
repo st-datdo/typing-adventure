@@ -37,9 +37,21 @@ norm_path() {
   printf '%s' "${out:-/}"
 }
 
-root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0
-root_real=$(cd -P "$root" 2>/dev/null && pwd -P) || root_real=$root
+find_root() {
+  local d=${1%/}
+  while [ -n "$d" ]; do
+    if [ -e "$d/.git" ]; then
+      printf '%s' "$d"
+      return 0
+    fi
+    d=${d%/*}
+  done
+  return 1
+}
+
 cwd_real=$(cd -P "$cwd" 2>/dev/null && pwd -P) || cwd_real=$cwd
+root=$(find_root "$cwd_real") || exit 0
+root_real=$root
 
 case "$path" in
   /*) target=$(norm_path "$path") ;;

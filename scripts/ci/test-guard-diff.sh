@@ -144,6 +144,40 @@ case_run "nested package.json adds a script without label" 1
 start; mkdir -p typing-adventure/packages/newpkg; printf '{"name":"new"}\n' > typing-adventure/packages/newpkg/package.json; commit newpkg
 case_run "new package.json without scripts" 0
 
+fresh_case() {
+  local name=$1 expect=$2 path=$3 content=$4 labels=${5:-} dir rc out
+  dir=$(mktemp -d "$tmp/fresh.XXXXXX")
+  (
+    cd "$dir" || exit 1
+    g init -q -b main
+    printf '# readme\n' > README.md
+    g add -A && g commit -qm base
+  ) || { echo "FAIL $name: could not build repo"; fail=$((fail + 1)); return; }
+  mkdir -p "$dir/$(dirname "$path")"
+  printf '%s\n' "$content" > "$dir/$path"
+  out=$(cd "$dir" && g add -A && g commit -qm change && env PR_LABELS="$labels" "$guard" HEAD~1 HEAD 2>&1)
+  rc=$?
+  if [ "$rc" = "$expect" ]; then
+    echo "PASS $name (fresh repo, exit $rc)"
+    pass=$((pass + 1))
+  else
+    echo "FAIL $name: expected $expect, got $rc"
+    printf '%s\n' "$out" | sed 's/^/    /'
+    fail=$((fail + 1))
+  fi
+}
+
+fresh_case "lefthook.yml without label" 1 lefthook.yml 'pre-commit: {}'
+fresh_case "lefthook-local.yml without label" 1 lefthook-local.yml 'pre-commit: { skip: true }'
+fresh_case ".lefthook.yml without label" 1 .lefthook.yml 'pre-commit: {}'
+fresh_case ".gitleaks.toml without label" 1 .gitleaks.toml '[extend]'
+fresh_case ".gitleaks.toml with label" 0 .gitleaks.toml '[extend]' config-change-approved
+fresh_case ".prettierignore without label" 1 typing-adventure/.prettierignore 'src/'
+fresh_case "vitest.config.ts without label" 1 typing-adventure/apps/web/vitest.config.ts 'export default {}'
+fresh_case "added shellcheck disable in .sh" 1 tools/x.sh '# shellcheck disable=SC2086'
+fresh_case "added shellcheck disable not excused by label" 1 tools/x.sh '# shellcheck disable=SC2086' config-change-approved
+fresh_case "plain shell script is fine" 0 tools/x.sh 'echo hello'
+
 out=$("$guard" "$base" no-such-ref 2>&1); rc=$?
 if [ "$rc" = "2" ]; then echo "PASS unknown ref (exit 2)"; pass=$((pass + 1)); else echo "FAIL unknown ref: got $rc: $out"; fail=$((fail + 1)); fi
 

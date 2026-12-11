@@ -25,10 +25,11 @@ pnpm --filter @typing-adventure/web test:integration  # *.int.test.ts, needs loc
 pnpm --filter @typing-adventure/web test:e2e          # Playwright, apps/web/e2e/*.spec.ts
 bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (CI runs it)
 ../scripts/wt-new.sh <branch> [--base <ref>]          # isolated worktree .worktrees/<slug>, PORT 3000+n in ../.wt-env, DB schema wt_<slug>; clean up: ../scripts/wt-prune.sh <branch> --into <ref>
-brew install lefthook gitleaks && lefthook install   # git hooks (../lefthook.yml): pre-commit prettier+eslint+gitleaks on staged, pre-push typecheck+engine test; skip once: LEFTHOOK=0 (CI still checks)
 ```
 
 ## Conventions
+
+- Cài git hook: `lefthook install` (sau `brew install lefthook gitleaks`; `../lefthook.yml`: pre-commit prettier+eslint+gitleaks, pre-push typecheck+engine test); không bỏ qua hook bằng `--no-verify`/`LEFTHOOK=0`.
 
 - Do not add code comments or Javadoc/JSDoc unless explicitly asked.
 - Add dependencies with `pnpm --filter <pkg> add`, never `npm install`.
@@ -55,6 +56,5 @@ brew install lefthook gitleaks && lefthook install   # git hooks (../lefthook.ym
 
 - `DATABASE_URL` is read from three `.env` files (root, `apps/web/.env`, `packages/db/.env`); keep them in sync. NextAuth v5 reads `AUTH_SECRET`.
 - `Dockerfile` runs Next standalone `apps/web/server.js`, not `server.ts`, so the container has no Socket.IO. Deploy notes: `typing-adventure/docs/DEPLOY_AWS.md`.
-- Root `package.json` has no `db:*` scripts (the README is wrong). Use `--filter @typing-adventure/db`.
-- Design/planning docs are in repo-root `docs/` (`FULLSTACK_ARCHITECTURE.md`, `EXECUTION_PLAN.md`, `ai-levelup/`).
+- Root `package.json` has no `db:*` scripts (the README is wrong); use `--filter @typing-adventure/db`. Design/planning docs are in repo-root `docs/` (`FULLSTACK_ARCHITECTURE.md`, `EXECUTION_PLAN.md`, `ai-levelup/`).
 - Devcontainer reuses `typing-adventure/docker-compose.yml`; `.devcontainer/init-db/*.sql` only runs on an empty `postgres_data` volume, otherwise run it with `psql "$DATABASE_URL" -f`.
