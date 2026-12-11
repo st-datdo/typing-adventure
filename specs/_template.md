@@ -1,6 +1,6 @@
 # <ID> · <tên feature>
 
-Trạng thái: draft
+Trạng thái: draft|approved
 Lesson/PR: <LNN hoặc #PR> · BACKLOG: <#n hoặc "không">
 
 ## Bối cảnh

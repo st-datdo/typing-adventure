@@ -15,8 +15,14 @@ for ref in "$base" "$head"; do
 done
 
 is_test_file() {
-  case "$1" in
-    *__tests__/*|*.test.ts|*.test.tsx|e2e/*.spec.ts|*/e2e/*.spec.ts) return 0 ;;
+  local path="/$1" base="${1##*/}"
+  case "$path" in
+    */__tests__/*|*/__snapshots__/*|*/test/*|*/tests/*|*/e2e/*) return 0 ;;
+  esac
+  case "$base" in
+    *.test.*|*.spec.*|*_test.*|test_*.py|conftest.py|pytest.ini) return 0 ;;
+    *Test.java|*Tests.java|*IT.java|*Test.kt|*Tests.kt) return 0 ;;
+    vitest.config.*|vitest.workspace.*|jest.config.*|playwright.config.*) return 0 ;;
   esac
   return 1
 }
