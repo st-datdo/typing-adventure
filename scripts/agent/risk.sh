@@ -9,53 +9,86 @@ fi
 shopt -s nocasematch
 
 reason_of() {
-  local p=$1
-  case "$p" in
-    apps/web/src/app/api/auth/*|*/apps/web/src/app/api/auth/*) echo "auth route" ;;
-    lib/auth.ts|*/lib/auth.ts) echo "auth config" ;;
-    lib/rate-limit.ts|*/lib/rate-limit.ts) echo "rate limit" ;;
-    lib/admin-guard.ts|*/lib/admin-guard.ts) echo "admin guard" ;;
-    middleware.ts|*/middleware.ts) echo "route protection middleware" ;;
-    lib/multiplayer/*|*/lib/multiplayer/*) echo "multiplayer/anti-cheat" ;;
-    server.ts|*/server.ts) echo "socket server" ;;
-    packages/db/prisma/*|*/packages/db/prisma/*) echo "prisma schema/migration" ;;
-    .github/*|*/.github/*) echo "github config/workflow" ;;
-    .claude/*|*/.claude/*) echo "agent config" ;;
-    scripts/*) echo "repo scripts" ;;
-    lefthook.yml|*/lefthook.yml) echo "git hooks" ;;
-    package.json|*/package.json) echo "package manifest" ;;
-    pnpm-lock.yaml|*/pnpm-lock.yaml) echo "lockfile" ;;
-    *) return 1 ;;
+  local p=$1 r="/$1" b=${1##*/}
+  case "$r" in
+    /.github/*) echo "github config/workflow"; return ;;
+    /.claude/*) echo "agent config"; return ;;
+    /.hub/*) echo "hub config"; return ;;
+    /scripts/*) echo "repo scripts"; return ;;
+    /lefthook.yml) echo "git hooks"; return ;;
+    /.gitleaks.toml) echo "secret scan config"; return ;;
+    /.mcp.json) echo "agent MCP config"; return ;;
+    /tools/agent-board/*) echo "agent board hook adapter"; return ;;
+    /.devcontainer/*) echo "devcontainer"; return ;;
+    */\(auth\)/*) echo "auth pages"; return ;;
+    */auth/*) echo "auth"; return ;;
+    */app/api/admin/*|*/app/admin/*) echo "admin area"; return ;;
+    */lib/admin-guard.ts) echo "admin guard"; return ;;
+    */lib/rate-limit.ts) echo "rate limit"; return ;;
+    */lib/security-headers.ts) echo "security headers"; return ;;
+    */lib/multiplayer/*) echo "multiplayer/anti-cheat"; return ;;
+    */security/*) echo "security"; return ;;
+    */migrations/*|*/migration/*|*/db/migrate/*) echo "migration"; return ;;
+    */prisma/schema.prisma) echo "prisma schema"; return ;;
+    */packages/db/prisma/*) echo "prisma schema/seed/migration"; return ;;
   esac
+  case "$b" in
+    *auth*.*) echo "auth"; return ;;
+    middleware.*) echo "route protection middleware"; return ;;
+    server.ts) echo "socket server"; return ;;
+    next.config.*) echo "next config (security headers)"; return ;;
+    *secret*) echo "secret"; return ;;
+    *crypto*.*) echo "crypto"; return ;;
+    *.sql) echo "sql"; return ;;
+    package.json) echo "package manifest"; return ;;
+    pnpm-lock.yaml|package-lock.json|yarn.lock) echo "lockfile"; return ;;
+    pom.xml|build.gradle*|requirements*.txt|go.mod|Cargo.toml) echo "dependency manifest"; return ;;
+    Dockerfile|docker-compose*.yml) echo "container config"; return ;;
+    .env.example|.env|.env.*) echo "env file"; return ;;
+    tsconfig*.json|eslint.config.*|.eslintrc*|vitest.config.*|vitest.workspace.*|turbo.json|.prettierrc*|.shellcheckrc)
+      echo "lint/build config"; return ;;
+  esac
+  return 1
 }
+
+if ! (exec 3<&0) 2>/dev/null || ! input=$(cat 2>/dev/null); then
+  echo "risk=high"
+  printf '%s\t%s\n' "-" "cannot read stdin"
+  exit 0
+fi
 
 risk=standard
 lines=()
 count=0
-while IFS= read -r raw || [ -n "$raw" ]; do
+while IFS= read -r raw || [ -n "${raw-}" ]; do
   p=${raw%$'\r'}
   p=${p#"${p%%[![:space:]]*}"}
   p=${p%"${p##*[![:space:]]}"}
   [ -n "$p" ] || continue
+  count=$((count + 1))
+  if [[ "$p" == *[[:cntrl:]]* ]]; then
+    risk=high
+    lines+=("${p//[[:cntrl:]]/?}"$'\t'"control character in path")
+    continue
+  fi
   while [[ "$p" == ./* ]]; do p=${p#./}; done
   p=${p#/}
-  count=$((count + 1))
-  if [[ "$p" == ..* || "$p" == */../* || "$p" == */.. ]]; then
+  if [[ "/$p/" == */../* ]]; then
     risk=high
-    lines+=("$p"$'\t'"high: path escapes repo root")
+    lines+=("$p"$'\t'"path escapes repo root")
   elif why=$(reason_of "$p"); then
     risk=high
-    lines+=("$p"$'\t'"high: $why")
-  else
-    lines+=("$p"$'\t'"standard")
+    lines+=("$p"$'\t'"$why")
   fi
-done
+done <<< "$input"
 
 if [ "$count" = "0" ]; then
   echo "risk=high"
-  printf '%s\t%s\n' "-" "high: no paths on stdin (diff unreadable or empty)"
+  printf '%s\t%s\n' "-" "no paths on stdin (diff unreadable or empty)"
   exit 0
 fi
 
 echo "risk=$risk"
-printf '%s\n' "${lines[@]}"
+if [ "${#lines[@]}" -gt 0 ]; then
+  printf '%s\n' "${lines[@]}"
+fi

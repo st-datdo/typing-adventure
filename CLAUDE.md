@@ -30,7 +30,6 @@ bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (C
 ## Conventions
 
 - Cài git hook: `lefthook install` (sau `brew install lefthook gitleaks`; `../lefthook.yml`: pre-commit prettier+eslint+gitleaks, pre-push typecheck+engine test); không bỏ qua hook bằng `--no-verify`/`LEFTHOOK=0`.
-
 - Do not add code comments or Javadoc/JSDoc unless explicitly asked.
 - Add dependencies with `pnpm --filter <pkg> add`, never `npm install`.
 - Multi-file task: write `docs/plans/<slug>.md` from `docs/plans/_template.md`, mark it `approved`, then edit code; change direction = update the plan's Lịch sử first.
@@ -46,6 +45,7 @@ bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (C
 
 - Feature pipeline `ba`, `designer`, `ptl`, `dev`, `qc` (`docs/features/README.md`); spec pipeline `test-writer` → `implementer` via `issue-runner`; `pr-reviewer` squash-merges; course `teacher`, `learner` (`docs/ai-levelup/`).
 - PRs touching `.claude/agents/*`, `.claude/hooks/*`, `.github/workflows/*`, `scripts/ci/*`, tsconfig/eslint or package.json scripts need the owner's `config-change-approved` label (CI `guard-diff.sh`).
+- Trước khi mở PR: 3 reviewer chỉ đọc (`.claude/agents/reviewer-*.md`); diff rủi ro cao (`scripts/agent/risk.sh`) review từng dòng.
 
 ## MCP
 
