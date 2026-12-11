@@ -33,6 +33,13 @@ describe('GamesHub', () => {
     expect(html).not.toMatch(/🎈|🖼️|🎮|✨/u)
   })
 
+  it('MT-07 hub shows a meteor card with a static illustration', () => {
+    expect(html).toContain('games-card--meteor')
+    expect(html).toMatch(
+      /<img[^>]*src="\/illustrations\/game-meteor\.svg"[^>]*alt=""|<img[^>]*alt=""[^>]*src="\/illustrations\/game-meteor\.svg"/,
+    )
+  })
+
   it('KR-05 new badge uses gamesNew text with a sparkle icon', () => {
     const badge = html.match(/class="games-card-new"[^>]*>[\s\S]*?<\/span>/)
     expect(badge).toBeTruthy()

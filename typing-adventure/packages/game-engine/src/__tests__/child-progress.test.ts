@@ -1,9 +1,18 @@
 import { describe, it, expect } from 'vitest'
-import { emptyChildProgress, mergeChildProgress, normalizeChildProgress, sameChildProgress } from '../child-progress'
+import {
+  emptyChildProgress,
+  mergeChildProgress,
+  normalizeChildProgress,
+  sameChildProgress,
+} from '../child-progress'
 import { DEFAULT_DAILY_LIMIT, MAX_DAILY_LIMIT } from '../little-content'
 import type { ChildProgress } from '../types'
 
-function make(patch: Partial<ChildProgress['little']>, updatedAt = 1, games?: ChildProgress['games']): ChildProgress {
+function make(
+  patch: Partial<ChildProgress['little']>,
+  updatedAt = 1,
+  games?: ChildProgress['games'],
+): ChildProgress {
   const base = emptyChildProgress()
   return { little: { ...base.little, ...patch }, games: games ?? base.games, updatedAt }
 }
@@ -18,7 +27,12 @@ describe('normalizeChildProgress', () => {
   it('drops unknown letters, bad numbers and caps firstTry by seen', () => {
     const out = normalizeChildProgress({
       little: {
-        progress: { s: { seen: 2, firstTry: 9 }, '1': { seen: 4, firstTry: 4 }, a: { seen: -3, firstTry: 1 }, t: { seen: 'x' } },
+        progress: {
+          s: { seen: 2, firstTry: 9 },
+          '1': { seen: 4, firstTry: 4 },
+          a: { seen: -3, firstTry: 1 },
+          t: { seen: 'x' },
+        },
       },
     })
     expect(out.little.progress).toEqual({ s: { seen: 2, firstTry: 2 } })
@@ -41,6 +55,11 @@ describe('normalizeChildProgress', () => {
     expect(out.little.stickers).toEqual(['🐱', '🐶'])
     expect(out.games).toEqual({ best: { balloon: 3 }, plays: { picture: 4 } })
     expect(out.updatedAt).toBe(42)
+  })
+
+  it('MT-07 keeps meteor best and plays', () => {
+    const out = normalizeChildProgress({ games: { best: { meteor: 2 }, plays: { meteor: 5 } } })
+    expect(out.games).toEqual({ best: { meteor: 2 }, plays: { meteor: 5 } })
   })
 
   it('keeps the default limit when missing', () => {
@@ -69,8 +88,16 @@ describe('mergeChildProgress', () => {
     const a = make({ daily: { date: '2026-10-24', sessions: 1, bonus: 0 } })
     const b = make({ daily: { date: '2026-10-24', sessions: 2, bonus: 1 } })
     const c = make({ daily: { date: '2026-10-23', sessions: 5, bonus: 0 } })
-    expect(mergeChildProgress(a, b).little.daily).toEqual({ date: '2026-10-24', sessions: 2, bonus: 1 })
-    expect(mergeChildProgress(c, a).little.daily).toEqual({ date: '2026-10-24', sessions: 1, bonus: 0 })
+    expect(mergeChildProgress(a, b).little.daily).toEqual({
+      date: '2026-10-24',
+      sessions: 2,
+      bonus: 1,
+    })
+    expect(mergeChildProgress(c, a).little.daily).toEqual({
+      date: '2026-10-24',
+      sessions: 1,
+      bonus: 0,
+    })
   })
 
   it('takes the daily limit from the newer side', () => {
@@ -86,14 +113,21 @@ describe('mergeChildProgress', () => {
     const kitty2 = make({ pet: { kind: 'kitty', days: 2, lastDay: '2026-10-24' } })
     const dino = make({ pet: { kind: 'dino', days: 5, lastDay: '2026-10-21' } })
     expect(mergeChildProgress(none, kitty).little.pet.kind).toBe('kitty')
-    expect(mergeChildProgress(kitty, kitty2).little.pet).toEqual({ kind: 'kitty', days: 3, lastDay: '2026-10-24' })
+    expect(mergeChildProgress(kitty, kitty2).little.pet).toEqual({
+      kind: 'kitty',
+      days: 3,
+      lastDay: '2026-10-24',
+    })
     expect(mergeChildProgress(kitty, dino).little.pet.kind).toBe('dino')
   })
 
   it('takes max game bests and plays', () => {
     const a = make({}, 1, { best: { balloon: 2 }, plays: { balloon: 7 } })
     const b = make({}, 1, { best: { balloon: 3, picture: 1 }, plays: { balloon: 4 } })
-    expect(mergeChildProgress(a, b).games).toEqual({ best: { balloon: 3, picture: 1 }, plays: { balloon: 7 } })
+    expect(mergeChildProgress(a, b).games).toEqual({
+      best: { balloon: 3, picture: 1 },
+      plays: { balloon: 7 },
+    })
   })
 
   it('is idempotent', () => {
