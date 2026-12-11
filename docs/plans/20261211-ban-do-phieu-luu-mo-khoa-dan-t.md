@@ -74,3 +74,4 @@ Chạy trong `typing-adventure/`:
 ## Lịch sử
 - v1 2026-12-11 15:32: bản đầu.
 - 11/12/2026: duyệt
+- 11/12/2026: chấp nhận thêm `typing-adventure/packages/i18n/src/en.ts`
