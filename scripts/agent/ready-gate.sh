@@ -3,7 +3,7 @@ set -uo pipefail
 
 ready_label="agent-ready"
 max_open=3
-sections=("Loại" "Spec ID" "Criteria (EARS)" "File dự kiến" "Ngoài phạm vi" "Risk" "Cách verify")
+sections=("Mục tiêu" "Loại" "Spec ID" "Tiêu chí xong" "File dự kiến" "Ngoài phạm vi" "Risk" "Cách verify")
 
 usage() {
   echo "usage: ready-gate.sh <issue-number>" >&2

@@ -34,7 +34,7 @@ fence="$bt$bt$bt"
 dl=$'\x24'
 
 full_body() {
-  printf '### Loại\n\nfeature → spec\n\n### Spec ID\n\nWX\n\n### Criteria (EARS)\n\nWX-01: WHEN a THE SYSTEM SHALL b\n\n'
+  printf '### Mục tiêu\n\nChặn từ lóng\n\n### Loại\n\nfeature → spec\n\n### Spec ID\n\nWX\n\n### Tiêu chí xong\n\nWX-01: WHEN a THE SYSTEM SHALL b\n\n'
   printf '### File dự kiến\n\ntyping-adventure/packages/game-engine/src/moderation.ts\n\n### Ngoài phạm vi\n\nTR39 đầy đủ\n\n'
   printf '### Risk\n\nstandard\n\n### Cách verify\n\n%sbash\npnpm test\n%s\n' "$fence" "$fence"
 }
@@ -79,7 +79,7 @@ run() {
 ARGS=(7)
 
 d=$(new_case ok)
-run "all 3 conditions met" "$d" 0 "gate[1] label+owner: PASS" "gate[2] open agent PRs < 3: PASS (1 open)" "gate[3] template sections: PASS (7/7)" "ready-gate: OK issue #7"
+run "all 3 conditions met" "$d" 0 "gate[1] label+owner: PASS" "gate[2] open agent PRs < 3: PASS (1 open)" "gate[3] template sections: PASS (8/8)" "ready-gate: OK issue #7"
 
 d=$(new_case no-label)
 issue_json "$d" OPEN '["bug"]' "$(full_body)"
@@ -154,7 +154,13 @@ ARGS=()
 run "no argument: exit 2" "$tmp" 2 "usage:"
 
 script_sections=$(sed -n 's/^sections=(\(.*\))$/\1/p' "$script" | grep -oE '"[^"]+"' | tr -d '"' | sort)
-template_sections=$(grep -E '^      label: ' "$template" | sed 's/^      label: //' | sort)
+template_sections=$(awk '
+  function flush() { if (label != "" && req) print label; label = ""; req = 0 }
+  /^  - type: / { flush(); next }
+  /^      label: / { label = substr($0, 14); next }
+  /^      required: true[[:space:]]*$/ { req = 1 }
+  END { flush() }
+' "$template" | sort)
 if [ -n "$script_sections" ] && [ "$script_sections" = "$template_sections" ]; then
   echo "PASS gate sections match template labels ($(printf '%s\n' "$template_sections" | wc -l | tr -d ' '))"
   pass=$((pass + 1))

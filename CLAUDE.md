@@ -30,8 +30,7 @@ bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (C
 ## Conventions
 
 - Cài git hook: `lefthook install` (sau `brew install lefthook gitleaks`; `../lefthook.yml`: pre-commit prettier+eslint+gitleaks, pre-push typecheck+engine test); không bỏ qua hook bằng `--no-verify`/`LEFTHOOK=0`.
-- Do not add code comments or Javadoc/JSDoc unless explicitly asked.
-- Add dependencies with `pnpm --filter <pkg> add`, never `npm install`.
+- Do not add code comments or Javadoc/JSDoc unless explicitly asked. Add dependencies with `pnpm --filter <pkg> add`, never `npm install`.
 - Multi-file task: write `docs/plans/<slug>.md` from `docs/plans/_template.md`, mark it `approved`, then edit code; change direction = update the plan's Lịch sử first.
 - Feature mới bắt đầu từ spec có ID (`specs/_template.md`); commit `test:` trước `feat:`; commit `feat:` không sửa file test (CI `check-tdd-commits.sh`, agent `test-writer` → `implementer`).
 - Or run `/feature <mô tả>`: branch `feature/<slug>`, `ba` → `designer` → `ptl` write `docs/features/<slug>/01..03-*.md`, user approves, then `dev` ⇄ `qc` (`04-qc-report.md`, max 3 fix rounds). AC IDs `<ID>-NN` play the role of spec IDs. `ba`/`designer`/`ptl` may only write `docs/features/**`, `qc` only tests + `docs/features/**` (hook `role-scope.sh`).
@@ -44,6 +43,7 @@ bash ../.claude/hooks/test-hooks.sh                   # self-test agent hooks (C
 ## Agents and CI guard
 
 - Feature pipeline `ba`, `designer`, `ptl`, `dev`, `qc` (`docs/features/README.md`); spec pipeline `test-writer` → `implementer` via `issue-runner`; `pr-reviewer` squash-merges; course `teacher`, `learner` (`docs/ai-levelup/`).
+- Việc cho agent: issue theo `.github/ISSUE_TEMPLATE/agent-task.yml`; Hub chỉ làm issue có label `agent-ready` do chủ repo gắn.
 - PRs touching `.claude/agents/*`, `.claude/hooks/*`, `.github/workflows/*`, `scripts/ci/*`, tsconfig/eslint or package.json scripts need the owner's `config-change-approved` label (CI `guard-diff.sh`).
 - Trước khi mở PR: 3 reviewer chỉ đọc (`.claude/agents/reviewer-*.md`); diff rủi ro cao (`scripts/agent/risk.sh`) review từng dòng.
 
