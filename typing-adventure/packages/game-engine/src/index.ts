@@ -38,8 +38,26 @@ export type {
   LittleSaved,
   GamesSaved,
   ChildProgress,
+  CampaignChapterId,
+  CampaignChapter,
+  CampaignStage,
+  CampaignProgress,
+  CampaignStageStatus,
+  CampaignStageView,
   GhostSource,
 } from './types'
+
+export {
+  CAMPAIGN_CHAPTERS,
+  CAMPAIGN,
+  CAMPAIGN_UNLOCK_STARS,
+  CAMPAIGN_WORDS,
+  generateCampaignWords,
+  createCampaignState,
+  getCampaignViews,
+  recordCampaignStars,
+  isCampaignStageId,
+} from './campaign'
 
 export {
   PET_KINDS,

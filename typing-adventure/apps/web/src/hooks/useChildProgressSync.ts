@@ -2,17 +2,23 @@
 
 import { useEffect } from 'react'
 import { useSession } from 'next-auth/react'
-import { mergeChildProgress, normalizeChildProgress, sameChildProgress } from '@typing-adventure/game-engine'
+import {
+  mergeChildProgress,
+  normalizeChildProgress,
+  sameChildProgress,
+} from '@typing-adventure/game-engine'
 import type { ChildProgress } from '@typing-adventure/game-engine'
 import { getChildProgress, saveChildProgress } from '@/lib/api/progress'
 import { useLittleStore } from '@/stores/little-store'
 import { useGamesStore } from '@/stores/games-store'
+import { useCampaignStore } from '@/stores/campaign-store'
 
 const PUSH_DELAY_MS = 1500
 
 function snapshot(): ChildProgress {
   const little = useLittleStore.getState()
   const games = useGamesStore.getState()
+  const campaign = useCampaignStore.getState()
   return {
     little: {
       progress: little.progress,
@@ -22,30 +28,36 @@ function snapshot(): ChildProgress {
       pet: little.pet,
     },
     games: { best: games.best, plays: games.plays },
-    updatedAt: Math.max(little.updatedAt, games.updatedAt),
+    campaign: campaign.stars,
+    updatedAt: Math.max(little.updatedAt, games.updatedAt, campaign.updatedAt),
   }
 }
 
 function apply(data: ChildProgress): void {
   useLittleStore.getState().applySaved(data.little, data.updatedAt)
   useGamesStore.getState().applySaved(data.games, data.updatedAt)
+  useCampaignStore.getState().applySaved(data.campaign, data.updatedAt)
 }
 
 function whenHydrated(): Promise<void> {
-  const stores = [useLittleStore.persist, useGamesStore.persist]
-  return Promise.all(stores.map(p => (p.hasHydrated()
-    ? Promise.resolve()
-    : new Promise<void>(resolve => {
-      const unsub = p.onFinishHydration(() => {
-        unsub()
-        resolve()
-      })
-    })))).then(() => undefined)
+  const stores = [useLittleStore.persist, useGamesStore.persist, useCampaignStore.persist]
+  return Promise.all(
+    stores.map((p) =>
+      p.hasHydrated()
+        ? Promise.resolve()
+        : new Promise<void>((resolve) => {
+            const unsub = p.onFinishHydration(() => {
+              unsub()
+              resolve()
+            })
+          }),
+    ),
+  ).then(() => undefined)
 }
 
 export function useChildProgressSync(): void {
   const { data: session, status } = useSession()
-  const userId = status === 'authenticated' ? session?.user?.id ?? null : null
+  const userId = status === 'authenticated' ? (session?.user?.id ?? null) : null
 
   useEffect(() => {
     if (!userId) return
@@ -83,12 +95,15 @@ export function useChildProgressSync(): void {
 
     const schedule = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => { void push() }, PUSH_DELAY_MS)
+      timer = setTimeout(() => {
+        void push()
+      }, PUSH_DELAY_MS)
     }
 
     const onChange = () => {
       if (lastSynced === null) return
-      if (sameChildProgress(snapshot(), lastSynced) && !useLittleStore.getState().needsReplace) return
+      if (sameChildProgress(snapshot(), lastSynced) && !useLittleStore.getState().needsReplace)
+        return
       schedule()
     }
 
@@ -122,6 +137,7 @@ export function useChildProgressSync(): void {
 
     const unsubLittle = useLittleStore.subscribe(onChange)
     const unsubGames = useGamesStore.subscribe(onChange)
+    const unsubCampaign = useCampaignStore.subscribe(onChange)
     void start()
 
     return () => {
@@ -129,6 +145,7 @@ export function useChildProgressSync(): void {
       clearTimeout(timer)
       unsubLittle()
       unsubGames()
+      unsubCampaign()
     }
   }, [userId])
 }
