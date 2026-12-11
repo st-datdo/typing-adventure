@@ -91,6 +91,25 @@ export {
   pictureStars,
 } from './picture-game'
 
+export type { DictationAnswer, DictationResult, DictationState } from './dictation'
+export {
+  DICTATION_ROUND_SIZE,
+  DICTATION_MAX_WORDS,
+  DICTATION_REPLAYS,
+  DICTATION_WORD_POINTS,
+  DICTATION_HINT_POINTS,
+  parseDictationWords,
+  createDictation,
+  getDictationWord,
+  getDictationSlots,
+  dictationType,
+  dictationBackspace,
+  dictationReplay,
+  dictationHint,
+  dictationSubmit,
+  getDictationResult,
+} from './dictation'
+
 export { AGE_PROFILES, isModeAllowed } from './age'
 
 export {

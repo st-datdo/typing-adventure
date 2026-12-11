@@ -548,6 +548,125 @@
   font-size: 1.15rem;
 }
 
+.games-card--dictation {
+  border-color: var(--l-lilac);
+}
+
+.dictation-tiles {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dictation-tile {
+  width: 52px;
+  height: 62px;
+  font-size: 2.2rem;
+}
+
+.dictation-tile--ok {
+  background: var(--l-leaf);
+  color: #fff;
+}
+
+.dictation-tile--bad {
+  background: var(--l-coral);
+  color: #fff;
+}
+
+.dictation-feedback {
+  margin: 12px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.dictation-feedback strong {
+  font-size: 1.6rem;
+  letter-spacing: 0.06em;
+}
+
+.dictation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.dictation-actions .little-btn {
+  min-height: 52px;
+  font-size: 1.1rem;
+}
+
+.dictation-actions .little-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dictation-keys,
+.dictation-score,
+.dictation-list-info,
+.dictation-warn {
+  margin: 8px 0 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--l-ink-dim);
+}
+
+.dictation-warn {
+  color: var(--l-coral);
+}
+
+.dictation-score {
+  font-size: 1.2rem;
+  color: var(--l-ink);
+}
+
+.dictation-review {
+  width: min(420px, 100%);
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--l-card);
+}
+
+.dictation-review-title {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.dictation-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dictation-review-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  align-items: baseline;
+  font-size: 1.3rem;
+}
+
+.dictation-review-typed {
+  color: var(--l-coral);
+}
+
+.dictation-review-word {
+  color: var(--l-leaf);
+}
+
+.dictation-review-ok {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+}
+
 @keyframes little-pet-idle {
   0%,
   100% {
