@@ -10,8 +10,9 @@ import type {
   Theme,
   Lang,
   AgeGroup,
+  GhostSource,
 } from '@typing-adventure/game-engine'
-import { DAILY_GOAL_DEFAULT, clampDailyGoal } from '@typing-adventure/game-engine'
+import { DAILY_GOAL_DEFAULT, GHOST_SOURCES, clampDailyGoal } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
@@ -33,6 +34,7 @@ interface SettingsState {
   effectsLevel: EffectsLevel
   dailyGoalMinutes: number
   lockGamesUntilGoal: boolean
+  ghostSource: GhostSource
 }
 
 interface SettingsActions {
@@ -52,6 +54,7 @@ interface SettingsActions {
   setEffectsLevel: (value: EffectsLevel) => void
   setDailyGoalMinutes: (value: number) => void
   setLockGamesUntilGoal: (value: boolean) => void
+  setGhostSource: (value: GhostSource) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -79,6 +82,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   effectsLevel: 'lots',
   dailyGoalMinutes: DAILY_GOAL_DEFAULT,
   lockGamesUntilGoal: false,
+  ghostSource: 'off',
 }
 
 // Debounced DB sync for settings
@@ -167,9 +171,15 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ lockGamesUntilGoal: value })
       },
 
+      setGhostSource: (value) => {
+        set({ ghostSource: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ ghostSource: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
+        const ghostSource = GHOST_SOURCES.find((g) => g === s.ghostSource)
         set({
           playerName: profile.name ?? '',
           playerAvatar: profile.avatar ?? '🧒',
@@ -190,6 +200,7 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(typeof s.lockGamesUntilGoal === 'boolean' && {
             lockGamesUntilGoal: s.lockGamesUntilGoal,
           }),
+          ...(ghostSource && { ghostSource }),
         })
       },
 

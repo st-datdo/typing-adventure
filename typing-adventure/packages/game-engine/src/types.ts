@@ -6,6 +6,7 @@ export type Theme = 'dark' | 'light' | 'colorful'
 export type SpeechRate = 'slow' | 'normal' | 'fast'
 export type Lang = 'vi' | 'en'
 export type AgeGroup = 'little' | 'kid' | 'big'
+export type GhostSource = 'off' | 'best' | 'average' | 'last'
 
 export interface AgeProfile {
   allowedModes: GameMode[]
@@ -92,9 +93,39 @@ export interface GamesSaved {
   plays: Partial<Record<MiniGameId, number>>
 }
 
+export type CampaignChapterId = 'beach' | 'forest' | 'mountain' | 'castle' | 'sky'
+
+export interface CampaignChapter {
+  id: CampaignChapterId
+  emoji: string
+  titleKey: string
+}
+
+export interface CampaignStage {
+  id: string
+  chapter: CampaignChapterId
+  keys: string
+  newKeys: string
+  newKeysLabel: string
+  story?: string
+  titleKey?: string
+  introKey?: string
+}
+
+export type CampaignProgress = Record<string, number>
+
+export type CampaignStageStatus = 'done' | 'current' | 'locked'
+
+export interface CampaignStageView {
+  stage: CampaignStage
+  stars: number
+  status: CampaignStageStatus
+}
+
 export interface ChildProgress {
   little: LittleSaved
   games: GamesSaved
+  campaign: CampaignProgress
   updatedAt: number
 }
 

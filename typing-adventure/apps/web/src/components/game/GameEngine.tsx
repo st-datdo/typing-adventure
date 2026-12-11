@@ -11,6 +11,7 @@ import { Keyboard } from './Keyboard'
 import { HandGuide } from './HandGuide'
 import { StatsBar } from './StatsBar'
 import { CelebrationModal } from './CelebrationModal'
+import { GhostMarker } from './GhostMarker'
 import { SideNav } from '@/components/layout/SideNav'
 import { SettingsPanel } from '@/components/settings/SettingsPanel'
 import { HistoryPanel } from '@/components/history/HistoryPanel'
@@ -36,6 +37,8 @@ import {
   isDailyGoalMet,
   isLockedByGoal,
   isModeAllowed,
+  resolveGhostWpm,
+  supportsGhost,
 } from '@typing-adventure/game-engine'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { localToday } from '@/lib/little/today'
@@ -108,6 +111,29 @@ export function GameEngine() {
   const [selectedWordPackWords, setSelectedWordPackWords] = useState<string[] | undefined>(
     undefined,
   )
+  const [ghostWpm, setGhostWpm] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (gameState.startTime !== null) return
+    setGhostWpm(
+      supportsGhost(gameState.gameMode)
+        ? resolveGhostWpm(
+            settings.ghostSource,
+            gameState.level,
+            recordsStore.records,
+            recordsStore.history,
+          )
+        : null,
+    )
+  }, [
+    gameState.startTime,
+    gameState.text,
+    gameState.gameMode,
+    gameState.level,
+    settings.ghostSource,
+    recordsStore.records,
+    recordsStore.history,
+  ])
 
   useEffect(() => {
     if (!session?.user) {
@@ -535,6 +561,7 @@ export function GameEngine() {
             superMode={fxSuper}
             fxSuppressed={fxSuppressed}
             runnerSlot={<TierRunner suppressed={fxSuppressed} />}
+            ghostSlot={<GhostMarker wpm={ghostWpm} gameState={gameState} />}
           />
           <ComboLabel suppressed={fxSuppressed} />
         </div>
@@ -555,6 +582,7 @@ export function GameEngine() {
           onPlayAgain={handlePlayAgain}
           onTryLevel={handleTryLevel}
           onPracticeWeak={handlePracticeWeak}
+          ghostWpm={ghostWpm}
         />
       )}
 

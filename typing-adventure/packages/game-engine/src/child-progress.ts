@@ -1,4 +1,5 @@
 import type {
+  CampaignProgress,
   ChildProgress,
   DailyPlay,
   GamesSaved,
@@ -10,12 +11,14 @@ import type {
 import { DEFAULT_DAILY_LIMIT, LETTER_ORDER } from './little-content'
 import { clampDailyLimit } from './little-state'
 import { EMPTY_PET, PET_KINDS } from './pet'
+import { CAMPAIGN } from './campaign'
 
 const MAX_COUNT = 1_000_000
 const MAX_STICKERS = 2000
 const MAX_STICKER_LENGTH = 16
 const MINI_GAMES: MiniGameId[] = ['balloon', 'picture']
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const MAX_CAMPAIGN_STARS = 3
 
 export function emptyChildProgress(): ChildProgress {
   return {
@@ -27,6 +30,7 @@ export function emptyChildProgress(): ChildProgress {
       pet: EMPTY_PET,
     },
     games: { best: {}, plays: {} },
+    campaign: {},
     updatedAt: 0,
   }
 }
@@ -64,7 +68,7 @@ function normalizeDaily(v: unknown): DailyPlay {
 
 function normalizePet(v: unknown): PetState {
   if (!isRecord(v)) return EMPTY_PET
-  const kind = PET_KINDS.find(k => k === v.kind) ?? null
+  const kind = PET_KINDS.find((k) => k === v.kind) ?? null
   if (kind === null) return EMPTY_PET
   return { kind, days: count(v.days), lastDay: day(v.lastDay) }
 }
@@ -79,6 +83,19 @@ function normalizeGameMap(v: unknown): Partial<Record<MiniGameId, number>> {
   return out
 }
 
+function normalizeCampaign(v: unknown): CampaignProgress {
+  if (!isRecord(v)) return {}
+  const out: CampaignProgress = {}
+  for (const { id } of CAMPAIGN) {
+    if (!Object.prototype.hasOwnProperty.call(v, id)) continue
+    const raw = v[id]
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) continue
+    const stars = Math.min(MAX_CAMPAIGN_STARS, Math.floor(raw))
+    if (stars > 0) out[id] = stars
+  }
+  return out
+}
+
 export function normalizeChildProgress(raw: unknown): ChildProgress {
   const base = emptyChildProgress()
   if (!isRecord(raw)) return base
@@ -86,21 +103,29 @@ export function normalizeChildProgress(raw: unknown): ChildProgress {
   const games = isRecord(raw.games) ? raw.games : {}
   const stickers = Array.isArray(little.stickers)
     ? little.stickers
-      .filter((s): s is string => typeof s === 'string' && s.length > 0 && s.length <= MAX_STICKER_LENGTH)
-      .slice(0, MAX_STICKERS)
+        .filter(
+          (s): s is string =>
+            typeof s === 'string' && s.length > 0 && s.length <= MAX_STICKER_LENGTH,
+        )
+        .slice(0, MAX_STICKERS)
     : []
   return {
     little: {
       progress: normalizeProgress(little.progress),
       stickers,
       daily: normalizeDaily(little.daily),
-      dailyLimit: typeof little.dailyLimit === 'number' && Number.isFinite(little.dailyLimit)
-        ? clampDailyLimit(little.dailyLimit)
-        : DEFAULT_DAILY_LIMIT,
+      dailyLimit:
+        typeof little.dailyLimit === 'number' && Number.isFinite(little.dailyLimit)
+          ? clampDailyLimit(little.dailyLimit)
+          : DEFAULT_DAILY_LIMIT,
       pet: normalizePet(little.pet),
     },
     games: { best: normalizeGameMap(games.best), plays: normalizeGameMap(games.plays) },
-    updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? Math.max(0, raw.updatedAt) : 0,
+    campaign: normalizeCampaign(raw.campaign),
+    updatedAt:
+      typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt)
+        ? Math.max(0, raw.updatedAt)
+        : 0,
   }
 }
 
@@ -120,7 +145,11 @@ function mergeProgress(a: LetterProgress, b: LetterProgress): LetterProgress {
 
 function mergeDaily(a: DailyPlay, b: DailyPlay): DailyPlay {
   if (a.date === b.date) {
-    return { date: a.date, sessions: Math.max(a.sessions, b.sessions), bonus: Math.max(a.bonus, b.bonus) }
+    return {
+      date: a.date,
+      sessions: Math.max(a.sessions, b.sessions),
+      bonus: Math.max(a.bonus, b.bonus),
+    }
   }
   return a.date > b.date ? a : b
 }
@@ -129,7 +158,11 @@ function mergePet(a: PetState, b: PetState, aNewer: boolean): PetState {
   if (a.kind === null) return b
   if (b.kind === null) return a
   if (a.kind === b.kind) {
-    return { kind: a.kind, days: Math.max(a.days, b.days), lastDay: a.lastDay > b.lastDay ? a.lastDay : b.lastDay }
+    return {
+      kind: a.kind,
+      days: Math.max(a.days, b.days),
+      lastDay: a.lastDay > b.lastDay ? a.lastDay : b.lastDay,
+    }
   }
   if (a.days !== b.days) return a.days > b.days ? a : b
   return aNewer ? a : b
@@ -161,11 +194,21 @@ function mergeGames(a: GamesSaved, b: GamesSaved): GamesSaved {
   return { best: mergeGameMap(a.best, b.best), plays: mergeGameMap(a.plays, b.plays) }
 }
 
+function mergeCampaign(a: CampaignProgress, b: CampaignProgress): CampaignProgress {
+  const out: CampaignProgress = {}
+  for (const { id } of CAMPAIGN) {
+    const stars = Math.max(a[id] ?? 0, b[id] ?? 0)
+    if (stars > 0) out[id] = stars
+  }
+  return out
+}
+
 export function mergeChildProgress(a: ChildProgress, b: ChildProgress): ChildProgress {
   const aNewer = a.updatedAt >= b.updatedAt
   return {
     little: mergeLittle(a.little, b.little, aNewer),
     games: mergeGames(a.games, b.games),
+    campaign: mergeCampaign(a.campaign, b.campaign),
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
   }
 }
@@ -173,7 +216,11 @@ export function mergeChildProgress(a: ChildProgress, b: ChildProgress): ChildPro
 function sortedJson(v: unknown): string {
   return JSON.stringify(v, (_key, value: unknown) => {
     if (!isRecord(value)) return value
-    return Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]))
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort()
+        .map((k) => [k, value[k]]),
+    )
   })
 }
 

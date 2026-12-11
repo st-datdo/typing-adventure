@@ -40,6 +40,13 @@ export type {
   ChildProgress,
   DailyGoalProgress,
   GoalLockTarget,
+  CampaignChapterId,
+  CampaignChapter,
+  CampaignStage,
+  CampaignProgress,
+  CampaignStageStatus,
+  CampaignStageView,
+  GhostSource,
 } from './types'
 
 export {
@@ -59,6 +66,18 @@ export {
   currentGoalStreak,
   isLockedByGoal,
 } from './daily-goal'
+
+export {
+  CAMPAIGN_CHAPTERS,
+  CAMPAIGN,
+  CAMPAIGN_UNLOCK_STARS,
+  CAMPAIGN_WORDS,
+  generateCampaignWords,
+  createCampaignState,
+  getCampaignViews,
+  recordCampaignStars,
+  isCampaignStageId,
+} from './campaign'
 
 export {
   PET_KINDS,
@@ -156,6 +175,7 @@ export {
   generateLessonWords,
   generateChallengeWords,
 } from './words'
+export { LEVELS, isLevel } from './levels'
 
 // Scoring
 export {
@@ -170,7 +190,31 @@ export {
 } from './scoring'
 
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
+
+export {
+  GHOST_SOURCES,
+  GHOST_AVERAGE_WINDOW,
+  resolveGhostWpm,
+  ghostIndex,
+  supportsGhost,
+  beatGhost,
+} from './ghost'
 export type { SessionClaim } from './plausibility'
+
+export {
+  MIN_KEYSTROKE_INTERVAL_MS,
+  MAX_INDEX_BURST,
+  BURST_WINDOW_MS,
+  KICK_FLAG_COUNT,
+  createProgressCheckState,
+  evaluateProgress,
+} from './progress-check'
+export type {
+  ProgressCheckState,
+  ProgressInput,
+  ProgressVerdict,
+  ProgressEvaluation,
+} from './progress-check'
 
 // Achievements
 export { ACHIEVEMENTS, checkAchievements } from './achievements'
