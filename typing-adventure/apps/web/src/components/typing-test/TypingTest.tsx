@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { t, tReplace } from '@typing-adventure/i18n'
 import {
@@ -27,29 +27,43 @@ export function TypingTest() {
   const [level, setLevel] = useState<Level>('easy')
   const [running, setRunning] = useState(false)
   const [remaining, setRemaining] = useState(TYPING_TEST_SECONDS)
+  const inputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     if (!running || result) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return
+    const typeChar = (char: string) => {
       const store = useTypingTestStore.getState()
-      if (e.key === ' ') {
-        const space = shouldCaptureSpace({
-          key: e.key,
-          panelOpen: false,
-          navOpen: false,
-          isFinished: store.gameState.isFinished,
-          targetInSideNav: false,
-        })
-        if (!space) return
-      }
-      e.preventDefault()
+      if (store.result || store.gameState.isFinished) return
       if (store.gameState.startTime === null) store.setStartTime(Date.now())
-      store.keypress(e.key.toLowerCase())
+      store.keypress(char.toLowerCase())
       if (useTypingTestStore.getState().gameState.isFinished) store.finish(Date.now())
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onInput = (e: Event) => {
+      const data = (e as InputEvent).data
+      if (data && data.length === 1) typeChar(data)
+      if (inputRef.current) inputRef.current.value = ''
+    }
+    const onKeydown = (e: KeyboardEvent) => {
+      const target = e.target instanceof Element ? e.target : null
+      const capture = shouldCaptureSpace({
+        key: e.key,
+        panelOpen: false,
+        navOpen: false,
+        isFinished: useTypingTestStore.getState().gameState.isFinished,
+        targetInSideNav: target?.closest('.side-nav') != null,
+      })
+      if (!capture) return
+      e.preventDefault()
+      typeChar(' ')
+    }
+    const input = inputRef.current
+    input?.addEventListener('input', onInput)
+    document.addEventListener('keydown', onKeydown)
+    input?.focus()
+    return () => {
+      input?.removeEventListener('input', onInput)
+      document.removeEventListener('keydown', onKeydown)
+    }
   }, [running, result])
 
   useEffect(() => {
@@ -154,7 +168,7 @@ export function TypingTest() {
   }
 
   return (
-    <div className="typing-test">
+    <div className="typing-test" onClick={() => inputRef.current?.focus()}>
       {header}
       <div className="typing-test__timer" aria-live="polite">
         {gameState.startTime === null
@@ -162,6 +176,16 @@ export function TypingTest() {
           : tReplace(lang, 'ttTimeLeft', Math.ceil(remaining))}
       </div>
       <WordDisplay gameState={gameState} />
+      <input
+        ref={inputRef}
+        type="text"
+        className="hidden-input"
+        aria-label={t(lang, 'ttTitle')}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+      />
     </div>
   )
 }

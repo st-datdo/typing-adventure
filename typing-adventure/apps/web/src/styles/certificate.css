@@ -153,27 +153,48 @@
     margin: 10mm;
   }
 
-  body * {
-    visibility: hidden;
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    background: #fff;
   }
 
-  .certificate,
-  .certificate * {
-    visibility: visible;
+  body *:not(.certificate):not(.certificate *):not(:has(.certificate)) {
+    display: none;
+  }
+
+  body *:has(.certificate) {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    overflow: visible;
+  }
+
+  body::before,
+  body::after,
+  body *:has(.certificate)::before,
+  body *:has(.certificate)::after {
+    display: none;
   }
 
   .certificate {
-    position: absolute;
-    left: 0;
-    top: 0;
+    width: 277mm;
+    height: 186mm;
     max-width: none;
-    width: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-
-  .certificate-print,
-  .certificate-topbar {
-    display: none;
   }
 }
