@@ -1,6 +1,18 @@
 import type { GameState, GameMode, Level, WordBoundary, KeypressResult, GameResult } from './types'
-import { calculateCharScore, calculateFinalScore, calculateStars, COMBO_MILESTONES } from './scoring'
-import { WORDS, LESSONS, pickWords, pickWordsFromPool, generateLessonWords, generateChallengeWords } from './words'
+import {
+  calculateCharScore,
+  calculateFinalScore,
+  calculateStars,
+  COMBO_MILESTONES,
+} from './scoring'
+import {
+  WORDS,
+  LESSONS,
+  pickWords,
+  pickWordsFromPool,
+  generateLessonItems,
+  generateChallengeWords,
+} from './words'
 
 const CHALLENGE_LIVES = 3
 const CHALLENGE_MISTAKES_PER_LIFE = 3
@@ -30,8 +42,7 @@ export function createInitialState(
     }
   } else if (gameMode === 'lesson') {
     const lesson = LESSONS[lessonIndex] ?? LESSONS[0]
-    const words = generateLessonWords(lesson.chars, wordCount)
-    text = words.join(' ')
+    text = generateLessonItems(lesson, wordCount).join(' ')
   } else if (gameMode === 'timeAttack') {
     const w1 = pickWords(level, wordCount)
     const w2 = pickWords(level, wordCount)
@@ -71,7 +82,11 @@ export function createInitialState(
 }
 
 export function createStateFromCustomText(text: string, level: Level): GameState {
-  const cleaned = text.trim().toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ')
+  const cleaned = text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, '')
+    .replace(/\s+/g, ' ')
   return {
     text: cleaned,
     currentIndex: 0,
@@ -174,12 +189,12 @@ export function isComboMilestone(combo: number): boolean {
 
 export function calculateResult(state: GameState, elapsedSeconds: number): GameResult {
   const cps = elapsedSeconds > 0 ? state.correctKeystrokes / elapsedSeconds : 0
-  const wpm = elapsedSeconds > 0
-    ? Math.round((state.correctKeystrokes / 5) / (elapsedSeconds / 60))
-    : 0
-  const accuracy = state.totalKeystrokes > 0
-    ? Math.round((state.correctKeystrokes / state.totalKeystrokes) * 100)
-    : 100
+  const wpm =
+    elapsedSeconds > 0 ? Math.round(state.correctKeystrokes / 5 / (elapsedSeconds / 60)) : 0
+  const accuracy =
+    state.totalKeystrokes > 0
+      ? Math.round((state.correctKeystrokes / state.totalKeystrokes) * 100)
+      : 100
 
   const finalScore = calculateFinalScore(state.score, accuracy)
   const stars = calculateStars(wpm, accuracy, state.level)

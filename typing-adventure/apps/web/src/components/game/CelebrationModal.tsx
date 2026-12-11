@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icons/Icon'
 import { Confetti } from '@/components/ui/Confetti'
 import { Stars } from '@/components/games/Stars'
 import { resultCelebration } from '@/lib/kr/result-celebration'
+import { lessonLabel } from '@/lib/lesson-label'
 
 const enter = (i: number) => ({ '--i': i }) as CSSProperties
 
@@ -166,7 +167,7 @@ export function CelebrationModal({
           {gameState.gameMode === 'lesson' && (
             <div className="cstat">
               <span className="cstat-val">
-                {(LESSONS[gameState.lessonIndex] ?? LESSONS[0]).name}
+                {lessonLabel(LESSONS[gameState.lessonIndex] ?? LESSONS[0], lang)}
               </span>
               <span className="cstat-lbl">{t(lang, 'lblLesson')}</span>
             </div>

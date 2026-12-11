@@ -116,6 +116,15 @@ export interface KeyDef {
   cls?: string
 }
 
+export type Keypad = 'main' | 'numpad'
+
+export interface KeyGuide {
+  key: string
+  finger: Finger
+  shiftKey: 'ShiftLeft' | 'ShiftRight' | null
+  zone: Keypad
+}
+
 export interface WordBoundary {
   word: string
   startIndex: number
@@ -202,8 +211,11 @@ export interface AchievementDef {
 }
 
 export interface LessonDef {
+  id: string
   name: string
   chars: string
+  keypad?: 'numpad'
+  drills?: string[]
 }
 
 export interface KeypressResult {

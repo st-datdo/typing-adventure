@@ -9,6 +9,8 @@ export type {
   Lang,
   Finger,
   KeyDef,
+  Keypad,
+  KeyGuide,
   WordBoundary,
   GameState,
   GameResult,
@@ -134,6 +136,8 @@ export {
   pickWords,
   pickWordsFromPool,
   generateLessonWords,
+  generateLessonItems,
+  getLessonKeypad,
   generateChallengeWords,
 } from './words'
 
@@ -156,7 +160,13 @@ export type { SessionClaim } from './plausibility'
 export { ACHIEVEMENTS, checkAchievements } from './achievements'
 
 // Keyboard
-export { KEYBOARD_ROWS, KEY_FINGER_MAP, getFingerForKey } from './keyboard'
+export {
+  KEYBOARD_ROWS,
+  KEY_FINGER_MAP,
+  NUMPAD_ROWS,
+  getFingerForKey,
+  getKeyGuide,
+} from './keyboard'
 
 // Engine
 export {
