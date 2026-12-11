@@ -283,6 +283,13 @@ export function SideNav({
           >
             {t(lang, 'navGames')}
           </Link>
+          <Link
+            href="/adventure"
+            className="ui-btn ui-btn--sm ui-btn--block ui-btn--sun"
+            onClick={onClose}
+          >
+            {t(lang, 'navAdventure')}
+          </Link>
           {showSocial && (
             <>
               <Link
