@@ -5,7 +5,12 @@ import Link from 'next/link'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
-import { LESSONS, AGE_PROFILES, isModeAllowed } from '@typing-adventure/game-engine'
+import {
+  LESSONS,
+  AGE_PROFILES,
+  isModeAllowed,
+  canTakeTypingTest,
+} from '@typing-adventure/game-engine'
 import type { GameMode, Level, SoundMode, Lang } from '@typing-adventure/game-engine'
 import { getWordPacks, type WordPackSummary } from '@/lib/api/wordpacks'
 import { ChoiceCards } from '@/components/ui/ChoiceCards'
@@ -283,6 +288,11 @@ export function SideNav({
           >
             {t(lang, 'navGames')}
           </Link>
+          {canTakeTypingTest(settings.ageGroup) && (
+            <Link href="/typing-test" className="ui-btn ui-btn--sm ui-btn--block" onClick={onClose}>
+              {t(lang, 'ttNav')}
+            </Link>
+          )}
           {showSocial && (
             <>
               <Link

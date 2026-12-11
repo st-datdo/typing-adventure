@@ -171,5 +171,24 @@ export {
   formatTime,
 } from './engine'
 
+export type {
+  TestTier,
+  TypingTestScore,
+  TypingTestBest,
+  TypingTestBests,
+  TypingTestEntry,
+} from './typing-test'
+export {
+  TYPING_TEST_SECONDS,
+  TYPING_TEST_MIN_ACCURACY,
+  TYPING_TEST_TIERS,
+  TYPING_TEST_PASSAGES,
+  createTypingTest,
+  scoreTypingTest,
+  getTypingTestTier,
+  recordTypingTestBest,
+  canTakeTypingTest,
+} from './typing-test'
+
 export type { ModerationReason, ModerationRejection, ModerationResult } from './moderation'
 export { moderateWords, DEFAULT_BLOCKLIST, MAX_WORD_LENGTH } from './moderation'
