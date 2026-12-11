@@ -91,6 +91,79 @@
   white-space: nowrap;
 }
 
+.ta-goal {
+  position: relative;
+  gap: 6px;
+  padding-inline: 6px 10px;
+}
+
+.ta-goal-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.ta-goal-ring svg {
+  transform: rotate(-90deg);
+}
+
+.ta-goal-track,
+.ta-goal-fill {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ta-goal-track {
+  stroke: var(--kr-card-soft);
+}
+
+.ta-goal-fill {
+  stroke: var(--kr-primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 400ms var(--kr-ease-out);
+}
+
+.ta-goal[data-done='true'] .ta-goal-fill {
+  stroke: var(--kr-success);
+}
+
+.ta-goal-text {
+  position: absolute;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--kr-fg);
+}
+
+.ta-goal-streak {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.ta-goal-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ta-goal-ring[data-celebrate='true'] {
+  animation: ta-goal-pop 700ms var(--kr-ease-back) 3;
+}
+
+@keyframes ta-goal-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+
 .sidenav-backdrop {
   position: fixed;
   inset: 0;
@@ -1375,6 +1448,12 @@
   .key--highlight {
     animation: none;
   }
+  .ta-goal-ring[data-celebrate='true'] {
+    animation: none;
+  }
+  .ta-goal-fill {
+    transition: none;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1441,4 +1520,17 @@
   .kb-stage--hands .keyboard {
     padding: 12px;
   }
+}
+
+.games-locked {
+  max-width: 520px;
+  margin: 24px auto 0;
+  padding: 20px 24px;
+  border-radius: var(--kr-radius-lg);
+  background: var(--kr-card);
+  box-shadow: var(--kr-shadow-md);
+  color: var(--kr-fg);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
 }
