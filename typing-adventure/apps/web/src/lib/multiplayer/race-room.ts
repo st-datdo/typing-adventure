@@ -6,8 +6,15 @@ const codeToRoomId = new Map<string, string>()
 const userToRoomId = new Map<string, string>()
 
 const MAX_PLAYERS = 4
-const ROOM_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutes
-const RACE_TIMEOUT_MS = 60 * 1000 // 60s after first finish
+const ROOM_TIMEOUT_MS = 5 * 60 * 1000
+const RACE_TIMEOUT_MS = 60 * 1000
+const COUNTDOWN_FROM = 3
+const COUNTDOWN_TICK_MS = 1000
+
+export interface CountdownHandlers {
+  onTick: (seconds: number) => void
+  onStart: (room: RoomState) => void
+}
 
 function generateCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -22,8 +29,13 @@ function generateId(): string {
   return `room_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 }
 
-export function createRoom(hostUserId: string, hostName: string, hostAvatar: string, level: string, text: string): RoomState {
-  // Remove user from any existing room
+export function createRoom(
+  hostUserId: string,
+  hostName: string,
+  hostAvatar: string,
+  level: string,
+  text: string,
+): RoomState {
   leaveRoom(hostUserId)
 
   const roomId = generateId()
@@ -67,7 +79,12 @@ export function createRoom(hostUserId: string, hostName: string, hostAvatar: str
   return room
 }
 
-export function joinRoom(code: string, userId: string, name: string, avatar: string): { room: RoomState | null; error?: string } {
+export function joinRoom(
+  code: string,
+  userId: string,
+  name: string,
+  avatar: string,
+): { room: RoomState | null; error?: string } {
   const roomId = codeToRoomId.get(code.toUpperCase())
   if (!roomId) return { room: null, error: 'Room not found' }
 
@@ -77,7 +94,6 @@ export function joinRoom(code: string, userId: string, name: string, avatar: str
   if (room.status !== 'WAITING') return { room: null, error: 'Race already started' }
   if (room.players.size >= room.maxPlayers) return { room: null, error: 'Room is full' }
 
-  // Check if user already in room (reconnect)
   const existingPlayer = room.players.get(userId)
   if (existingPlayer) {
     existingPlayer.disconnected = false
@@ -85,7 +101,6 @@ export function joinRoom(code: string, userId: string, name: string, avatar: str
     return { room }
   }
 
-  // Remove from previous room
   leaveRoom(userId)
 
   const player: RoomPlayer = {
@@ -109,7 +124,10 @@ export function joinRoom(code: string, userId: string, name: string, avatar: str
   return { room }
 }
 
-export function setPlayerReady(roomId: string, userId: string): { allReady: boolean; readyPlayers: string[] } | null {
+export function setPlayerReady(
+  roomId: string,
+  userId: string,
+): { allReady: boolean; readyPlayers: string[] } | null {
   const room = rooms.get(roomId)
   if (!room || room.status !== 'WAITING') return null
 
@@ -134,6 +152,22 @@ export function startCountdown(roomId: string): boolean {
   return true
 }
 
+export function runCountdown(roomId: string, handlers: CountdownHandlers): boolean {
+  if (!startCountdown(roomId)) return false
+
+  let seconds = COUNTDOWN_FROM
+  const interval = setInterval(() => {
+    handlers.onTick(seconds)
+    seconds--
+    if (seconds < 0) {
+      clearInterval(interval)
+      const room = startRace(roomId)
+      if (room) handlers.onStart(room)
+    }
+  }, COUNTDOWN_TICK_MS)
+  return true
+}
+
 export function startRace(roomId: string): RoomState | null {
   const room = rooms.get(roomId)
   if (!room || room.status !== 'COUNTDOWN') return null
@@ -142,7 +176,6 @@ export function startRace(roomId: string): RoomState | null {
   room.startedAt = Date.now()
   room.lastActivityAt = Date.now()
 
-  // Reset all players
   for (const player of room.players.values()) {
     player.currentIndex = 0
     player.wpm = 0
@@ -155,7 +188,13 @@ export function startRace(roomId: string): RoomState | null {
   return room
 }
 
-export function updateProgress(roomId: string, userId: string, currentIndex: number, wpm: number, accuracy: number): RoomPlayer | null {
+export function updateProgress(
+  roomId: string,
+  userId: string,
+  currentIndex: number,
+  wpm: number,
+  accuracy: number,
+): RoomPlayer | null {
   const room = rooms.get(roomId)
   if (!room || room.status !== 'RACING') return null
 
@@ -170,7 +209,13 @@ export function updateProgress(roomId: string, userId: string, currentIndex: num
   return player
 }
 
-export function playerFinish(roomId: string, userId: string, wpm: number, accuracy: number, timeSeconds: number): { player: RoomPlayer; allFinished: boolean } | null {
+export function playerFinish(
+  roomId: string,
+  userId: string,
+  wpm: number,
+  accuracy: number,
+  timeSeconds: number,
+): { player: RoomPlayer; allFinished: boolean } | null {
   const room = rooms.get(roomId)
   if (!room || room.status !== 'RACING') return null
 
@@ -183,7 +228,6 @@ export function playerFinish(roomId: string, userId: string, wpm: number, accura
   player.finishTime = timeSeconds
   player.currentIndex = room.text.length
 
-  // Calculate rank
   const finishedPlayers = [...room.players.values()].filter((p) => p.finished)
   player.rank = finishedPlayers.length
 
@@ -201,8 +245,9 @@ export function endRace(roomId: string): RaceResultData[] | null {
 
   room.status = 'FINISHED'
 
-  // Assign ranks to unfinished players
-  const finished = [...room.players.values()].filter((p) => p.finished).sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))
+  const finished = [...room.players.values()]
+    .filter((p) => p.finished)
+    .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))
   const unfinished = [...room.players.values()].filter((p) => !p.finished)
   let nextRank = finished.length + 1
   for (const p of unfinished) {
@@ -223,7 +268,9 @@ export function endRace(roomId: string): RaceResultData[] | null {
   return results
 }
 
-export function leaveRoom(userId: string): { roomId: string; isEmpty: boolean; newHostId?: string } | null {
+export function leaveRoom(
+  userId: string,
+): { roomId: string; isEmpty: boolean; newHostId?: string } | null {
   const roomId = userToRoomId.get(userId)
   if (!roomId) return null
 
@@ -242,7 +289,6 @@ export function leaveRoom(userId: string): { roomId: string; isEmpty: boolean; n
     return { roomId, isEmpty: true }
   }
 
-  // Transfer host if host left
   let newHostId: string | undefined
   if (room.hostUserId === userId) {
     const nextPlayer = [...room.players.values()].find((p) => !p.disconnected)
@@ -267,7 +313,6 @@ export function markDisconnected(userId: string): { roomId: string; room: RoomSt
 
   player.disconnected = true
 
-  // If all disconnected, close room
   const allDisconnected = [...room.players.values()].every((p) => p.disconnected)
   if (allDisconnected) {
     closeRoom(roomId)
@@ -314,7 +359,10 @@ export function closeRoom(roomId: string): void {
   rooms.delete(roomId)
 }
 
-// Cleanup stale rooms
+export function scheduleClose(roomId: string, delayMs: number): void {
+  setTimeout(() => closeRoom(roomId), delayMs)
+}
+
 export function cleanupStaleRooms(): void {
   const now = Date.now()
   for (const [roomId, room] of rooms) {

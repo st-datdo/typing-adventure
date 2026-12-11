@@ -17,6 +17,7 @@ interface WordDisplayProps {
   superMode?: string | null
   fxSuppressed?: boolean
   runnerSlot?: ReactNode
+  ghostSlot?: ReactNode
 }
 
 const WAVE_KINDS = ['domino', 'rainbow-wave']
@@ -30,6 +31,7 @@ export function WordDisplay({
   superMode = null,
   fxSuppressed = false,
   runnerSlot = null,
+  ghostSlot = null,
 }: WordDisplayProps) {
   const keyboardCase = useSettingsStore((s) => s.keyboardCase)
   const lang = useSettingsStore((s) => s.lang)
@@ -136,6 +138,7 @@ export function WordDisplay({
         </div>
         <div className="progress-bar">
           <div className="progress-fill" style={{ width: `${progress}%` }} />
+          {ghostSlot}
         </div>
         {onCustomText && (
           <button
