@@ -152,6 +152,21 @@ export {
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
 export type { SessionClaim } from './plausibility'
 
+export {
+  MIN_KEYSTROKE_INTERVAL_MS,
+  MAX_INDEX_BURST,
+  BURST_WINDOW_MS,
+  KICK_FLAG_COUNT,
+  createProgressCheckState,
+  evaluateProgress,
+} from './progress-check'
+export type {
+  ProgressCheckState,
+  ProgressInput,
+  ProgressVerdict,
+  ProgressEvaluation,
+} from './progress-check'
+
 // Achievements
 export { ACHIEVEMENTS, checkAchievements } from './achievements'
 

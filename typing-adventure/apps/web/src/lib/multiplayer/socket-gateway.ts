@@ -149,7 +149,7 @@ export function setupSocketGateway(io: Server<ClientToServerEvents, ServerToClie
       if (!room) return
 
       // Anti-cheat validation
-      const cheatResult = AntiCheat.validateProgress(userId, currentIndex, wpm, room.text.length)
+      const cheatResult = AntiCheat.recordProgress(userId, currentIndex, wpm, room.text.length)
       if (!cheatResult.valid) {
         if (cheatResult.shouldKick) {
           socket.emit('error', { code: 'CHEAT_DETECTED', message: 'Suspicious activity detected' })
