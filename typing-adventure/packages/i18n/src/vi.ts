@@ -345,6 +345,9 @@ export const vi = {
   gameDictationReview: 'Từ cần ôn lại',
   gameDictationAllCorrect: 'Con viết đúng hết, giỏi quá!',
   gameDictationNoVoice: 'Trình duyệt này không đọc được chữ, con có thể không nghe thấy từ.',
+  gameDictationSoundOff:
+    'Âm thanh đang tắt nên con sẽ không nghe được từ. Bật âm thanh để chơi nhé!',
+  gameDictationSoundOn: 'Bật âm thanh',
   authRateLimited: 'Con thử hơi nhiều lần rồi, nghỉ một chút rồi thử lại nhé!',
   authConnectionError: 'Lỗi kết nối, con thử lại nhé!',
   comboPraise5: 'Giỏi lắm!',

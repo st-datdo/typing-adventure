@@ -41,6 +41,8 @@ type Phase = 'intro' | 'play' | 'end'
 
 export function DictationGame({ voice, onBack }: DictationGameProps) {
   const lang = useSettingsStore((s) => s.lang)
+  const soundEnabled = useSettingsStore((s) => s.soundEnabled)
+  const setSoundEnabled = useSettingsStore((s) => s.setSoundEnabled)
   const [phase, setPhase] = useState<Phase>('intro')
   const [customWords, setCustomWords] = useState<string[] | null>(null)
   const [listOpen, setListOpen] = useState(false)
@@ -72,6 +74,7 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
   }, [])
 
   const start = () => {
+    if (!soundEnabled) return
     voice.unlockAudio()
     const words = customWords && customWords.length > 0 ? customWords : undefined
     const fresh = createDictation(Math.random, words)
@@ -101,7 +104,7 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
   )
 
   const replay = useCallback(() => {
-    if (phase !== 'play' || busyRef.current) return
+    if (phase !== 'play' || busyRef.current || !soundEnabled) return
     const { state, allowed } = dictationReplay(gameRef.current)
     if (!allowed) {
       voice.sound('boing')
@@ -110,7 +113,7 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
     update(state)
     const word = getDictationWord(state)
     if (word) voice.word(word)
-  }, [phase, voice, update])
+  }, [phase, voice, update, soundEnabled])
 
   const hint = useCallback(() => {
     if (phase !== 'play' || busyRef.current) return
@@ -191,6 +194,11 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
         <div className="games-intro">
           <Mascot mood="wave">{t(lang, 'gameDictationIntro')}</Mascot>
           {noVoice && <p className="dictation-warn">⚠️ {t(lang, 'gameDictationNoVoice')}</p>}
+          {!soundEnabled && (
+            <p className="dictation-warn" role="alert">
+              🔇 {t(lang, 'gameDictationSoundOff')}
+            </p>
+          )}
           {customWords !== null &&
             (customWords.length > 0 ? (
               <p className="dictation-list-info">
@@ -200,9 +208,19 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
               <p className="dictation-warn">⚠️ {t(lang, 'gameDictationListEmpty')}</p>
             ))}
           <div className="little-home-actions">
-            <button type="button" className="little-btn little-btn--go" onClick={start}>
-              ▶ {t(lang, 'gameStart')}
-            </button>
+            {soundEnabled ? (
+              <button type="button" className="little-btn little-btn--go" onClick={start}>
+                ▶ {t(lang, 'gameStart')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="little-btn little-btn--go"
+                onClick={() => setSoundEnabled(true)}
+              >
+                🔊 {t(lang, 'gameDictationSoundOn')}
+              </button>
+            )}
             <button
               type="button"
               className="little-btn little-btn--soft"

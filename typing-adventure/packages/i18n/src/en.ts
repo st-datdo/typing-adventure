@@ -345,6 +345,8 @@ export const en = {
   gameDictationReview: 'Words to practise',
   gameDictationAllCorrect: 'You spelled every word right, great job!',
   gameDictationNoVoice: 'This browser cannot read words aloud, so you may not hear them.',
+  gameDictationSoundOff: 'Sound is off, so you will not hear the words. Turn sound on to play!',
+  gameDictationSoundOn: 'Turn sound on',
   authRateLimited: 'Too many tries. Take a short break and try again!',
   authConnectionError: 'Connection error, please try again!',
   comboPraise5: 'Nice job!',
