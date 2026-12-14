@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 
-const FINGER_LABEL_KEYS: Record<Finger, TranslationKey> = {
+export const FINGER_LABEL_KEYS: Record<Finger, TranslationKey> = {
   'left-pinky': 'fingerLeftPinky',
   'left-ring': 'fingerLeftRing',
   'left-middle': 'fingerLeftMiddle',

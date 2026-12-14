@@ -29,6 +29,9 @@ test.describe('KR SideNav', () => {
       'true',
     )
     await page.keyboard.press('Escape')
+    await expect(page.locator('.lesson-intro')).toBeVisible()
+    await page.locator('.lesson-intro .intro-start').click()
+    await expect(page.locator('.lesson-intro')).toHaveCount(0)
     await expect(page.locator('.char--correct')).toHaveCount(0)
     expect(
       await page.evaluate(() => document.activeElement?.classList.contains('hidden-input')),

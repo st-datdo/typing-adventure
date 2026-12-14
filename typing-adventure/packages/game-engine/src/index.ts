@@ -277,6 +277,16 @@ export {
   getKeyGuide,
 } from './keyboard'
 
+export type { IntroStep, LessonIntro } from './ergonomics'
+export {
+  INTRO_DEMO_REPEATS,
+  BREAK_MINUTE_OPTIONS,
+  DEFAULT_BREAK_MINUTES,
+  getLessonIntro,
+  isBreakDue,
+  normalizeBreakMinutes,
+} from './ergonomics'
+
 // Engine
 export {
   CHALLENGE_LIVES,

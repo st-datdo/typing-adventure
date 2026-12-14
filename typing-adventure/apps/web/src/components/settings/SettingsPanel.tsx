@@ -3,6 +3,7 @@
 import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import { EffectsLevelField } from './EffectsLevelField'
+import { BREAK_MINUTE_OPTIONS } from '@typing-adventure/game-engine'
 import { GhostField } from './GhostField'
 import type { Theme, KeyboardCase, SpeechRate, AgeGroup } from '@typing-adventure/game-engine'
 import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventure/game-engine'
@@ -10,9 +11,10 @@ import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventu
 interface SettingsPanelProps {
   onClose: () => void
   onOpenAchievements: () => void
+  onOpenPosture?: () => void
 }
 
-export function SettingsPanel({ onClose, onOpenAchievements }: SettingsPanelProps) {
+export function SettingsPanel({ onClose, onOpenAchievements, onOpenPosture }: SettingsPanelProps) {
   const settings = useSettingsStore()
   const lang = settings.lang
 
@@ -212,6 +214,32 @@ export function SettingsPanel({ onClose, onOpenAchievements }: SettingsPanelProp
               </span>
             </label>
           </div>
+
+          <div className="ta-field">
+            <label className="ui-label" htmlFor="set-break">
+              {t(lang, 'lblBreakMinutes')}
+            </label>
+            <select
+              id="set-break"
+              className="ui-select"
+              value={settings.breakMinutes}
+              onChange={(e) => settings.setBreakMinutes(Number(e.target.value))}
+            >
+              {BREAK_MINUTE_OPTIONS.map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? t(lang, 'breakOff') : `${m} ${t(lang, 'breakMinutesUnit')}`}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {onOpenPosture && (
+            <div className="ta-field">
+              <button type="button" className="ui-btn" onClick={onOpenPosture}>
+                {t(lang, 'postureOpen')}
+              </button>
+            </div>
+          )}
 
           <div className="ta-field">
             <label className="ui-label" htmlFor="set-goal">

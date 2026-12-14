@@ -12,6 +12,7 @@ import type {
   AgeGroup,
   GhostSource,
 } from '@typing-adventure/game-engine'
+import { DEFAULT_BREAK_MINUTES, normalizeBreakMinutes } from '@typing-adventure/game-engine'
 import { DAILY_GOAL_DEFAULT, GHOST_SOURCES, clampDailyGoal } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
@@ -32,6 +33,8 @@ interface SettingsState {
   playerName: string
   playerAvatar: string
   effectsLevel: EffectsLevel
+  breakMinutes: number
+  postureSeen: boolean
   dailyGoalMinutes: number
   lockGamesUntilGoal: boolean
   ghostSource: GhostSource
@@ -52,6 +55,8 @@ interface SettingsActions {
   setPlayerName: (value: string) => void
   setPlayerAvatar: (value: string) => void
   setEffectsLevel: (value: EffectsLevel) => void
+  setBreakMinutes: (value: number) => void
+  setPostureSeen: (value: boolean) => void
   setDailyGoalMinutes: (value: number) => void
   setLockGamesUntilGoal: (value: boolean) => void
   setGhostSource: (value: GhostSource) => void
@@ -80,6 +85,8 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   playerName: '',
   playerAvatar: '🧒',
   effectsLevel: 'lots',
+  breakMinutes: DEFAULT_BREAK_MINUTES,
+  postureSeen: false,
   dailyGoalMinutes: DAILY_GOAL_DEFAULT,
   lockGamesUntilGoal: false,
   ghostSource: 'off',
@@ -160,6 +167,17 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ effectsLevel: value })
       },
 
+      setBreakMinutes: (value) => {
+        const breakMinutes = normalizeBreakMinutes(value)
+        set({ breakMinutes })
+        if (get()._isLoggedIn) syncSettingsToDB({ breakMinutes })
+      },
+
+      setPostureSeen: (value) => {
+        set({ postureSeen: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ postureSeen: value })
+      },
+
       setDailyGoalMinutes: (value) => {
         const dailyGoalMinutes = clampDailyGoal(value)
         set({ dailyGoalMinutes })
@@ -194,6 +212,10 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(s.lang != null && { lang: s.lang as Lang }),
           ...(s.ageGroup != null && { ageGroup: s.ageGroup as AgeGroup }),
           ...(effectsLevel && { effectsLevel }),
+          ...(s.breakMinutes !== undefined && {
+            breakMinutes: normalizeBreakMinutes(s.breakMinutes),
+          }),
+          ...(s.postureSeen === true && { postureSeen: true }),
           ...(s.dailyGoalMinutes != null && {
             dailyGoalMinutes: clampDailyGoal(s.dailyGoalMinutes),
           }),
@@ -217,6 +239,15 @@ export const useSettingsStore = create<SettingsStore>()(
         return state
       },
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== 'object') return current
+        const saved = persisted as Partial<SettingsState>
+        return {
+          ...current,
+          ...saved,
+          postureSeen: saved.postureSeen ?? true,
+        }
+      },
       partialize: (state) => {
         // Don't persist internal flags
         const { _hydrated, _isLoggedIn, ...rest } = state
