@@ -10,6 +10,7 @@ type TypedSocket = Socket<ClientToServerEvents, ServerToClientEvents>
 type TypedServer = Server<ClientToServerEvents, ServerToClientEvents>
 
 const ROOM_CLOSE_DELAY_MS = 30_000
+const CLEANUP_INTERVAL_MS = 60_000
 
 const socketToUser = new Map<string, string>()
 const userToSocket = new Map<string, string>()
@@ -17,7 +18,7 @@ const userToSocket = new Map<string, string>()
 const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 export function setupSocketGateway(io: TypedServer): void {
-  setInterval(() => RaceRoom.cleanupStaleRooms(), 60_000)
+  setInterval(() => RaceRoom.cleanupStaleRooms(), CLEANUP_INTERVAL_MS)
 
   io.on('connection', (socket: TypedSocket) => {
     const userId = (socket.handshake.auth as { userId?: string }).userId
@@ -169,7 +170,7 @@ export function setupSocketGateway(io: TypedServer): void {
           if (room && room.status === 'RACING') {
             finishRace(io, roomId)
           }
-        }, 60_000)
+        }, RaceRoom.RACE_TIMEOUT_MS)
       }
     })
 
@@ -181,17 +182,24 @@ export function setupSocketGateway(io: TypedServer): void {
       socketToUser.delete(socket.id)
 
       const info = RaceRoom.markDisconnected(userId)
-      if (info) {
-        io.to(info.roomId).emit('player_disconnected', { userId })
-
-        const timer = setTimeout(() => {
-          disconnectTimers.delete(userId)
-          handleLeave(socket, io, userId, info.roomId)
-        }, 15_000)
-        disconnectTimers.set(userId, timer)
-      } else {
+      if (!info) {
         userToSocket.delete(userId)
+        return
       }
+
+      if (info.allDisconnected) {
+        RaceRoom.closeRoom(info.roomId)
+        userToSocket.delete(userId)
+        return
+      }
+
+      io.to(info.roomId).emit('player_disconnected', { userId })
+
+      const timer = setTimeout(() => {
+        disconnectTimers.delete(userId)
+        handleLeave(socket, io, userId, info.roomId)
+      }, 15_000)
+      disconnectTimers.set(userId, timer)
     })
   })
 }

@@ -7,7 +7,7 @@ const userToRoomId = new Map<string, string>()
 
 const MAX_PLAYERS = 4
 const ROOM_TIMEOUT_MS = 5 * 60 * 1000
-const RACE_TIMEOUT_MS = 60 * 1000
+export const RACE_TIMEOUT_MS = 60 * 1000
 const COUNTDOWN_FROM = 3
 const COUNTDOWN_TICK_MS = 1000
 
@@ -92,14 +92,13 @@ export function joinRoom(
   if (!room) return { room: null, error: 'Room not found' }
 
   if (room.status !== 'WAITING') return { room: null, error: 'Race already started' }
-  if (room.players.size >= room.maxPlayers) return { room: null, error: 'Room is full' }
 
-  const existingPlayer = room.players.get(userId)
-  if (existingPlayer) {
-    existingPlayer.disconnected = false
-    room.lastActivityAt = Date.now()
-    return { room }
+  if (room.players.has(userId)) {
+    const rejoined = reconnectPlayer(userId)
+    if (rejoined) return { room: rejoined.room }
   }
+
+  if (room.players.size >= room.maxPlayers) return { room: null, error: 'Room is full' }
 
   leaveRoom(userId)
 
@@ -252,7 +251,6 @@ export function endRace(roomId: string): RaceResultData[] | null {
   let nextRank = finished.length + 1
   for (const p of unfinished) {
     p.rank = nextRank++
-    p.finished = true
   }
 
   const results: RaceResultData[] = [...room.players.values()]
@@ -301,7 +299,9 @@ export function leaveRoom(
   return { roomId, isEmpty: false, newHostId }
 }
 
-export function markDisconnected(userId: string): { roomId: string; room: RoomState } | null {
+export function markDisconnected(
+  userId: string,
+): { roomId: string; room: RoomState; allDisconnected: boolean } | null {
   const roomId = userToRoomId.get(userId)
   if (!roomId) return null
 
@@ -314,12 +314,8 @@ export function markDisconnected(userId: string): { roomId: string; room: RoomSt
   player.disconnected = true
 
   const allDisconnected = [...room.players.values()].every((p) => p.disconnected)
-  if (allDisconnected) {
-    closeRoom(roomId)
-    return null
-  }
 
-  return { roomId, room }
+  return { roomId, room, allDisconnected }
 }
 
 export function reconnectPlayer(userId: string): { room: RoomState } | null {
@@ -339,12 +335,6 @@ export function reconnectPlayer(userId: string): { room: RoomState } | null {
 }
 
 export function getRoom(roomId: string): RoomState | null {
-  return rooms.get(roomId) ?? null
-}
-
-export function getRoomByUser(userId: string): RoomState | null {
-  const roomId = userToRoomId.get(userId)
-  if (!roomId) return null
   return rooms.get(roomId) ?? null
 }
 
