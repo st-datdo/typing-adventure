@@ -1,8 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { KEYBOARD_ROWS } from '@typing-adventure/game-engine'
-import type { GameState } from '@typing-adventure/game-engine'
+import {
+  KEYBOARD_ROWS,
+  NUMPAD_ROWS,
+  getKeyGuide,
+  getLessonKeypad,
+} from '@typing-adventure/game-engine'
+import type { GameState, KeyDef, Keypad } from '@typing-adventure/game-engine'
+import { t } from '@typing-adventure/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
 
 interface KeyFlash {
@@ -18,18 +24,32 @@ interface KeyboardProps {
 }
 
 export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps) {
-  const keyboardCase = useSettingsStore(s => s.keyboardCase)
-  const fingerGuide = useSettingsStore(s => s.fingerGuide)
+  const keyboardCase = useSettingsStore((s) => s.keyboardCase)
+  const fingerGuide = useSettingsStore((s) => s.fingerGuide)
+  const lang = useSettingsStore((s) => s.lang)
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set())
   const [flashKeys, setFlashKeys] = useState<Record<string, 'correct' | 'wrong'>>({})
   const lastFlashIdRef = useRef(0)
   const flashTimestampRef = useRef<Record<string, number>>({})
 
-  const expectedKey = gameState.currentIndex < gameState.text.length
-    ? gameState.text[gameState.currentIndex]
-    : null
+  const expectedKey =
+    gameState.currentIndex < gameState.text.length ? gameState.text[gameState.currentIndex] : null
 
-  const highlightKeyName = expectedKey === ' ' ? ' ' : expectedKey?.toLowerCase() ?? null
+  const keypad = getLessonKeypad(gameState.gameMode, gameState.lessonIndex)
+  const [numpadChoice, setNumpadChoice] = useState<{ keypad: Keypad; show: boolean } | null>(null)
+  const showNumpad =
+    numpadChoice && numpadChoice.keypad === keypad ? numpadChoice.show : keypad === 'numpad'
+
+  const guide = expectedKey !== null ? getKeyGuide(expectedKey, keypad) : null
+  const highlightKeys = new Set<string>()
+  if (guide?.zone === 'numpad') {
+    highlightKeys.add(`numpad-${guide.key}`)
+  } else if (guide) {
+    highlightKeys.add(guide.key === ' ' ? ' ' : guide.key.toLowerCase())
+    if (guide.shiftKey) highlightKeys.add(guide.shiftKey.toLowerCase())
+  } else if (expectedKey !== null) {
+    highlightKeys.add(expectedKey === ' ' ? ' ' : expectedKey.toLowerCase())
+  }
 
   // React to lastKeyFlash prop — each flash gets its own independent timer
   useEffect(() => {
@@ -40,11 +60,11 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
     const type = lastKeyFlash.correct ? 'correct' : 'wrong'
     // Track which flash ID is active for this key
     flashTimestampRef.current[keyName] = flashId
-    setFlashKeys(prev => ({ ...prev, [keyName]: type }))
+    setFlashKeys((prev) => ({ ...prev, [keyName]: type }))
     setTimeout(() => {
       // Only clear if this is still the active flash for this key
       if (flashTimestampRef.current[keyName] !== flashId) return
-      setFlashKeys(prev => {
+      setFlashKeys((prev) => {
         const next = { ...prev }
         delete next[keyName]
         return next
@@ -56,11 +76,11 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
   useEffect(() => {
     const handleDown = (e: KeyboardEvent) => {
       const keyName = e.key.toLowerCase()
-      setPressedKeys(prev => new Set(prev).add(keyName))
+      setPressedKeys((prev) => new Set(prev).add(keyName))
     }
     const handleUp = (e: KeyboardEvent) => {
       const keyName = e.key.toLowerCase()
-      setPressedKeys(prev => {
+      setPressedKeys((prev) => {
         const next = new Set(prev)
         next.delete(keyName)
         return next
@@ -74,43 +94,77 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
     }
   }, [])
 
+  const renderNumpadKey = (k: KeyDef) => {
+    const dataKey = `numpad-${k.key}`
+    let className = 'key numpad-key'
+    if (k.cls) className += ` key--${k.cls}`
+    className += ` key--finger-${k.finger}`
+    if (highlightKeys.has(dataKey)) className += ' key--highlight'
+    return (
+      <div
+        key={dataKey}
+        className={className}
+        data-key={dataKey}
+        onPointerDown={() => {
+          if (k.key.length === 1) onKeyClick(k.key)
+        }}
+      >
+        {k.label ?? k.key}
+      </div>
+    )
+  }
+
   return (
     <section className="keyboard-section">
-      <div className={`keyboard ${!fingerGuide ? 'keyboard--hide-fingers' : ''}`}>
-        {KEYBOARD_ROWS.map((row, ri) => (
-          <div key={ri} className="keyboard-row">
-            {row.map((k) => {
-              const keyLower = k.key.toLowerCase()
-              const displayText = k.label ?? k.key
-              const display = keyboardCase === 'upper'
-                ? displayText.toUpperCase()
-                : displayText
+      <button
+        type="button"
+        className="numpad-toggle"
+        aria-pressed={showNumpad}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setNumpadChoice({ keypad, show: !showNumpad })}
+      >
+        {t(lang, 'numpadToggle')}
+      </button>
+      <div className="keyboard-layout">
+        <div className={`keyboard ${!fingerGuide ? 'keyboard--hide-fingers' : ''}`}>
+          {KEYBOARD_ROWS.map((row, ri) => (
+            <div key={ri} className="keyboard-row">
+              {row.map((k) => {
+                const keyLower = k.key.toLowerCase()
+                const displayText = k.label ?? k.key
+                const display = keyboardCase === 'upper' ? displayText.toUpperCase() : displayText
 
-              let className = 'key'
-              if (k.cls) className += ` key--${k.cls}`
-              if (k.finger) className += ` key--finger-${k.finger}`
-              if (keyLower === highlightKeyName) className += ' key--highlight'
-              if (pressedKeys.has(keyLower)) className += ' key--pressed'
-              if (flashKeys[keyLower] === 'correct') className += ' key--correct'
-              if (flashKeys[keyLower] === 'wrong') className += ' key--wrong'
+                let className = 'key'
+                if (k.cls) className += ` key--${k.cls}`
+                if (k.finger) className += ` key--finger-${k.finger}`
+                if (highlightKeys.has(keyLower)) className += ' key--highlight'
+                if (pressedKeys.has(keyLower)) className += ' key--pressed'
+                if (flashKeys[keyLower] === 'correct') className += ' key--correct'
+                if (flashKeys[keyLower] === 'wrong') className += ' key--wrong'
 
-              return (
-                <div
-                  key={k.key}
-                  className={className}
-                  data-key={keyLower}
-                  onPointerDown={() => {
-                    if (k.key.length === 1 || k.key === ' ') {
-                      onKeyClick(k.key)
-                    }
-                  }}
-                >
-                  {display}
-                </div>
-              )
-            })}
+                return (
+                  <div
+                    key={k.key}
+                    className={className}
+                    data-key={keyLower}
+                    onPointerDown={() => {
+                      if (k.key.length === 1 || k.key === ' ') {
+                        onKeyClick(k.key)
+                      }
+                    }}
+                  >
+                    {display}
+                  </div>
+                )
+              })}
+            </div>
+          ))}
+        </div>
+        {showNumpad && (
+          <div className={`numpad ${!fingerGuide ? 'keyboard--hide-fingers' : ''}`}>
+            {NUMPAD_ROWS.flat().map(renderNumpadKey)}
           </div>
-        ))}
+        )}
       </div>
     </section>
   )

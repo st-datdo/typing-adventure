@@ -21,6 +21,7 @@ import type { IconName } from '@/components/ui/icons/icons'
 import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
+import { lessonLabel } from '@/lib/lesson-label'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
   { value: 'classic', label: 'modeClassic', icon: 'keyCap' },
@@ -182,7 +183,7 @@ export function SideNav({
               }}
               options={LESSONS.map((lesson, i) => ({
                 value: i,
-                label: i === 4 ? plainLabel(t(lang, 'lessonAll')) : lesson.name,
+                label: lessonLabel(lesson, lang),
                 icon: LESSON_ICONS[i] ?? 'book',
               }))}
             />
