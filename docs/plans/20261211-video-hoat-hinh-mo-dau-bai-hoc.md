@@ -73,3 +73,4 @@ Code (vai implementer):
 - v2 2026-12-11 15:43: ER-04 bỏ nâng persist lên `version: 2` vì test có sẵn `FX-14 persist keeps effectsLevel` khẳng định `version` = 1 (vai implementer không được sửa test). Thay bằng option `merge`: có state lưu mà thiếu `postureSeen` → `true`. Test ER-04 kiểm theo hành vi (localStorage rỗng hoặc có state cũ), không gắn với cơ chế.
 - 11/12/2026: duyệt
 - v3 2026-12-14 09:57: (implementer) thêm `HandGuide.tsx` vào File thay đổi (chỉ export `FINGER_LABEL_KEYS`). Màn giới thiệu bài chờ SideNav đóng mới hiện (`introPending`), để không che danh sách bài khi đang chọn; nhắc nghỉ cũng chờ nav đóng. Thêm khoá i18n `breakMinutesUnit` cho ô chọn phút.
+- 14/12/2026: chấp nhận thêm `typing-adventure/packages/i18n/src/en.ts`
