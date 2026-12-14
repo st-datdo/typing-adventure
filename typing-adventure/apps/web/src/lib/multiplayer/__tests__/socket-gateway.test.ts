@@ -168,6 +168,36 @@ describe('socket gateway', () => {
     expect(host.emitted.some((e) => e.event === 'room_created')).toBe(false)
   })
 
+  it('RR-05 emits race_end exactly RACE_TIMEOUT_MS after the first finish when others have not finished', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { roomEmits, roomId, host, RaceRoom } = await readyRoom()
+    await vi.advanceTimersByTimeAsync(4000)
+    const timeoutMs = (RaceRoom as unknown as { RACE_TIMEOUT_MS?: number }).RACE_TIMEOUT_MS
+
+    expect(timeoutMs).toBe(60_000)
+
+    host.fire('finish', { roomId, wpm: 30, accuracy: 95, timeSeconds: 20 })
+    await vi.advanceTimersByTimeAsync(timeoutMs! - 1)
+    expect(eventsFor(roomEmits, roomId, 'race_end')).toHaveLength(0)
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(eventsFor(roomEmits, roomId, 'race_end')).toHaveLength(1)
+  })
+
+  it('regression: the only player disconnecting closes the room at once without player_disconnected', async () => {
+    const { connect, roomEmits, RaceRoom } = await setup()
+    const host = connect('u1')
+    host.fire('create_room', { level: 'easy' })
+    const created = host.emitted.find((e) => e.event === 'room_created')?.data as {
+      roomId: string
+    }
+
+    host.fire('disconnect', undefined)
+
+    expect(RaceRoom.getRoom(created.roomId)).toBeNull()
+    expect(eventsFor(roomEmits, created.roomId, 'player_disconnected')).toHaveLength(0)
+  })
+
   it('regression: room stays open 29999 ms after race_end and closes at 30000 ms', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { roomEmits, roomId, RaceRoom } = await finishedRace()
