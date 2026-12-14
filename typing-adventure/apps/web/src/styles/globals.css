@@ -13,6 +13,7 @@
 @import './multiplayer.css';
 @import './little.css';
 @import './little-world.css';
+@import './adventure.css';
 
 :root {
   --sky: #bfe9ff;

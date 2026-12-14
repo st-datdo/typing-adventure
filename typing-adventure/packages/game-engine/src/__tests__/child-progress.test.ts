@@ -14,8 +14,10 @@ function make(
   games?: ChildProgress['games'],
 ): ChildProgress {
   const base = emptyChildProgress()
-  return { little: { ...base.little, ...patch }, games: games ?? base.games, updatedAt }
+  return { ...base, little: { ...base.little, ...patch }, games: games ?? base.games, updatedAt }
 }
+
+const loadCampaign = () => import('../campaign')
 
 describe('normalizeChildProgress', () => {
   it('returns an empty record for garbage', () => {
@@ -144,5 +146,39 @@ describe('sameChildProgress', () => {
     const b = make({ progress: { a: { seen: 1, firstTry: 0 }, s: { seen: 1, firstTry: 1 } } }, 99)
     expect(sameChildProgress(a, b)).toBe(true)
     expect(sameChildProgress(a, make({}, 1))).toBe(false)
+  })
+})
+
+describe('AM-06 campaign progress', () => {
+  it('AM-06 defaults to an empty campaign', () => {
+    expect(emptyChildProgress().campaign).toEqual({})
+    expect(normalizeChildProgress(null).campaign).toEqual({})
+    expect(normalizeChildProgress({ little: {} }).campaign).toEqual({})
+    expect(normalizeChildProgress({ campaign: 'x' }).campaign).toEqual({})
+  })
+
+  it('AM-06 keeps integer stars 1..3 for real stage ids and drops the rest', async () => {
+    const { CAMPAIGN } = await loadCampaign()
+    const [s0, s1, s2, s3, s4] = CAMPAIGN.map((s) => s.id)
+    const out = normalizeChildProgress({
+      campaign: { [s0]: 2, [s1]: 2.5, [s2]: 7, [s3]: -1, [s4]: '3', bogus: 3, __proto__x: 1 },
+    })
+    expect(out.campaign).toEqual({ [s0]: 2, [s1]: 2, [s2]: 3 })
+  })
+
+  it('AM-06 merges campaign stars by max per stage', async () => {
+    const { CAMPAIGN } = await loadCampaign()
+    const [s0, s1, s2] = CAMPAIGN.map((s) => s.id)
+    const a = { ...make({}, 10), campaign: { [s0]: 3, [s1]: 1 } }
+    const b = { ...make({}, 20), campaign: { [s1]: 2, [s2]: 1 } }
+    expect(mergeChildProgress(a, b).campaign).toEqual({ [s0]: 3, [s1]: 2, [s2]: 1 })
+    expect(mergeChildProgress(b, a).campaign).toEqual({ [s0]: 3, [s1]: 2, [s2]: 1 })
+  })
+
+  it('AM-06 campaign differences are not the same progress', async () => {
+    const { CAMPAIGN } = await loadCampaign()
+    const a = make({}, 1)
+    const b = { ...make({}, 1), campaign: { [CAMPAIGN[0].id]: 2 } }
+    expect(sameChildProgress(a, b)).toBe(false)
   })
 })

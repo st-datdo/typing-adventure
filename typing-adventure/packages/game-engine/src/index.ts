@@ -9,6 +9,8 @@ export type {
   Lang,
   Finger,
   KeyDef,
+  Keypad,
+  KeyGuide,
   WordBoundary,
   GameState,
   GameResult,
@@ -38,7 +40,46 @@ export type {
   LittleSaved,
   GamesSaved,
   ChildProgress,
+  DailyGoalProgress,
+  GoalLockTarget,
+  CampaignChapterId,
+  CampaignChapter,
+  CampaignStage,
+  CampaignProgress,
+  CampaignStageStatus,
+  CampaignStageView,
+  GhostSource,
 } from './types'
+
+export {
+  DAILY_GOAL_MIN,
+  DAILY_GOAL_MAX,
+  DAILY_GOAL_STEP,
+  DAILY_GOAL_DEFAULT,
+  DAILY_GOAL_IDLE_MS,
+  emptyDailyGoal,
+  addTypingTime,
+  clampDailyGoal,
+  settleDailyGoal,
+  isDailyGoalMet,
+  dailyGoalPercent,
+  goalPercentOf,
+  activeMsToday,
+  currentGoalStreak,
+  isLockedByGoal,
+} from './daily-goal'
+
+export {
+  CAMPAIGN_CHAPTERS,
+  CAMPAIGN,
+  CAMPAIGN_UNLOCK_STARS,
+  CAMPAIGN_WORDS,
+  generateCampaignWords,
+  createCampaignState,
+  getCampaignViews,
+  recordCampaignStars,
+  isCampaignStageId,
+} from './campaign'
 
 export {
   PET_KINDS,
@@ -150,8 +191,11 @@ export {
   pickWords,
   pickWordsFromPool,
   generateLessonWords,
+  generateLessonItems,
+  getLessonKeypad,
   generateChallengeWords,
 } from './words'
+export { LEVELS, isLevel } from './levels'
 
 // Scoring
 export {
@@ -165,14 +209,54 @@ export {
   calculateStars,
 } from './scoring'
 
+export {
+  DAILY_TZ_OFFSET_MINUTES,
+  DAILY_WORD_COUNT,
+  getDailyKey,
+  getWeekDayKeys,
+  getDailyText,
+  replayDailyRun,
+} from './daily'
+export type { DailyKeyEvent } from './daily'
+
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
+
+export {
+  GHOST_SOURCES,
+  GHOST_AVERAGE_WINDOW,
+  resolveGhostWpm,
+  ghostIndex,
+  supportsGhost,
+  beatGhost,
+} from './ghost'
 export type { SessionClaim } from './plausibility'
+
+export {
+  MIN_KEYSTROKE_INTERVAL_MS,
+  MAX_INDEX_BURST,
+  BURST_WINDOW_MS,
+  KICK_FLAG_COUNT,
+  createProgressCheckState,
+  evaluateProgress,
+} from './progress-check'
+export type {
+  ProgressCheckState,
+  ProgressInput,
+  ProgressVerdict,
+  ProgressEvaluation,
+} from './progress-check'
 
 // Achievements
 export { ACHIEVEMENTS, checkAchievements } from './achievements'
 
 // Keyboard
-export { KEYBOARD_ROWS, KEY_FINGER_MAP, getFingerForKey } from './keyboard'
+export {
+  KEYBOARD_ROWS,
+  KEY_FINGER_MAP,
+  NUMPAD_ROWS,
+  getFingerForKey,
+  getKeyGuide,
+} from './keyboard'
 
 // Engine
 export {
