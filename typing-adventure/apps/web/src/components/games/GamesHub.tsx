@@ -14,6 +14,7 @@ import { useLittleVoice } from '@/hooks/useLittleVoice'
 import { BalloonGame } from './BalloonGame'
 import { PictureGame } from './PictureGame'
 import { MeteorGame } from './MeteorGame'
+import { DictationGame } from './DictationGame'
 import { Stars } from './Stars'
 import { Icon } from '@/components/ui/icons/Icon'
 import { SceneBackdrop } from '@/components/decor/SceneBackdrop'
@@ -22,6 +23,7 @@ const GAMES: { id: MiniGameId; name: TranslationKey; desc: TranslationKey }[] = 
   { id: 'balloon', name: 'gameBalloon', desc: 'gameBalloonDesc' },
   { id: 'picture', name: 'gamePicture', desc: 'gamePictureDesc' },
   { id: 'meteor', name: 'gameMeteor', desc: 'gameMeteorDesc' },
+  { id: 'dictation', name: 'gameDictation', desc: 'gameDictationDesc' },
 ]
 
 const enter = (i: number) => ({ '--i': i }) as CSSProperties
@@ -106,6 +108,7 @@ export function GamesHub() {
       {screen === 'balloon' && <BalloonGame voice={voice} onBack={back} />}
       {screen === 'picture' && <PictureGame voice={voice} onBack={back} />}
       {screen === 'meteor' && <MeteorGame voice={voice} onBack={back} />}
+      {screen === 'dictation' && <DictationGame voice={voice} onBack={back} />}
     </div>
   )
 }

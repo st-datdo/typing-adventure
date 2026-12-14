@@ -7,6 +7,7 @@ const gameMap = z.object({
   balloon: count.optional(),
   picture: count.optional(),
   meteor: count.optional(),
+  dictation: count.optional(),
 })
 
 export const childProgressSchema = z.object({

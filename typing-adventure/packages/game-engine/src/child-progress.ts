@@ -16,7 +16,7 @@ import { CAMPAIGN } from './campaign'
 const MAX_COUNT = 1_000_000
 const MAX_STICKERS = 2000
 const MAX_STICKER_LENGTH = 16
-const MINI_GAMES: MiniGameId[] = ['balloon', 'picture', 'meteor']
+const MINI_GAMES: MiniGameId[] = ['balloon', 'picture', 'meteor', 'dictation']
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const MAX_CAMPAIGN_STARS = 3
 
