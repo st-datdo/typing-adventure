@@ -11,6 +11,7 @@ import {
   isDailyGoalMet,
   isLockedByGoal,
   isModeAllowed,
+  canTakeTypingTest,
 } from '@typing-adventure/game-engine'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { localToday } from '@/lib/little/today'
@@ -297,6 +298,11 @@ export function SideNav({
           >
             {t(lang, 'navGames')}
           </Link>
+          {canTakeTypingTest(settings.ageGroup) && (
+            <Link href="/typing-test" className="ui-btn ui-btn--sm ui-btn--block" onClick={onClose}>
+              {t(lang, 'ttNav')}
+            </Link>
+          )}
           <Link
             href="/adventure"
             className="ui-btn ui-btn--sm ui-btn--block ui-btn--sun"
