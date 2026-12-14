@@ -69,3 +69,4 @@ Lesson/PR: Hub task 41c01e46 (đề xuất "Tìm hiểu thị trường")
 - v1 2026-12-11 15:42: bản đầu. Đổi so với đề xuất: dùng mini-game `/games` thay cho `GameMode`, chỉ tiếng Anh, chấm theo cả từ và có thêm % ký tự đúng.
 - v2 2026-12-11 16:39: review L7 vòng 2: PUT `/api/users/me/progress` dùng `z.object({ balloon, picture })` nên bỏ khoá `dictation`. Thêm `route.ts` vào File thay đổi để schema nhận `dictation`.
 - 11/12/2026: duyệt
+- 14/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/app/api/users/me/progress/route.ts`
