@@ -4,7 +4,9 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import { EffectsLevelField } from './EffectsLevelField'
 import { BREAK_MINUTE_OPTIONS } from '@typing-adventure/game-engine'
+import { GhostField } from './GhostField'
 import type { Theme, KeyboardCase, SpeechRate, AgeGroup } from '@typing-adventure/game-engine'
+import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventure/game-engine'
 
 interface SettingsPanelProps {
   onClose: () => void
@@ -139,6 +141,7 @@ export function SettingsPanel({ onClose, onOpenAchievements, onOpenPosture }: Se
           </div>
 
           <EffectsLevelField />
+          <GhostField />
 
           <div className="ta-field">
             <label className="ui-label" htmlFor="set-case">
@@ -237,6 +240,46 @@ export function SettingsPanel({ onClose, onOpenAchievements, onOpenPosture }: Se
               </button>
             </div>
           )}
+
+          <div className="ta-field">
+            <label className="ui-label" htmlFor="set-goal">
+              {t(lang, 'goalSettingLabel')}
+            </label>
+            <div className="ta-hint">{t(lang, 'goalSettingDesc')}</div>
+            <div className="ta-range-row">
+              <input
+                id="set-goal"
+                type="range"
+                className="ta-range"
+                min={DAILY_GOAL_MIN}
+                max={DAILY_GOAL_MAX}
+                step={DAILY_GOAL_STEP}
+                value={settings.dailyGoalMinutes}
+                onChange={(e) => settings.setDailyGoalMinutes(parseInt(e.target.value))}
+              />
+              <span className="ta-range-value">
+                {settings.dailyGoalMinutes} {t(lang, 'goalMinUnit')}
+              </span>
+            </div>
+          </div>
+
+          <div className="ta-field">
+            <div className="ui-label">{t(lang, 'goalLockLabel')}</div>
+            <div className="ta-hint">{t(lang, 'goalLockDesc')}</div>
+            <label className="ta-toggle">
+              <input
+                type="checkbox"
+                checked={settings.lockGamesUntilGoal}
+                onChange={(e) => settings.setLockGamesUntilGoal(e.target.checked)}
+              />
+              <span className="ta-toggle-track">
+                <span className="ta-toggle-thumb" />
+              </span>
+              <span className="ta-toggle-label">
+                {settings.lockGamesUntilGoal ? t(lang, 'toggleOn') : t(lang, 'toggleOff')}
+              </span>
+            </label>
+          </div>
         </div>
       </div>
     </div>

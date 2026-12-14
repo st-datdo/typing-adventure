@@ -51,6 +51,20 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (r) => r.dayStreak >= 30,
   },
   {
+    id: 'goal_3',
+    icon: '🎯',
+    nameKey: 'achGoal3',
+    descKey: 'achGoal3Desc',
+    check: (r) => (r.goalStreak ?? 0) >= 3,
+  },
+  {
+    id: 'goal_7',
+    icon: '🏵️',
+    nameKey: 'achGoal7',
+    descKey: 'achGoal7Desc',
+    check: (r) => (r.goalStreak ?? 0) >= 7,
+  },
+  {
     id: 'wpm_20',
     icon: '💨',
     nameKey: 'achWpm20',
@@ -90,7 +104,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: '🎯',
     nameKey: 'achPerfect',
     descKey: 'achPerfectDesc',
-    check: (_r, h) => h.some(g => g.accuracy === 100),
+    check: (_r, h) => h.some((g) => g.accuracy === 100),
   },
   {
     id: 'three_star_all',
@@ -99,7 +113,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     descKey: 'ach3StarAllDesc',
     check: (_r, h) => {
       const levels = ['easy', 'medium', 'hard'] as const
-      return levels.every(l => h.some(g => g.level === l && g.stars === 3))
+      return levels.every((l) => h.some((g) => g.level === l && g.stars === 3))
     },
   },
   {
@@ -107,14 +121,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     icon: '🦸',
     nameKey: 'achCombo50',
     descKey: 'achCombo50Desc',
-    check: (_r, h) => h.some(g => (g.maxCombo ?? 0) >= 50),
+    check: (_r, h) => h.some((g) => (g.maxCombo ?? 0) >= 50),
   },
   {
     id: 'cps_5',
     icon: '⚡',
     nameKey: 'achCps5',
     descKey: 'achCps5Desc',
-    check: (_r, h) => h.some(g => Number(g.cps) >= 5),
+    check: (_r, h) => h.some((g) => Number(g.cps) >= 5),
   },
 ]
 

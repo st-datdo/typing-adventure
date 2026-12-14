@@ -5,7 +5,15 @@ import Link from 'next/link'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
-import { LESSONS, AGE_PROFILES, isModeAllowed } from '@typing-adventure/game-engine'
+import {
+  LESSONS,
+  AGE_PROFILES,
+  isDailyGoalMet,
+  isLockedByGoal,
+  isModeAllowed,
+} from '@typing-adventure/game-engine'
+import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { localToday } from '@/lib/little/today'
 import type { GameMode, Level, SoundMode, Lang } from '@typing-adventure/game-engine'
 import { getWordPacks, type WordPackSummary } from '@/lib/api/wordpacks'
 import { ChoiceCards } from '@/components/ui/ChoiceCards'
@@ -13,6 +21,7 @@ import type { IconName } from '@/components/ui/icons/icons'
 import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
+import { lessonLabel } from '@/lib/lesson-label'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
   { value: 'classic', label: 'modeClassic', icon: 'keyCap' },
@@ -63,6 +72,12 @@ export function SideNav({
   const settings = useSettingsStore()
   const lang = settings.lang
   const showSocial = settings.ageGroup === null || AGE_PROFILES[settings.ageGroup].social
+  const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, localToday()))
+  const modeOptions = MODE_OPTIONS.filter((m) => isModeAllowed(settings.ageGroup, m.value))
+  const openModes = modeOptions.filter(
+    (m) => !isLockedByGoal(m.value, settings.lockGamesUntilGoal, goalMet),
+  )
+  const someModesLocked = openModes.length < modeOptions.length
   const [wordPacks, setWordPacks] = useState<WordPackSummary[]>([])
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -145,14 +160,13 @@ export function SideNav({
             onChange={(m) => {
               if (m !== gameMode) onModeChange(m)
             }}
-            options={MODE_OPTIONS.filter((m) => isModeAllowed(settings.ageGroup, m.value)).map(
-              (m) => ({
-                value: m.value,
-                label: plainLabel(t(lang, m.label)),
-                icon: m.icon,
-              }),
-            )}
+            options={openModes.map((m) => ({
+              value: m.value,
+              label: plainLabel(t(lang, m.label)),
+              icon: m.icon,
+            }))}
           />
+          {someModesLocked && <div className="ta-hint">{t(lang, 'goalLockedHint')}</div>}
         </div>
 
         {gameMode === 'lesson' && (
@@ -169,7 +183,7 @@ export function SideNav({
               }}
               options={LESSONS.map((lesson, i) => ({
                 value: i,
-                label: i === 4 ? plainLabel(t(lang, 'lessonAll')) : lesson.name,
+                label: lessonLabel(lesson, lang),
                 icon: LESSON_ICONS[i] ?? 'book',
               }))}
             />
@@ -282,6 +296,13 @@ export function SideNav({
             onClick={onClose}
           >
             {t(lang, 'navGames')}
+          </Link>
+          <Link
+            href="/adventure"
+            className="ui-btn ui-btn--sm ui-btn--block ui-btn--sun"
+            onClick={onClose}
+          >
+            {t(lang, 'navAdventure')}
           </Link>
           {showSocial && (
             <>

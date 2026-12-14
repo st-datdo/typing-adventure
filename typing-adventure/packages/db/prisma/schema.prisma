@@ -36,6 +36,7 @@ model User {
   classroomMembers  ClassroomMember[]
   assignments       Assignment[]
   childProgress     ChildProgress?
+  dailyResults      DailyChallengeResult[]
 
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
@@ -77,6 +78,27 @@ model GameSession {
   @@index([userId, createdAt(sort: Desc)])
   @@index([gameMode, level])
   @@index([wpm(sort: Desc)])
+}
+
+// ============================================
+// DAILY CHALLENGE
+// ============================================
+model DailyChallengeResult {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  dayKey        String
+  ageGroup      String    @default("big")
+  wpm           Int
+  accuracy      Int
+  score         Int
+  timeSeconds   Float
+
+  createdAt     DateTime  @default(now())
+
+  @@unique([userId, dayKey])
+  @@index([dayKey, ageGroup])
 }
 
 // ============================================

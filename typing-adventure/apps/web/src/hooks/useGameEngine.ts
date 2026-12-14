@@ -6,6 +6,8 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
 import { useFxStore } from '@/stores/fx-store'
+import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { localToday } from '@/lib/little/today'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { effectiveLevel } from '@/lib/fx/levels'
 import { soundCue } from '@/lib/fx/tiers'
@@ -85,7 +87,7 @@ export function useGameEngine() {
 
       // Check achievements
       const newUnlocks = checkAchievements(
-        recordsStore.records,
+        { ...recordsStore.records, goalStreak: useDailyGoalStore.getState().progress.goalStreak },
         recordsStore.history,
         recordsStore.unlockedAchievements,
       )
@@ -103,6 +105,11 @@ export function useGameEngine() {
       if (!gameState.startTime) {
         gameStore.setStartTime(Date.now())
       }
+
+      const goalReached = useDailyGoalStore
+        .getState()
+        .recordKeystroke(Date.now(), localToday(), settings.dailyGoalMinutes)
+      if (goalReached) play('fanfare')
 
       const before = useGameStore.getState().gameState
       const { isCorrect, completedWord, isMilestone } = gameStore.handleKeypress(char)
@@ -145,7 +152,7 @@ export function useGameEngine() {
         playWrong()
       }
     },
-    [gameState.isFinished, gameState.startTime, settings.soundMode],
+    [gameState.isFinished, gameState.startTime, settings.soundMode, settings.dailyGoalMinutes],
   )
 
   const resetGame = useCallback(() => {

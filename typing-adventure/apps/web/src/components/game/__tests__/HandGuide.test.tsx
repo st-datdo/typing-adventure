@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { t } from '@typing-adventure/i18n'
+import { t, tReplace } from '@typing-adventure/i18n'
+import type { TranslationKey } from '@typing-adventure/i18n'
 import type { Finger } from '@typing-adventure/game-engine'
 import { HandGuideView, fingerLabelSide } from '../HandGuide'
 
@@ -33,6 +34,38 @@ describe('HandGuide', () => {
     const html = renderToStaticMarkup(<HandGuideView expected=" " lang="vi" fingerGuide />)
     expect(activeIds(html).sort()).toEqual(['finger-thumb-left', 'finger-thumb-right'])
     expect(html).toContain('data-side="left"')
+  })
+
+  it('NUM-07 a shifted symbol lights the base finger and the opposite pinky', () => {
+    const html = renderToStaticMarkup(<HandGuideView expected="@" lang="vi" fingerGuide />)
+    expect(activeIds(html).sort()).toEqual(['finger-left-ring', 'finger-right-pinky'])
+    const text = label(html)?.[1] ?? ''
+    expect(text).toContain(t('vi', 'fingerLeftRing'))
+    expect(text).toContain(t('vi', 'fingerRightPinky'))
+    expect(text).toContain(
+      tReplace('vi', 'fingerShiftHint' as TranslationKey, t('vi', 'fingerRightPinky')),
+    )
+    expect(text).toContain('Shift')
+  })
+
+  it('NUM-07 an unshifted key keeps a single finger and no Shift hint', () => {
+    const html = renderToStaticMarkup(<HandGuideView expected="2" lang="en" fingerGuide />)
+    expect(activeIds(html)).toEqual(['finger-left-ring'])
+    expect(label(html)?.[1]).toBe(t('en', 'fingerLeftRing'))
+  })
+
+  it('NUM-07 numpad 0 lights only the right thumb', () => {
+    const html = renderToStaticMarkup(
+      <HandGuideView expected="0" lang="vi" fingerGuide keypad="numpad" />,
+    )
+    expect(activeIds(html)).toEqual(['finger-thumb-right'])
+  })
+
+  it('NUM-07 numpad 4 uses the right index finger', () => {
+    const html = renderToStaticMarkup(
+      <HandGuideView expected="4" lang="vi" fingerGuide keypad="numpad" />,
+    )
+    expect(activeIds(html)).toEqual(['finger-right-index'])
   })
 
   it('HF-02 fingerLabelSide', () => {

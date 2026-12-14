@@ -1,9 +1,9 @@
 'use client'
 
-import { getFingerForKey } from '@typing-adventure/game-engine'
-import type { GameState, Finger, Lang } from '@typing-adventure/game-engine'
+import { getKeyGuide, getLessonKeypad } from '@typing-adventure/game-engine'
+import type { GameState, Finger, Keypad, Lang } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
-import { t } from '@typing-adventure/i18n'
+import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 
 export const FINGER_LABEL_KEYS: Record<Finger, TranslationKey> = {
@@ -26,19 +26,36 @@ interface HandGuideViewProps {
   expected: string | null
   lang: Lang
   fingerGuide: boolean
+  keypad?: Keypad
 }
 
-export function HandGuideView({ expected, lang, fingerGuide }: HandGuideViewProps) {
+export function HandGuideView({
+  expected,
+  lang,
+  fingerGuide,
+  keypad = 'main',
+}: HandGuideViewProps) {
   if (!fingerGuide) return null
 
-  const finger = expected !== null ? getFingerForKey(expected) : null
-  const labelKey = finger ? FINGER_LABEL_KEYS[finger] : null
-  const label = labelKey ? t(lang, labelKey) : ''
+  const guide = expected !== null ? getKeyGuide(expected, keypad) : null
+  const finger = guide?.finger ?? null
+  const shiftFinger: Finger | null =
+    guide?.shiftKey === 'ShiftLeft'
+      ? 'left-pinky'
+      : guide?.shiftKey === 'ShiftRight'
+        ? 'right-pinky'
+        : null
+  const baseLabel = finger ? t(lang, FINGER_LABEL_KEYS[finger]) : ''
+  const label = shiftFinger
+    ? `${baseLabel} ${tReplace(lang, 'fingerShiftHint', t(lang, FINGER_LABEL_KEYS[shiftFinger]))}`
+    : baseLabel
 
   const isActive = (id: string) => {
     if (!finger) return false
-    if (finger === 'thumb') return id.includes('thumb')
-    return id === `finger-${finger}`
+    if (finger === 'thumb') {
+      return guide?.zone === 'numpad' ? id === 'finger-thumb-right' : id.includes('thumb')
+    }
+    return id === `finger-${finger}` || (shiftFinger !== null && id === `finger-${shiftFinger}`)
   }
 
   return (
@@ -177,5 +194,6 @@ export function HandGuide({ gameState }: HandGuideProps) {
   const lang = useSettingsStore((s) => s.lang)
   const expected =
     gameState.currentIndex < gameState.text.length ? gameState.text[gameState.currentIndex] : null
-  return <HandGuideView expected={expected} lang={lang} fingerGuide={fingerGuide} />
+  const keypad = getLessonKeypad(gameState.gameMode, gameState.lessonIndex)
+  return <HandGuideView expected={expected} lang={lang} fingerGuide={fingerGuide} keypad={keypad} />
 }

@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { prisma, Prisma } from '@typing-adventure/db'
 import { ok, err } from '@/lib/api-response'
+import { maskName } from '@/lib/mask-name'
 
 const querySchema = z.object({
   mode: z.enum(['classic', 'lesson', 'timeAttack', 'challenge']).default('classic'),
@@ -24,11 +25,6 @@ function getPeriodStart(period: 'all' | 'weekly' | 'daily'): Date | null {
   now.setDate(now.getDate() - diff)
   now.setHours(0, 0, 0, 0)
   return now
-}
-
-function maskName(name: string | null): string {
-  if (!name || name.length <= 3) return name ?? '***'
-  return name.slice(0, 3) + '***'
 }
 
 export async function GET(req: NextRequest) {
@@ -73,10 +69,12 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    const total = await prisma.gameSession.groupBy({
-      by: ['userId'],
-      where,
-    }).then(r => r.length)
+    const total = await prisma.gameSession
+      .groupBy({
+        by: ['userId'],
+        where,
+      })
+      .then((r) => r.length)
 
     const leaderboard = sessions.map((s, i) => ({
       rank: offset + i + 1,

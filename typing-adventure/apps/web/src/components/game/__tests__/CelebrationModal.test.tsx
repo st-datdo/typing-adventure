@@ -104,4 +104,38 @@ describe('CelebrationModal', () => {
       /role="dialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="dialog"/,
     )
   })
+
+  describe('ghost', () => {
+    const renderGhost = (
+      ghostWpm: number | null | undefined,
+      mode: GameMode = 'classic',
+      done = true,
+      wpm = 31,
+    ) => {
+      const s = createInitialState(mode, 'easy', 5)
+      const gameState = { ...s, currentIndex: done ? s.text.length : 3, isFinished: true }
+      const props = {
+        gameState,
+        result: { ...result, wpm },
+        onPlayAgain: () => {},
+        onTryLevel: () => {},
+        onPracticeWeak: () => {},
+        ...(ghostWpm === undefined ? {} : { ghostWpm }),
+      } as Parameters<typeof CelebrationModal>[0]
+      return renderToStaticMarkup(<CelebrationModal {...props} />)
+    }
+
+    it('GR-07 shows the beat-yourself line when the ghost is beaten', () => {
+      expect(renderGhost(30)).toContain('Vượt chính mình!')
+    })
+
+    it('GR-07 hides the line when the ghost is not beaten or absent', () => {
+      expect(renderGhost(31)).not.toContain('Vượt chính mình')
+      expect(renderGhost(40)).not.toContain('Vượt chính mình')
+      expect(renderGhost(null)).not.toContain('Vượt chính mình')
+      expect(renderGhost(undefined)).not.toContain('Vượt chính mình')
+      expect(renderGhost(30, 'classic', false)).not.toContain('Vượt chính mình')
+      expect(renderGhost(30, 'timeAttack')).not.toContain('Vượt chính mình')
+    })
+  })
 })

@@ -11,6 +11,7 @@ import { Keyboard } from './Keyboard'
 import { HandGuide } from './HandGuide'
 import { StatsBar } from './StatsBar'
 import { CelebrationModal } from './CelebrationModal'
+import { GhostMarker } from './GhostMarker'
 import { SideNav } from '@/components/layout/SideNav'
 import { SettingsPanel } from '@/components/settings/SettingsPanel'
 import { HistoryPanel } from '@/components/history/HistoryPanel'
@@ -34,7 +35,20 @@ import { plainLabel } from '@/lib/kr/plain-label'
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
-import { LESSONS, isBreakDue, isModeAllowed } from '@typing-adventure/game-engine'
+import {
+  LESSONS,
+  activeMsToday,
+  currentGoalStreak,
+  isBreakDue,
+  isDailyGoalMet,
+  isLockedByGoal,
+  isModeAllowed,
+  resolveGhostWpm,
+  supportsGhost,
+} from '@typing-adventure/game-engine'
+import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { localToday } from '@/lib/little/today'
+import { DailyGoalRing } from './DailyGoalRing'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
 
 const loadTierRunner = () => import('./fx/TierRunner')
@@ -79,6 +93,10 @@ export function GameEngine() {
   const gameStore = useGameStore()
   const settings = useSettingsStore()
   const recordsStore = useRecordsStore()
+  const goalProgress = useDailyGoalStore((s) => s.progress)
+  const goalCelebratedAt = useDailyGoalStore((s) => s.celebratedAt)
+  const today = localToday()
+  const goalMet = isDailyGoalMet(goalProgress, today)
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
   const [navOpen, setNavOpen] = useState(false)
@@ -110,6 +128,29 @@ export function GameEngine() {
   const [selectedWordPackWords, setSelectedWordPackWords] = useState<string[] | undefined>(
     undefined,
   )
+  const [ghostWpm, setGhostWpm] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (gameState.startTime !== null) return
+    setGhostWpm(
+      supportsGhost(gameState.gameMode)
+        ? resolveGhostWpm(
+            settings.ghostSource,
+            gameState.level,
+            recordsStore.records,
+            recordsStore.history,
+          )
+        : null,
+    )
+  }, [
+    gameState.startTime,
+    gameState.text,
+    gameState.gameMode,
+    gameState.level,
+    settings.ghostSource,
+    recordsStore.records,
+    recordsStore.history,
+  ])
 
   useEffect(() => {
     if (!session?.user) {
@@ -147,6 +188,7 @@ export function GameEngine() {
   const handleSignOut = useCallback(() => {
     signOut().then(() => {
       settings.clearAll()
+      useDailyGoalStore.getState().clearAll()
       recordsStore.clearAll()
     })
   }, [])
@@ -269,7 +311,10 @@ export function GameEngine() {
   }, [focusInput])
 
   useEffect(() => {
-    if (!isModeAllowed(settings.ageGroup, gameState.gameMode)) {
+    if (
+      !isModeAllowed(settings.ageGroup, gameState.gameMode) ||
+      isLockedByGoal(gameState.gameMode, settings.lockGamesUntilGoal, goalMet)
+    ) {
       gameStore.startGame(
         'classic',
         settings.level,
@@ -279,7 +324,13 @@ export function GameEngine() {
         selectedWordPackWords,
       )
     }
-  }, [settings.ageGroup, gameState.gameMode])
+  }, [settings.ageGroup, gameState.gameMode, settings.lockGamesUntilGoal, goalMet])
+
+  useEffect(() => {
+    if (goalCelebratedAt === null) return
+    const id = window.setTimeout(() => useDailyGoalStore.getState().dismissCelebration(), 4000)
+    return () => window.clearTimeout(id)
+  }, [goalCelebratedAt])
 
   const handleModeChange = useCallback(
     (mode: GameMode) => {
@@ -491,6 +542,13 @@ export function GameEngine() {
           subtitle={t(lang, 'subtitle')}
           end={
             <>
+              <DailyGoalRing
+                activeMs={activeMsToday(goalProgress, today)}
+                goalMinutes={settings.dailyGoalMinutes}
+                streak={currentGoalStreak(goalProgress, today)}
+                lang={lang}
+                celebrate={goalCelebratedAt !== null}
+              />
               {greetName && (
                 <span
                   className="ui-chip ui-chip--text ta-profile"
@@ -548,6 +606,7 @@ export function GameEngine() {
             superMode={fxSuper}
             fxSuppressed={fxSuppressed}
             runnerSlot={<TierRunner suppressed={fxSuppressed} />}
+            ghostSlot={<GhostMarker wpm={ghostWpm} gameState={gameState} />}
           />
           <ComboLabel suppressed={fxSuppressed} />
         </div>
@@ -568,6 +627,7 @@ export function GameEngine() {
           onPlayAgain={handlePlayAgain}
           onTryLevel={handleTryLevel}
           onPracticeWeak={handlePracticeWeak}
+          ghostWpm={ghostWpm}
         />
       )}
 

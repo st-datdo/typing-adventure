@@ -6,6 +6,7 @@ export type Theme = 'dark' | 'light' | 'colorful'
 export type SpeechRate = 'slow' | 'normal' | 'fast'
 export type Lang = 'vi' | 'en'
 export type AgeGroup = 'little' | 'kid' | 'big'
+export type GhostSource = 'off' | 'best' | 'average' | 'last'
 
 export interface AgeProfile {
   allowedModes: GameMode[]
@@ -92,9 +93,39 @@ export interface GamesSaved {
   plays: Partial<Record<MiniGameId, number>>
 }
 
+export type CampaignChapterId = 'beach' | 'forest' | 'mountain' | 'castle' | 'sky'
+
+export interface CampaignChapter {
+  id: CampaignChapterId
+  emoji: string
+  titleKey: string
+}
+
+export interface CampaignStage {
+  id: string
+  chapter: CampaignChapterId
+  keys: string
+  newKeys: string
+  newKeysLabel: string
+  story?: string
+  titleKey?: string
+  introKey?: string
+}
+
+export type CampaignProgress = Record<string, number>
+
+export type CampaignStageStatus = 'done' | 'current' | 'locked'
+
+export interface CampaignStageView {
+  stage: CampaignStage
+  stars: number
+  status: CampaignStageStatus
+}
+
 export interface ChildProgress {
   little: LittleSaved
   games: GamesSaved
+  campaign: CampaignProgress
   updatedAt: number
 }
 
@@ -114,6 +145,15 @@ export interface KeyDef {
   finger: Finger
   label?: string
   cls?: string
+}
+
+export type Keypad = 'main' | 'numpad'
+
+export interface KeyGuide {
+  key: string
+  finger: Finger
+  shiftKey: 'ShiftLeft' | 'ShiftRight' | null
+  zone: Keypad
 }
 
 export interface WordBoundary {
@@ -178,7 +218,18 @@ export interface UserRecord {
   totalWords: number
   dayStreak: number
   lastPlayDate: string | null
+  goalStreak?: number
 }
+
+export interface DailyGoalProgress {
+  date: string
+  activeMs: number
+  lastKeyAt: number | null
+  goalStreak: number
+  lastGoalDate: string | null
+}
+
+export type GoalLockTarget = GameMode | 'miniGames'
 
 export interface HistoryEntry {
   date: string
@@ -202,8 +253,11 @@ export interface AchievementDef {
 }
 
 export interface LessonDef {
+  id: string
   name: string
   chars: string
+  keypad?: 'numpad'
+  drills?: string[]
 }
 
 export interface KeypressResult {
