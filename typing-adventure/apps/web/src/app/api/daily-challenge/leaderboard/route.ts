@@ -3,8 +3,11 @@ import { z } from 'zod'
 import { prisma } from '@typing-adventure/db'
 import { getDailyKey, getWeekDayKeys } from '@typing-adventure/game-engine'
 import { getSessionUser } from '@/lib/auth'
-import { ok, err, unauthorized } from '@/lib/api-response'
+import { ok, err, unauthorized, tooManyRequests } from '@/lib/api-response'
 import { maskName } from '@/lib/mask-name'
+import { createRateLimiter } from '@/lib/rate-limit'
+
+const leaderboardLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 1000 })
 
 const querySchema = z.object({
   period: z.enum(['day', 'week']).default('day'),
@@ -43,6 +46,9 @@ export async function GET(req: NextRequest) {
   const user = await getSessionUser()
   if (!user) return unauthorized()
 
+  const rl = leaderboardLimiter.check(user.id)
+  if (!rl.allowed) return tooManyRequests(rl.retryAfterMs)
+
   const raw = Object.fromEntries(new URL(req.url).searchParams)
   const parsed = querySchema.safeParse(raw)
   if (!parsed.success) {
@@ -54,8 +60,14 @@ export async function GET(req: NextRequest) {
   const dayKeys = period === 'week' ? getWeekDayKeys(dayKey) : [dayKey]
 
   try {
+    const allowed = scope === 'friends' ? await friendIds(user.id) : null
+
     const rows = await prisma.dailyChallengeResult.findMany({
-      where: { dayKey: { in: dayKeys }, ...(ageGroup && { ageGroup }) },
+      where: {
+        dayKey: { in: dayKeys },
+        ...(ageGroup && { ageGroup }),
+        ...(allowed && { userId: { in: [...allowed] } }),
+      },
       select: {
         userId: true,
         score: true,
@@ -64,8 +76,6 @@ export async function GET(req: NextRequest) {
         user: { select: { name: true, avatar: true, settings: true } },
       },
     })
-
-    const allowed = scope === 'friends' ? await friendIds(user.id) : null
 
     const byUser = new Map<string, Aggregate>()
     for (const r of rows) {

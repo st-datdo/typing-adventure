@@ -31,6 +31,8 @@ Bối cảnh: chưa có lý do quay lại mỗi ngày. Bảng `/api/leaderboard`
 - Cho người dùng chọn múi giờ: cố định UTC+7.
 - Ghi `GameSession`/`UserRecord`/streak/achievement từ lượt daily. Lượt daily không đổi thống kê hiện có.
 - Chống gian lận nâng cao bằng log phím (phân tích nhịp gõ). Chỉ dùng `checkSessionPlausibility` có sẵn; dự án không có file `anti-cheat.ts`, phần kiểm tra hợp lý nằm ở `plausibility.ts`.
+- Rủi ro đã chấp nhận: log phím giả. Timestamp `t` do client gửi và đề ngày là công khai, nên một script gửi đúng ký tự với `t` cách đều khoảng 61 ms vẫn đạt khoảng 199 WPM và qua `checkSessionPlausibility`. Cách chặn đúng là server phát đề kèm `startedAt` đã ký, rồi buộc `tCuối − tĐầu` ≤ giờ thật trên server. Việc này cần endpoint mới và đổi test DC-04/05, nên để task sau, làm cùng UI.
+- Gom nhóm bảng xếp hạng bằng `groupBy`/SQL: route vẫn `findMany` rồi gom trong bộ nhớ, vì test DC-06/07 chỉ mock `findMany`. Đã giảm rủi ro bằng rate limit 30/phút/user và lọc `userId in friendIds` ngay trong DB cho `scope=friends`. Chuyển sang `groupBy` để task sau, khi được sửa test.
 
 ## Hành vi không đổi
 - `/api/leaderboard` và `/api/sessions` giữ nguyên: test hồi quy `typing-adventure/apps/web/src/app/api/sessions/__tests__/sessions-plausibility.test.ts`, `typing-adventure/apps/web/src/app/api/__tests__/auth-leaderboard.int.test.ts`.
@@ -86,3 +88,4 @@ Bối cảnh: chưa có lý do quay lại mỗi ngày. Bảng `/api/leaderboard`
 ## Lịch sử
 - v1 2026-12-11 15:32: bản đầu. Thu hẹp đề xuất còn engine + DB + API, UI để task sau. Dùng `dayKey` UTC+7 thay cho cột `date`. Dùng `plausibility.ts` vì repo không có `anti-cheat.ts`.
 - 11/12/2026: duyệt
+- v2 2026-12-14 09:17: review L7 vòng 1. Thêm rate limit cho GET leaderboard, lọc bạn bè trong DB. Ghi rủi ro log phím giả và việc chưa dùng `groupBy` vào Ngoài phạm vi.
