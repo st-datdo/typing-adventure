@@ -120,6 +120,7 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
         type="button"
         className="numpad-toggle"
         aria-pressed={showNumpad}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={() => setNumpadChoice({ keypad, show: !showNumpad })}
       >
         {t(lang, 'numpadToggle')}
