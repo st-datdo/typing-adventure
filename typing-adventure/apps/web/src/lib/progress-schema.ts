@@ -6,6 +6,7 @@ const day = z.string().max(10)
 const gameMap = z.object({
   balloon: count.optional(),
   picture: count.optional(),
+  meteor: count.optional(),
   dictation: count.optional(),
 })
 

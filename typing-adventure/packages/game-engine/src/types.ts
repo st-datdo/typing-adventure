@@ -78,7 +78,7 @@ export interface IslandView {
   status: IslandStatus
 }
 
-export type MiniGameId = 'balloon' | 'picture' | 'dictation'
+export type MiniGameId = 'balloon' | 'picture' | 'meteor' | 'dictation'
 
 export interface LittleSaved {
   progress: LetterProgress

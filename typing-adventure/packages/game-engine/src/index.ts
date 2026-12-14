@@ -120,6 +120,22 @@ export {
   balloonSpeed,
 } from './balloon-game'
 
+export type { Meteor, MeteorGameState, MeteorHit } from './meteor-game'
+export {
+  METEOR_LIVES,
+  METEOR_WAVES,
+  METEOR_SPAWN_MS,
+  METEOR_MAX_ON_SCREEN,
+  createMeteorGame,
+  tickMeteors,
+  typeMeteor,
+  meteorSpeed,
+  meteorWaveSize,
+  meteorMaxLength,
+  pickMeteorWord,
+  meteorStars,
+} from './meteor-game'
+
 export type { PictureGameState, PictureOutcome } from './picture-game'
 export {
   KID_PICTURE_WORDS,
@@ -273,6 +289,25 @@ export {
   calculateResult,
   formatTime,
 } from './engine'
+
+export type {
+  TestTier,
+  TypingTestScore,
+  TypingTestBest,
+  TypingTestBests,
+  TypingTestEntry,
+} from './typing-test'
+export {
+  TYPING_TEST_SECONDS,
+  TYPING_TEST_MIN_ACCURACY,
+  TYPING_TEST_TIERS,
+  TYPING_TEST_PASSAGES,
+  createTypingTest,
+  scoreTypingTest,
+  getTypingTestTier,
+  recordTypingTestBest,
+  canTakeTypingTest,
+} from './typing-test'
 
 export type { ModerationReason, ModerationRejection, ModerationResult } from './moderation'
 export { moderateWords, DEFAULT_BLOCKLIST, MAX_WORD_LENGTH } from './moderation'
