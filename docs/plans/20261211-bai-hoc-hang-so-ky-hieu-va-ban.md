@@ -69,3 +69,4 @@ Lesson/PR: hub-task eafd0cfb · BACKLOG: không
 - v1 2026-12-11 15:31: bản đầu.
 - 11/12/2026: duyệt
 - 14/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/components/game/CelebrationModal.tsx`, `typing-adventure/apps/web/src/components/game/HandGuide.tsx`, `typing-adventure/apps/web/src/components/game/Keyboard.tsx`, `typing-adventure/apps/web/src/components/layout/SideNav.tsx`, `typing-adventure/packages/game-engine/src/index.ts`, `typing-adventure/packages/i18n/src/en.ts`, `typing-adventure/packages/i18n/src/vi.ts`
+- 14/12/2026: chấp nhận thêm `typing-adventure/packages/game-engine/src/__tests__/words.test.ts`
