@@ -47,6 +47,7 @@ Code (vai implementer):
 - `typing-adventure/packages/game-engine/src/index.ts`: export các mục trên (sửa).
 - `typing-adventure/apps/web/src/stores/settings-store.ts`: `breakMinutes`, `postureSeen`, `setBreakMinutes`, `setPostureSeen`, đọc trong `loadFromServer`, option `merge` của persist: có state lưu mà thiếu `postureSeen` → `postureSeen: true`; giữ `version: 1` (sửa).
 - `typing-adventure/apps/web/src/components/game/LessonIntro.tsx`: `LessonIntroView` (thuần, render được bằng static markup) và `LessonIntro` (có state: `setInterval` khoảng 900 ms đi qua `demo`; khi `usePrefersReducedMotion` thì đứng yên ở bước đầu; nút Bắt đầu có autoFocus) (thêm).
+- `typing-adventure/apps/web/src/components/game/HandGuide.tsx`: export `FINGER_LABEL_KEYS` để `LessonIntro` dùng lại tên ngón, không chép bảng (sửa).
 - `typing-adventure/apps/web/src/components/game/PostureGuide.tsx`: `PostureGuideView` (thêm).
 - `typing-adventure/apps/web/src/components/game/BreakReminder.tsx`: `BreakReminderView` (thêm).
 - `typing-adventure/apps/web/src/components/game/GameEngine.tsx`: thêm `Panel` `'posture' | 'lessonIntro' | 'break'`. Tự mở `posture` khi `!postureSeen`. Mở `lessonIntro` trong `handleLessonChange` và khi `handleModeChange('lesson')`. Cộng `result.timeSeconds` vào ref phiên; khi `isBreakDue` và màn kết quả đã đóng thì mở `break` (sửa).
@@ -71,3 +72,4 @@ Code (vai implementer):
 - v1 2026-12-11 15:31: bản đầu.
 - v2 2026-12-11 15:43: ER-04 bỏ nâng persist lên `version: 2` vì test có sẵn `FX-14 persist keeps effectsLevel` khẳng định `version` = 1 (vai implementer không được sửa test). Thay bằng option `merge`: có state lưu mà thiếu `postureSeen` → `true`. Test ER-04 kiểm theo hành vi (localStorage rỗng hoặc có state cũ), không gắn với cơ chế.
 - 11/12/2026: duyệt
+- v3 2026-12-14 09:57: (implementer) thêm `HandGuide.tsx` vào File thay đổi (chỉ export `FINGER_LABEL_KEYS`). Màn giới thiệu bài chờ SideNav đóng mới hiện (`introPending`), để không che danh sách bài khi đang chọn; nhắc nghỉ cũng chờ nav đóng. Thêm khoá i18n `breakMinutesUnit` cho ô chọn phút.

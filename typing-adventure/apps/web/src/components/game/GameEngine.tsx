@@ -16,6 +16,9 @@ import { SettingsPanel } from '@/components/settings/SettingsPanel'
 import { HistoryPanel } from '@/components/history/HistoryPanel'
 import { AchievementGrid } from '@/components/achievements/AchievementGrid'
 import { CustomTextModal } from './CustomTextModal'
+import { LessonIntro } from './LessonIntro'
+import { PostureGuideView } from './PostureGuide'
+import { BreakReminderView } from './BreakReminder'
 import { GuestBanner } from '@/components/auth/GuestBanner'
 import { SyncIndicator } from '@/components/auth/SyncIndicator'
 import { TopBar } from '@/components/ui/TopBar'
@@ -26,11 +29,12 @@ import { useFxStore } from '@/stores/fx-store'
 import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureSpace } from '@/lib/game-input'
+import { plainLabel } from '@/lib/kr/plain-label'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
-import { isModeAllowed } from '@typing-adventure/game-engine'
+import { LESSONS, isBreakDue, isModeAllowed } from '@typing-adventure/game-engine'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
 
 const loadTierRunner = () => import('./fx/TierRunner')
@@ -57,7 +61,15 @@ function whenIdle(cb: () => void): () => void {
 
 const enter = (i: number) => ({ '--i': i }) as CSSProperties
 
-type Panel = 'none' | 'settings' | 'history' | 'achievements' | 'customText'
+type Panel =
+  | 'none'
+  | 'settings'
+  | 'history'
+  | 'achievements'
+  | 'customText'
+  | 'posture'
+  | 'lessonIntro'
+  | 'break'
 
 export function GameEngine() {
   const { gameState, result, showCelebration, handleKeypress, resetGame, hiddenInputRef } =
@@ -70,6 +82,9 @@ export function GameEngine() {
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
   const [navOpen, setNavOpen] = useState(false)
+  const playedSecondsRef = useRef(0)
+  const [breakPlayedMinutes, setBreakPlayedMinutes] = useState<number | null>(null)
+  const [introPending, setIntroPending] = useState(false)
   const fxPop = useFxStore((s) => s.pop)
   const fxWord = useFxStore((s) => s.word)
   const fxSuper = useFxStore((s) => s.superMode)
@@ -161,6 +176,32 @@ export function GameEngine() {
       })
   }, [result, showCelebration, session])
 
+  useEffect(() => {
+    if (!useSettingsStore.getState().postureSeen) {
+      setPanel((p) => (p === 'none' ? 'posture' : p))
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!result || !showCelebration) return
+    playedSecondsRef.current += result.timeSeconds
+    if (isBreakDue(playedSecondsRef.current, useSettingsStore.getState().breakMinutes)) {
+      setBreakPlayedMinutes(Math.floor(playedSecondsRef.current / 60))
+    }
+  }, [result, showCelebration])
+
+  useEffect(() => {
+    if (!introPending || navOpen || panel !== 'none') return
+    setIntroPending(false)
+    setPanel('lessonIntro')
+  }, [introPending, navOpen, panel])
+
+  useEffect(() => {
+    if (breakPlayedMinutes !== null && !showCelebration && !navOpen && panel === 'none') {
+      setPanel('break')
+    }
+  }, [breakPlayedMinutes, showCelebration, navOpen, panel])
+
   // Flash key helper — reads fresh state from store
   const doFlash = useCallback((char: string) => {
     const { gameState: gs } = useGameStore.getState()
@@ -243,6 +284,7 @@ export function GameEngine() {
   const handleModeChange = useCallback(
     (mode: GameMode) => {
       gameStore.startGame(mode, settings.level, settings.wordCount, 0, 60, selectedWordPackWords)
+      setIntroPending(mode === 'lesson')
     },
     [settings.level, settings.wordCount, selectedWordPackWords],
   )
@@ -265,6 +307,7 @@ export function GameEngine() {
   const handleLessonChange = useCallback(
     (index: number) => {
       gameStore.startGame('lesson', settings.level, settings.wordCount, index)
+      setIntroPending(true)
     },
     [settings.level, settings.wordCount],
   )
@@ -535,7 +578,47 @@ export function GameEngine() {
             focusInput()
           }}
           onOpenAchievements={() => setPanel('achievements')}
+          onOpenPosture={() => setPanel('posture')}
         />
+      )}
+
+      {panel === 'posture' && (
+        <div className="ui-overlay">
+          <PostureGuideView
+            lang={lang}
+            onDone={() => {
+              settings.setPostureSeen(true)
+              setPanel('none')
+            }}
+          />
+        </div>
+      )}
+
+      {panel === 'lessonIntro' && (
+        <LessonIntro
+          lang={lang}
+          title={
+            gameState.lessonIndex === LESSONS.length - 1
+              ? plainLabel(t(lang, 'lessonAll'))
+              : (LESSONS[gameState.lessonIndex] ?? LESSONS[0]).name
+          }
+          lessonIndex={gameState.lessonIndex}
+          onStart={() => setPanel('none')}
+        />
+      )}
+
+      {panel === 'break' && breakPlayedMinutes !== null && (
+        <div className="ui-overlay">
+          <BreakReminderView
+            lang={lang}
+            minutes={breakPlayedMinutes}
+            onDone={() => {
+              playedSecondsRef.current = 0
+              setBreakPlayedMinutes(null)
+              setPanel('none')
+            }}
+          />
+        </div>
       )}
 
       {panel === 'history' && (

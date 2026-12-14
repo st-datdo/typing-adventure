@@ -1411,3 +1411,88 @@
     padding: 12px;
   }
 }
+
+.lesson-intro .hands-guide {
+  margin-block: 8px;
+}
+
+.intro-keys,
+.posture-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.intro-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 3px solid var(--line);
+  border-radius: var(--kr-radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1.25rem;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--surface-edge);
+  transition:
+    transform var(--kr-dur-press) ease,
+    background-color var(--kr-dur-hover) ease;
+}
+
+.intro-key--active {
+  background: var(--color-active);
+  border-color: var(--color-active);
+  color: var(--surface);
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--surface-edge);
+}
+
+.home-bump {
+  position: relative;
+}
+
+.home-bump::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 14px;
+  height: 3px;
+  border-radius: var(--kr-radius-pill);
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.intro-caption,
+.intro-review {
+  min-height: 1.5em;
+  margin: 8px 0 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.posture-list,
+.break-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 1.5em;
+  color: var(--ink);
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-key {
+    transition: none;
+  }
+  .intro-key--active {
+    transform: none;
+  }
+}

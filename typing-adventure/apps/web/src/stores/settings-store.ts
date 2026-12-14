@@ -11,6 +11,7 @@ import type {
   Lang,
   AgeGroup,
 } from '@typing-adventure/game-engine'
+import { DEFAULT_BREAK_MINUTES, normalizeBreakMinutes } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
@@ -30,6 +31,8 @@ interface SettingsState {
   playerName: string
   playerAvatar: string
   effectsLevel: EffectsLevel
+  breakMinutes: number
+  postureSeen: boolean
 }
 
 interface SettingsActions {
@@ -47,6 +50,8 @@ interface SettingsActions {
   setPlayerName: (value: string) => void
   setPlayerAvatar: (value: string) => void
   setEffectsLevel: (value: EffectsLevel) => void
+  setBreakMinutes: (value: number) => void
+  setPostureSeen: (value: boolean) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -72,6 +77,8 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   playerName: '',
   playerAvatar: '🧒',
   effectsLevel: 'lots',
+  breakMinutes: DEFAULT_BREAK_MINUTES,
+  postureSeen: false,
 }
 
 // Debounced DB sync for settings
@@ -149,6 +156,17 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ effectsLevel: value })
       },
 
+      setBreakMinutes: (value) => {
+        const breakMinutes = normalizeBreakMinutes(value)
+        set({ breakMinutes })
+        if (get()._isLoggedIn) syncSettingsToDB({ breakMinutes })
+      },
+
+      setPostureSeen: (value) => {
+        set({ postureSeen: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ postureSeen: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
@@ -166,6 +184,10 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(s.lang != null && { lang: s.lang as Lang }),
           ...(s.ageGroup != null && { ageGroup: s.ageGroup as AgeGroup }),
           ...(effectsLevel && { effectsLevel }),
+          ...(s.breakMinutes !== undefined && {
+            breakMinutes: normalizeBreakMinutes(s.breakMinutes),
+          }),
+          ...(s.postureSeen === true && { postureSeen: true }),
         })
       },
 
@@ -182,6 +204,15 @@ export const useSettingsStore = create<SettingsStore>()(
         return state
       },
       storage: createJSONStorage(() => localStorage),
+      merge: (persisted, current) => {
+        if (!persisted || typeof persisted !== 'object') return current
+        const saved = persisted as Partial<SettingsState>
+        return {
+          ...current,
+          ...saved,
+          postureSeen: saved.postureSeen ?? true,
+        }
+      },
       partialize: (state) => {
         // Don't persist internal flags
         const { _hydrated, _isLoggedIn, ...rest } = state
