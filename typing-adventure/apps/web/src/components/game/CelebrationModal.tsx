@@ -1,7 +1,7 @@
 'use client'
 
 import type { GameState, GameResult } from '@typing-adventure/game-engine'
-import { formatTime, LESSONS, AGE_PROFILES } from '@typing-adventure/game-engine'
+import { formatTime, LESSONS, AGE_PROFILES, beatGhost } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { t, tReplace } from '@typing-adventure/i18n'
@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icons/Icon'
 import { Confetti } from '@/components/ui/Confetti'
 import { Stars } from '@/components/games/Stars'
 import { resultCelebration } from '@/lib/kr/result-celebration'
+import { lessonLabel } from '@/lib/lesson-label'
 
 const enter = (i: number) => ({ '--i': i }) as CSSProperties
 
@@ -20,6 +21,7 @@ interface CelebrationModalProps {
   onPlayAgain: () => void
   onTryLevel: (level: string) => void
   onPracticeWeak: (chars: string[]) => void
+  ghostWpm?: number | null
 }
 
 export function CelebrationModal({
@@ -28,6 +30,7 @@ export function CelebrationModal({
   onPlayAgain,
   onTryLevel,
   onPracticeWeak,
+  ghostWpm = null,
 }: CelebrationModalProps) {
   const lang = useSettingsStore((s) => s.lang)
   const ageGroup = useSettingsStore((s) => s.ageGroup)
@@ -36,6 +39,7 @@ export function CelebrationModal({
 
   const prevBestWpm = records.bestWpm[gameState.level] ?? 0
   const isNewRecord = result.wpm > 0 && result.wpm >= prevBestWpm
+  const beatOwnGhost = beatGhost(gameState, result, ghostWpm)
 
   const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -96,6 +100,9 @@ export function CelebrationModal({
         </div>
 
         <div className="celebration-record">
+          {beatOwnGhost && (
+            <span className="beat-ghost record-shine">{t(lang, 'celBeatGhost')}</span>
+          )}
           {showSpeed && isNewRecord && (
             <span className="new-record record-shine">{t(lang, 'celNewRecord')}</span>
           )}
@@ -166,7 +173,7 @@ export function CelebrationModal({
           {gameState.gameMode === 'lesson' && (
             <div className="cstat">
               <span className="cstat-val">
-                {(LESSONS[gameState.lessonIndex] ?? LESSONS[0]).name}
+                {lessonLabel(LESSONS[gameState.lessonIndex] ?? LESSONS[0], lang)}
               </span>
               <span className="cstat-lbl">{t(lang, 'lblLesson')}</span>
             </div>

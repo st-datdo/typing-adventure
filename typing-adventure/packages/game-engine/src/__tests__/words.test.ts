@@ -16,8 +16,8 @@ describe('WORDS', () => {
 })
 
 describe('LESSONS', () => {
-  it('has 5 lessons', () => {
-    expect(LESSONS).toHaveLength(5)
+  it('NUM-01 has 5 letter lessons followed by 7 number/symbol/numpad lessons', () => {
+    expect(LESSONS).toHaveLength(12)
   })
 
   it('Home Row contains asdfghjkl', () => {

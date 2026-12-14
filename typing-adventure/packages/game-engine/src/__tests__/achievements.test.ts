@@ -32,8 +32,15 @@ function makeHistory(overrides: Partial<HistoryEntry> = {}): HistoryEntry {
 }
 
 describe('ACHIEVEMENTS', () => {
-  it('has 16 achievements', () => {
-    expect(ACHIEVEMENTS).toHaveLength(16)
+  it('DG-05 has 18 achievements', () => {
+    expect(ACHIEVEMENTS).toHaveLength(18)
+  })
+
+  it('DG-05 includes goal_3 and goal_7 with their i18n keys', () => {
+    const goal3 = ACHIEVEMENTS.find((a) => a.id === 'goal_3')
+    const goal7 = ACHIEVEMENTS.find((a) => a.id === 'goal_7')
+    expect(goal3).toMatchObject({ nameKey: 'achGoal3', descKey: 'achGoal3Desc' })
+    expect(goal7).toMatchObject({ nameKey: 'achGoal7', descKey: 'achGoal7Desc' })
   })
 
   it('each achievement has required fields', () => {
@@ -107,5 +114,35 @@ describe('checkAchievements', () => {
     ]
     const result = checkAchievements(makeRecords(), history, [])
     expect(result).toContain('three_star_all')
+  })
+})
+
+describe('goal streak achievements', () => {
+  it('DG-05 no goal streak unlocks nothing goal-related', () => {
+    const result = checkAchievements(makeRecords(), [], [])
+    expect(result).not.toContain('goal_3')
+    expect(result).not.toContain('goal_7')
+  })
+
+  it('DG-05 goal streak 2 does not unlock goal_3', () => {
+    expect(checkAchievements(makeRecords({ goalStreak: 2 }), [], [])).not.toContain('goal_3')
+  })
+
+  it('DG-05 goal streak 3 unlocks goal_3 only', () => {
+    const result = checkAchievements(makeRecords({ goalStreak: 3 }), [], [])
+    expect(result).toContain('goal_3')
+    expect(result).not.toContain('goal_7')
+  })
+
+  it('DG-05 goal streak 7 unlocks goal_3 and goal_7', () => {
+    const result = checkAchievements(makeRecords({ goalStreak: 7 }), [], [])
+    expect(result).toContain('goal_3')
+    expect(result).toContain('goal_7')
+  })
+
+  it('DG-05 day streak alone does not unlock goal badges', () => {
+    const result = checkAchievements(makeRecords({ dayStreak: 30 }), [], [])
+    expect(result).not.toContain('goal_3')
+    expect(result).not.toContain('goal_7')
   })
 })

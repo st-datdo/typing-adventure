@@ -1,0 +1,191 @@
+.adv-root {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px clamp(12px, 3vw, 32px) 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.adv-map {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+
+.adv-region {
+  padding: 16px 18px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--surface-edge);
+  border-left: 10px solid var(--adv-region-color, var(--kr-primary));
+}
+
+.adv-region--beach {
+  --adv-region-color: #f5c46b;
+}
+
+.adv-region--forest {
+  --adv-region-color: var(--kr-success);
+}
+
+.adv-region--mountain {
+  --adv-region-color: #8b7a6b;
+}
+
+.adv-region--castle {
+  --adv-region-color: var(--kr-fun);
+}
+
+.adv-region--sky {
+  --adv-region-color: var(--kr-primary);
+}
+
+.adv-region-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.adv-region-emoji {
+  font-size: 1.8rem;
+}
+
+.adv-region-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.adv-region-progress {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ink-dim);
+}
+
+.adv-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adv-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 96px;
+  padding: 10px 12px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: var(--kr-primary-soft);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-bounce);
+}
+
+.adv-stage:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.adv-stage:focus-visible {
+  outline: 3px solid var(--kr-primary);
+  outline-offset: 2px;
+}
+
+.adv-stage--current {
+  border-color: var(--kr-play);
+  box-shadow: 0 4px 0 var(--kr-play-deep);
+}
+
+.adv-stage--done {
+  background: #dcfce7;
+}
+
+.adv-stage--locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.adv-stage--story {
+  min-width: 160px;
+}
+
+.adv-stage-badge {
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+}
+
+.adv-stage-label {
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.adv-play {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adv-intro {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.adv-board {
+  cursor: text;
+}
+
+.adv-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.adv-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-dim);
+}
+
+.adv-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 6px 0 var(--surface-edge);
+}
+
+.adv-result-stats,
+.adv-result-msg {
+  margin: 0;
+  font-weight: 700;
+}
+
+.adv-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

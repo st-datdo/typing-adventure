@@ -1,34 +1,209 @@
-import type { Level, LessonDef } from './types'
+import type { Level, LessonDef, GameMode, Keypad } from './types'
 
 export const WORDS: Record<Level, string[]> = {
   easy: [
-    'cat', 'dog', 'sun', 'hat', 'big', 'run', 'fun', 'red', 'top', 'box',
-    'cup', 'map', 'pen', 'bed', 'hot', 'sit', 'let', 'cut', 'hop', 'win',
-    'bat', 'fog', 'jam', 'kit', 'log', 'mud', 'net', 'pig', 'rug', 'van',
-    'ant', 'bus', 'dig', 'egg', 'fix', 'gum', 'hug', 'ice', 'jet', 'kid',
+    'cat',
+    'dog',
+    'sun',
+    'hat',
+    'big',
+    'run',
+    'fun',
+    'red',
+    'top',
+    'box',
+    'cup',
+    'map',
+    'pen',
+    'bed',
+    'hot',
+    'sit',
+    'let',
+    'cut',
+    'hop',
+    'win',
+    'bat',
+    'fog',
+    'jam',
+    'kit',
+    'log',
+    'mud',
+    'net',
+    'pig',
+    'rug',
+    'van',
+    'ant',
+    'bus',
+    'dig',
+    'egg',
+    'fix',
+    'gum',
+    'hug',
+    'ice',
+    'jet',
+    'kid',
   ],
   medium: [
-    'apple', 'happy', 'tiger', 'robot', 'music', 'dance', 'cloud', 'dream',
-    'light', 'beach', 'green', 'smile', 'stone', 'world', 'train', 'space',
-    'plant', 'water', 'bread', 'house', 'mouse', 'heart', 'river', 'storm',
-    'flame', 'piano', 'grape', 'candy', 'brave', 'quest', 'magic', 'knight',
+    'apple',
+    'happy',
+    'tiger',
+    'robot',
+    'music',
+    'dance',
+    'cloud',
+    'dream',
+    'light',
+    'beach',
+    'green',
+    'smile',
+    'stone',
+    'world',
+    'train',
+    'space',
+    'plant',
+    'water',
+    'bread',
+    'house',
+    'mouse',
+    'heart',
+    'river',
+    'storm',
+    'flame',
+    'piano',
+    'grape',
+    'candy',
+    'brave',
+    'quest',
+    'magic',
+    'knight',
   ],
   hard: [
-    'butterfly', 'adventure', 'elephant', 'dinosaur', 'chocolate', 'beautiful',
-    'wonderful', 'astronaut', 'celebrate', 'fantastic', 'pineapple', 'strawberry',
-    'education', 'discovery', 'ecosystem', 'hamburger', 'invisible', 'knowledge',
-    'landscape', 'nightmare', 'operation', 'passenger', 'questions', 'rectangle',
-    'sunflower', 'telephone', 'umbrella', 'vegetable', 'xylophone', 'dangerous',
+    'butterfly',
+    'adventure',
+    'elephant',
+    'dinosaur',
+    'chocolate',
+    'beautiful',
+    'wonderful',
+    'astronaut',
+    'celebrate',
+    'fantastic',
+    'pineapple',
+    'strawberry',
+    'education',
+    'discovery',
+    'ecosystem',
+    'hamburger',
+    'invisible',
+    'knowledge',
+    'landscape',
+    'nightmare',
+    'operation',
+    'passenger',
+    'questions',
+    'rectangle',
+    'sunflower',
+    'telephone',
+    'umbrella',
+    'vegetable',
+    'xylophone',
+    'dangerous',
   ],
 }
 
 export const LESSONS: LessonDef[] = [
-  { name: 'Home Row', chars: 'asdfghjkl' },
-  { name: 'Top Row', chars: 'qwertyuiop' },
-  { name: 'Bottom Row', chars: 'zxcvbnm' },
-  { name: 'Home + Top', chars: 'asdfghjklqwertyuiop' },
-  { name: 'All', chars: 'abcdefghijklmnopqrstuvwxyz' },
+  { id: 'home', name: 'Home Row', chars: 'asdfghjkl' },
+  { id: 'top', name: 'Top Row', chars: 'qwertyuiop' },
+  { id: 'bottom', name: 'Bottom Row', chars: 'zxcvbnm' },
+  { id: 'home-top', name: 'Home + Top', chars: 'asdfghjklqwertyuiop' },
+  { id: 'all', name: 'All', chars: 'abcdefghijklmnopqrstuvwxyz' },
+  { id: 'numbers-mid', name: 'Numbers 3-8', chars: '345678' },
+  { id: 'numbers-edge', name: 'Numbers 1 2 9 0', chars: '1290' },
+  {
+    id: 'symbols-basic',
+    name: 'Symbols',
+    chars: ";'/-=,.",
+    drills: [
+      "it's",
+      "let's",
+      "don't",
+      "o'clock",
+      'a;b',
+      'yes/no',
+      'and/or',
+      'x-ray',
+      'e-mail',
+      'a=b',
+      'hi,',
+      'end.',
+    ],
+  },
+  {
+    id: 'symbols-shift',
+    name: 'Shift Symbols',
+    chars: ':"?+@!',
+    drills: ['why?', 'who?', 'yes!', 'wow!', 'go!', '"hi"', 'a+b', 'me@home', 'note:', 'what?!'],
+  },
+  {
+    id: 'numbers-real',
+    name: 'Numbers in Real Life',
+    chars: '0123456789+-=/:',
+    drills: [
+      '12+7=19',
+      '3+4=7',
+      '10-6=4',
+      '9-2=7',
+      '5+5=10',
+      '0912-345-678',
+      '0903-111-222',
+      '25/12/2026',
+      '01/06/2026',
+      '7:30',
+      '12:45',
+    ],
+  },
+  { id: 'numpad-digits', name: 'Numpad', chars: '0123456789', keypad: 'numpad' },
+  {
+    id: 'numpad-math',
+    name: 'Numpad Math',
+    chars: '0123456789+-*/.',
+    keypad: 'numpad',
+    drills: ['12+7', '9*3', '8/2', '10-4', '1.5+2', '3.14', '45-15', '6*7', '100/4', '0.5*2'],
+  },
 ]
+
+const LETTERS_ONLY = /^[a-z]+$/
+
+function pickIndex(rand: () => number, length: number): number {
+  return Math.min(Math.floor(rand() * length), length - 1)
+}
+
+export function generateLessonItems(
+  lesson: LessonDef,
+  count: number,
+  rand: () => number = Math.random,
+): string[] {
+  const drills = lesson.drills
+  if (drills && drills.length > 0) {
+    return Array.from({ length: count }, () => drills[pickIndex(rand, drills.length)])
+  }
+  if (LETTERS_ONLY.test(lesson.chars)) {
+    return generateLessonWords(lesson.chars, count)
+  }
+  return Array.from({ length: count }, () => {
+    const len = 2 + pickIndex(rand, 3)
+    let item = ''
+    for (let i = 0; i < len; i++) {
+      item += lesson.chars[pickIndex(rand, lesson.chars.length)]
+    }
+    return item
+  })
+}
+
+export function getLessonKeypad(gameMode: GameMode, lessonIndex: number): Keypad {
+  if (gameMode !== 'lesson') return 'main'
+  return (LESSONS[lessonIndex] ?? LESSONS[0]).keypad ?? 'main'
+}
 
 export function pickWords(level: Level, count: number): string {
   const pool = WORDS[level]
@@ -52,9 +227,7 @@ export function pickWordsFromPool(pool: string[], count: number): string {
 export function generateLessonWords(chars: string, count: number): string[] {
   const charArr = chars.split('')
   const allWords = [...WORDS.easy, ...WORDS.medium, ...WORDS.hard]
-  const matching = allWords.filter(w =>
-    [...w].every(ch => charArr.includes(ch))
-  )
+  const matching = allWords.filter((w) => [...w].every((ch) => charArr.includes(ch)))
   const picked: string[] = []
   const used = new Set<number>()
   const pool = matching.length >= count ? matching : matching.length > 0 ? matching : allWords
