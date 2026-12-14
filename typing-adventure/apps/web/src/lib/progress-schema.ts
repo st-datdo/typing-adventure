@@ -3,7 +3,11 @@ import { PET_KINDS } from '@typing-adventure/game-engine'
 
 const count = z.number().int().min(0).max(1_000_000)
 const day = z.string().max(10)
-const gameMap = z.object({ balloon: count.optional(), picture: count.optional() })
+const gameMap = z.object({
+  balloon: count.optional(),
+  picture: count.optional(),
+  meteor: count.optional(),
+})
 
 export const childProgressSchema = z.object({
   little: z.object({

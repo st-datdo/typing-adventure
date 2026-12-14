@@ -59,6 +59,11 @@ describe('normalizeChildProgress', () => {
     expect(out.updatedAt).toBe(42)
   })
 
+  it('MT-07 keeps meteor best and plays', () => {
+    const out = normalizeChildProgress({ games: { best: { meteor: 2 }, plays: { meteor: 5 } } })
+    expect(out.games).toEqual({ best: { meteor: 2 }, plays: { meteor: 5 } })
+  })
+
   it('keeps the default limit when missing', () => {
     expect(normalizeChildProgress({ little: {} }).little.dailyLimit).toBe(DEFAULT_DAILY_LIMIT)
   })
