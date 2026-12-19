@@ -107,3 +107,4 @@ bash ../scripts/ci/check-tdd-commits.sh origin/main HEAD
   - `PUT /api/children/[id]/pin` có thêm rate limit 5 lần sai mật khẩu / 15 phút theo user (trả 429), để không thành chỗ đoán mật khẩu phụ huynh.
   - `GET /api/children` trả `meta { total, page: 1, limit: 6 }`.
   - `migration.sql` sinh bằng `prisma migrate diff` vì không có DB local.
+- v4 2026-12-19 20:40: sửa theo review L7 (lách khoá PIN bằng request song song). `authorizeChildPin` giờ chạy tuần tự theo từng hồ sơ trong một process (hàng đợi tối đa 10 lượt, quá thì trả `locked`). Lượt sai PIN ghi bằng `update` có điều kiện `pinFailCount`/`pinLockedUntil`, gặp P2025 thì đọc lại rồi thử lại, nếu thấy đã khoá thì trả `locked`. Lượt đúng PIN đọc lại hồ sơ trước khi reset. Còn hở: chạy nhiều instance thì hàng đợi không chung, nên lượt đúng PIN vẫn có thể chen vào lúc khoá vừa bật. Muốn đóng hẳn chỗ này cần ghi trước một lần thử rồi mới so PIN, mà test CP-03 hiện không cho.
