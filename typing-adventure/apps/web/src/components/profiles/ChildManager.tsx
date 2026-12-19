@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { t } from '@typing-adventure/i18n'
+import { t, type TranslationKey } from '@typing-adventure/i18n'
 import type { Lang } from '@typing-adventure/game-engine'
 import { CHILD_AVATARS, MAX_CHILDREN } from '@/lib/child-profile'
 import { createChild, resetChildPin, type ChildSummary } from '@/lib/api/children'
@@ -14,6 +14,11 @@ interface ChildManagerProps {
 }
 
 type PinStage = 'first' | 'confirm' | 'done'
+
+const RESET_ERROR_KEYS: Record<string, TranslationKey> = {
+  'Wrong password': 'childErrPassword',
+  'Too many requests': 'authRateLimited',
+}
 
 function AddChildForm({ lang, onChanged }: { lang: Lang; onChanged: () => void }) {
   const [name, setName] = useState('')
@@ -147,7 +152,7 @@ function ResetPinForm({ lang, profiles }: { lang: Lang; profiles: ChildSummary[]
     setPassword('')
     setPadKey((k) => k + 1)
     if (!res.success) {
-      setError(t(lang, res.error === 'Wrong password' ? 'childErrPassword' : 'childErrGeneric'))
+      setError(t(lang, RESET_ERROR_KEYS[res.error ?? ''] ?? 'childErrGeneric'))
       return
     }
     setMessage(t(lang, 'childPinResetDone'))
