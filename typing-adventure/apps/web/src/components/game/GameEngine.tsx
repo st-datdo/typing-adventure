@@ -85,6 +85,8 @@ type Panel =
   | 'lessonIntro'
   | 'break'
 
+const HIDDEN_INPUT_PAD = ' '
+
 export function GameEngine() {
   const {
     gameState,
@@ -264,18 +266,28 @@ export function GameEngine() {
 
   // Keyboard input
   useEffect(() => {
+    const padHiddenInput = () => {
+      const el = hiddenInputRef.current
+      if (!el) return
+      el.value = HIDDEN_INPUT_PAD
+      el.setSelectionRange(HIDDEN_INPUT_PAD.length, HIDDEN_INPUT_PAD.length)
+    }
+
     const handleInput = (e: Event) => {
-      if (panel !== 'none') return
       const inputEvent = e as InputEvent
       const data = inputEvent.data
-      if (data && data.length === 1) {
-        doFlash(data)
-        handleKeypress(data)
+      if (panel === 'none') {
+        if (inputEvent.inputType === 'deleteContentBackward') {
+          handleBackspace()
+        } else if (data && data.length === 1) {
+          doFlash(data)
+          handleKeypress(data)
+        }
       }
-      if (hiddenInputRef.current) {
-        hiddenInputRef.current.value = ''
-      }
+      padHiddenInput()
     }
+
+    padHiddenInput()
 
     const handleKeydown = (e: KeyboardEvent) => {
       const target = e.target instanceof Element ? e.target : null

@@ -85,3 +85,4 @@ Chạy từ `typing-adventure/`:
 - v1 2026-12-19 18:58: bản đầu.
 - 19/12/2026: duyệt
 - v2 2026-12-19 19:16: `createInitialState`/`createStateFromCustomText` không thêm field mới (test hình dạng state trong `engine-setup.test.ts`); engine coi thiếu `errorMode` là `block`, thiếu `wrongIndices` là `[]`; game-store gán `errorMode` khi bắt đầu ván.
+- v3 2026-12-19 19:21: review L7: bàn phím ảo (mobile) không gửi `keydown` Backspace; `GameEngine.tsx` nhận thêm `input` có `inputType === 'deleteContentBackward'` và giữ một ký tự đệm trong ô input ẩn để phím xoá luôn sinh sự kiện.
