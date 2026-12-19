@@ -12,11 +12,18 @@ datasource db {
 // ============================================
 model User {
   id              String    @id @default(cuid())
-  email           String    @unique
+  email           String?   @unique
   passwordHash    String?
   name            String?
   avatar          String    @default("🧒")
   role            Role      @default(USER)
+
+  parentId        String?
+  parent          User?     @relation("ParentChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  children        User[]    @relation("ParentChildren")
+  pinHash         String?
+  pinFailCount    Int       @default(0)
+  pinLockedUntil  DateTime?
 
   // OAuth
   provider          String?
@@ -42,6 +49,7 @@ model User {
   updatedAt       DateTime  @updatedAt
 
   @@index([email])
+  @@index([parentId])
 }
 
 enum Role {

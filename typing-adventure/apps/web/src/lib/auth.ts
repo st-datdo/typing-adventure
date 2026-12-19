@@ -1,11 +1,21 @@
-import NextAuth from 'next-auth'
+import NextAuth, * as nextAuthExports from 'next-auth'
+import type { Session } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import Google from 'next-auth/providers/google'
 import { PrismaAdapter } from '@auth/prisma-adapter'
 import { prisma } from '@typing-adventure/db'
 import bcrypt from 'bcryptjs'
+import { authorizeChildPin, householdIdOf, type ChildPinCode } from '@/lib/child-auth'
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+function childPinSignInError(code: ChildPinCode) {
+  const error = new nextAuthExports.CredentialsSignin()
+  error.code = code
+  return error
+}
+
+let currentSession: () => Promise<Session | null> = async () => null
+
+const nextAuth = NextAuth({
   adapter: PrismaAdapter(prisma),
   session: { strategy: 'jwt' },
   pages: {
@@ -34,7 +44,31 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(password, user.passwordHash)
         if (!valid) return null
 
-        return { id: user.id, email: user.email, name: user.name, image: user.avatar }
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          image: user.avatar,
+          parentId: user.parentId,
+        }
+      },
+    }),
+    Credentials({
+      id: 'child-pin',
+      name: 'child-pin',
+      credentials: {
+        childId: { label: 'Child', type: 'text' },
+        pin: { label: 'PIN', type: 'password' },
+      },
+      async authorize(credentials) {
+        const session = await currentSession()
+        const result = await authorizeChildPin(
+          { childId: credentials?.childId, pin: credentials?.pin },
+          householdIdOf(session?.user),
+          Date.now(),
+        )
+        if (!result.ok) throw childPinSignInError(result.code)
+        return result.user
       },
     }),
   ],
@@ -45,12 +79,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
+        token.parentId = user.parentId ?? null
       }
       return token
     },
     async session({ session, token }) {
-      if (session.user && token.id) {
-        session.user.id = token.id as string
+      if (session.user && typeof token.id === 'string') {
+        session.user.id = token.id
+        session.user.parentId = typeof token.parentId === 'string' ? token.parentId : null
       }
       return session
     },
@@ -68,8 +104,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 })
 
-export async function getSessionUser() {
+export const { handlers, auth, signIn, signOut } = nextAuth
+
+currentSession = () => auth()
+
+export interface SessionUser {
+  id: string
+  email?: string | null
+  name?: string | null
+  parentId: string | null
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
   const session = await auth()
   if (!session?.user?.id) return null
-  return session.user as { id: string; email?: string | null; name?: string | null }
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    name: session.user.name,
+    parentId: session.user.parentId ?? null,
+  }
 }

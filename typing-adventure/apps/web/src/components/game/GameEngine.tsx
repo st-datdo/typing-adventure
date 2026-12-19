@@ -47,6 +47,8 @@ import {
   supportsGhost,
 } from '@typing-adventure/game-engine'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { clearUserLocalStores } from '@/stores/clear-user-stores'
+import Link from 'next/link'
 import { localToday } from '@/lib/little/today'
 import { DailyGoalRing } from './DailyGoalRing'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
@@ -187,9 +189,7 @@ export function GameEngine() {
   // Sign out handler: clear all local stores
   const handleSignOut = useCallback(() => {
     signOut().then(() => {
-      settings.clearAll()
-      useDailyGoalStore.getState().clearAll()
-      recordsStore.clearAll()
+      clearUserLocalStores()
     })
   }, [])
 
@@ -557,6 +557,16 @@ export function GameEngine() {
                   <span aria-hidden>{greetAvatar}</span>
                   <span className="ta-profile-name">{greetName}</span>
                 </span>
+              )}
+              {session?.user && (
+                <Link
+                  href="/who"
+                  className="ui-chip"
+                  aria-label={t(lang, 'whoTitle')}
+                  title={t(lang, 'whoTitle')}
+                >
+                  <span aria-hidden>👨‍👩‍👧</span>
+                </Link>
               )}
               {session?.user && (
                 <button

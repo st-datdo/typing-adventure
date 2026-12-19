@@ -101,3 +101,9 @@ bash ../scripts/ci/check-tdd-commits.sh origin/main HEAD
 - v1 2026-12-19 19:00: bản đầu.
 - 19/12/2026: duyệt
 - v2 2026-12-19 19:15: test-writer chốt interface `PicturePinPad`: props `{ lang, onComplete, defaultValue? }`, `pinPadReducer(state: PinPadState, { type: 'press', index } | { type: 'back' })`, `PinPadState = { value: string; completed: string | null }`. Test CP-04 chỉ kiểm `success` và `data`, nên `GET /api/children` được trả thêm `meta` theo rule list endpoint.
+- v3 2026-12-19 20:12: implementer.
+  - `auth.ts` không dùng `import { CredentialsSignin }` (mock `next-auth` trong `auth-authorized.test.ts` chỉ có `default`) mà đọc `CredentialsSignin` qua namespace import, chỉ lúc ném lỗi.
+  - `next-auth.d.ts` không augment `JWT` vì `next-auth/jwt` không merge trên beta.31. Callback `session` tự kiểm `typeof token.id/parentId === 'string'`.
+  - `PUT /api/children/[id]/pin` có thêm rate limit 5 lần sai mật khẩu / 15 phút theo user (trả 429), để không thành chỗ đoán mật khẩu phụ huynh.
+  - `GET /api/children` trả `meta { total, page: 1, limit: 6 }`.
+  - `migration.sql` sinh bằng `prisma migrate diff` vì không có DB local.
