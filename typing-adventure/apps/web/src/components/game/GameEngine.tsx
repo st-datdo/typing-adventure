@@ -29,7 +29,7 @@ import { OwlDock } from './fx/OwlDock'
 import { useFxStore } from '@/stores/fx-store'
 import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
-import { shouldCaptureSpace } from '@/lib/game-input'
+import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { plainLabel } from '@/lib/kr/plain-label'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
@@ -85,9 +85,18 @@ type Panel =
   | 'lessonIntro'
   | 'break'
 
+const HIDDEN_INPUT_PAD = ' '
+
 export function GameEngine() {
-  const { gameState, result, showCelebration, handleKeypress, resetGame, hiddenInputRef } =
-    useGameEngine()
+  const {
+    gameState,
+    result,
+    showCelebration,
+    handleKeypress,
+    handleBackspace,
+    resetGame,
+    hiddenInputRef,
+  } = useGameEngine()
 
   const { data: session } = useSession()
   const gameStore = useGameStore()
@@ -257,29 +266,44 @@ export function GameEngine() {
 
   // Keyboard input
   useEffect(() => {
+    const padHiddenInput = () => {
+      const el = hiddenInputRef.current
+      if (!el) return
+      el.value = HIDDEN_INPUT_PAD
+      el.setSelectionRange(HIDDEN_INPUT_PAD.length, HIDDEN_INPUT_PAD.length)
+    }
+
     const handleInput = (e: Event) => {
-      if (panel !== 'none') return
       const inputEvent = e as InputEvent
       const data = inputEvent.data
-      if (data && data.length === 1) {
-        doFlash(data)
-        handleKeypress(data)
+      if (panel === 'none') {
+        if (inputEvent.inputType === 'deleteContentBackward') {
+          handleBackspace()
+        } else if (data && data.length === 1) {
+          doFlash(data)
+          handleKeypress(data)
+        }
       }
-      if (hiddenInputRef.current) {
-        hiddenInputRef.current.value = ''
-      }
+      padHiddenInput()
     }
+
+    padHiddenInput()
 
     const handleKeydown = (e: KeyboardEvent) => {
       const target = e.target instanceof Element ? e.target : null
-      const capture = shouldCaptureSpace({
+      const input = {
         key: e.key,
         panelOpen: panel !== 'none',
         navOpen,
         isFinished: gameState.isFinished,
         targetInSideNav: target?.closest('.side-nav') != null,
-      })
-      if (!capture) return
+      }
+      if (shouldCaptureBackspace(input)) {
+        e.preventDefault()
+        handleBackspace()
+        return
+      }
+      if (!shouldCaptureSpace(input)) return
       e.preventDefault()
       doFlash(' ')
       handleKeypress(' ')
@@ -293,7 +317,7 @@ export function GameEngine() {
       input?.removeEventListener('input', handleInput)
       document.removeEventListener('keydown', handleKeydown)
     }
-  }, [handleKeypress, gameState.isFinished, panel, navOpen, doFlash])
+  }, [handleKeypress, handleBackspace, gameState.isFinished, panel, navOpen, doFlash])
 
   // Auto-focus
   const focusInput = useCallback(() => {
@@ -454,10 +478,11 @@ export function GameEngine() {
 
   const handleKeyClick = useCallback(
     (key: string) => {
-      handleKeypress(key)
+      if (key === 'Backspace') handleBackspace()
+      else handleKeypress(key)
       focusInput()
     },
-    [handleKeypress, focusInput],
+    [handleKeypress, handleBackspace, focusInput],
   )
 
   useEffect(() => {

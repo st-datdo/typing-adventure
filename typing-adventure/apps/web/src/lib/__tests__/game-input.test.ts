@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shouldCaptureSpace } from '../game-input'
+import { shouldCaptureBackspace, shouldCaptureSpace } from '../game-input'
 
 const base = {
   key: ' ',
@@ -33,5 +33,29 @@ describe('shouldCaptureSpace', () => {
 
   it('KR-21 captures Space in normal play, including focus on TopBar buttons', () => {
     expect(shouldCaptureSpace(base)).toBe(true)
+  })
+})
+
+describe('shouldCaptureBackspace', () => {
+  const bs = { ...base, key: 'Backspace' }
+
+  it('EM-07 captures Backspace in normal play', () => {
+    expect(shouldCaptureBackspace(bs)).toBe(true)
+  })
+
+  it('EM-07 ignores keys other than Backspace', () => {
+    expect(shouldCaptureBackspace(base)).toBe(false)
+    expect(shouldCaptureBackspace({ ...base, key: 'Delete' })).toBe(false)
+    expect(shouldCaptureBackspace({ ...base, key: 'a' })).toBe(false)
+  })
+
+  it('EM-07 ignores Backspace when a panel or the SideNav is open', () => {
+    expect(shouldCaptureBackspace({ ...bs, panelOpen: true })).toBe(false)
+    expect(shouldCaptureBackspace({ ...bs, navOpen: true })).toBe(false)
+    expect(shouldCaptureBackspace({ ...bs, targetInSideNav: true })).toBe(false)
+  })
+
+  it('EM-07 ignores Backspace after the game is finished', () => {
+    expect(shouldCaptureBackspace({ ...bs, isFinished: true })).toBe(false)
   })
 })

@@ -1,4 +1,12 @@
-import type { GameState, GameMode, Level, WordBoundary, KeypressResult, GameResult } from './types'
+import type {
+  ErrorMode,
+  GameState,
+  GameMode,
+  Level,
+  WordBoundary,
+  KeypressResult,
+  GameResult,
+} from './types'
 import {
   calculateCharScore,
   calculateFinalScore,
@@ -121,14 +129,54 @@ export function computeWordBoundaries(text: string): WordBoundary[] {
   return boundaries
 }
 
+export const ERROR_MODES = [
+  'block',
+  'fix1',
+  'fix2',
+  'fix3',
+  'free',
+] as const satisfies readonly ErrorMode[]
+
+function fixLimit(mode: ErrorMode | undefined): number {
+  if (mode === 'fix1') return 1
+  if (mode === 'fix2') return 2
+  if (mode === 'fix3') return 3
+  return 0
+}
+
+export function needsBackspace(state: GameState): boolean {
+  const limit = fixLimit(state.errorMode)
+  if (limit === 0 || state.isFinished) return false
+  const pending = state.wrongIndices?.length ?? 0
+  return pending > 0 && (pending >= limit || state.currentIndex >= state.text.length)
+}
+
+export function processBackspace(state: GameState): GameState {
+  const wrongIndices = state.wrongIndices ?? []
+  if (fixLimit(state.errorMode) === 0 || state.isFinished || wrongIndices.length === 0) {
+    return state
+  }
+  const currentIndex = state.currentIndex - 1
+  return { ...state, currentIndex, wrongIndices: wrongIndices.filter((i) => i !== currentIndex) }
+}
+
 export function processKeypress(state: GameState, inputChar: string): KeypressResult {
-  if (state.isFinished) {
+  if (state.isFinished || needsBackspace(state)) {
     return { newState: state, isCorrect: false, completedWord: null }
   }
 
+  const limit = fixLimit(state.errorMode)
+  const advancesOnError = limit > 0 || state.errorMode === 'free'
+  const hasPendingErrors = limit > 0 && (state.wrongIndices?.length ?? 0) > 0
   const expected = state.text[state.currentIndex]
   const newState: GameState = { ...state, totalKeystrokes: state.totalKeystrokes + 1 }
   let completedWord: string | null = null
+
+  if (inputChar === expected && hasPendingErrors) {
+    newState.correctKeystrokes = state.correctKeystrokes + 1
+    newState.currentIndex = state.currentIndex + 1
+    return { newState, isCorrect: true, completedWord: null }
+  }
 
   if (inputChar === expected) {
     newState.correctKeystrokes = state.correctKeystrokes + 1
@@ -169,6 +217,14 @@ export function processKeypress(state: GameState, inputChar: string): KeypressRe
       if (newState.lives <= 0) {
         newState.isFinished = true
       }
+    }
+  }
+
+  if (advancesOnError) {
+    newState.wrongIndices = [...(state.wrongIndices ?? []), state.currentIndex]
+    newState.currentIndex = state.currentIndex + 1
+    if (limit === 0 && newState.currentIndex >= state.text.length) {
+      newState.isFinished = true
     }
   }
 

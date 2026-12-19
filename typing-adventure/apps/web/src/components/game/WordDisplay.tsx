@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, type CSSProperties, type ReactNode } from 'react'
-import type { GameState } from '@typing-adventure/game-engine'
+import { needsBackspace, type GameState } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
 import { Icon } from '@/components/ui/icons/Icon'
@@ -41,6 +41,8 @@ export function WordDisplay({
   const wave = word && !fxSuppressed && WAVE_KINDS.includes(word.kind) ? word : null
   const step = wave ? (wave.kind === 'domino' ? 35 : 30) : 0
   const charMs = wave?.kind === 'domino' ? 280 : 300
+  const wrongSet = new Set(gameState.wrongIndices ?? [])
+  const blocked = needsBackspace(gameState)
 
   const renderChar = (char: string, i: number) => {
     let className = 'char'
@@ -49,7 +51,9 @@ export function WordDisplay({
     const popped = !fxSuppressed && pop !== null && pop.index === i && i < currentIndex
     const waved = !!wave && i >= wave.range[0] && i < wave.range[1]
     let style: CSSProperties | undefined
-    if (i < currentIndex) {
+    if (i < currentIndex && wrongSet.has(i)) {
+      className += ' char--wrong'
+    } else if (i < currentIndex) {
       className += ' char--correct'
     } else if (i === currentIndex) {
       className += ' char--active'
@@ -126,6 +130,12 @@ export function WordDisplay({
           ),
         )}
       </div>
+
+      {blocked && (
+        <p className="ta-hint error-hint" role="status">
+          {t(lang, 'errorModeNeedBackspace')}
+        </p>
+      )}
 
       <div className="fx-word-layer" aria-hidden="true" ref={layerRef}>
         <KeyParticles layerRef={layerRef} suppressed={fxSuppressed} />
