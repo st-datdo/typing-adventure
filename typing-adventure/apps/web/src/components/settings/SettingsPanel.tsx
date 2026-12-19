@@ -5,6 +5,7 @@ import { t } from '@typing-adventure/i18n'
 import { EffectsLevelField } from './EffectsLevelField'
 import { BREAK_MINUTE_OPTIONS } from '@typing-adventure/game-engine'
 import { GhostField } from './GhostField'
+import { ErrorModeField } from './ErrorModeField'
 import type { Theme, KeyboardCase, SpeechRate, AgeGroup } from '@typing-adventure/game-engine'
 import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventure/game-engine'
 
@@ -142,6 +143,7 @@ export function SettingsPanel({ onClose, onOpenAchievements, onOpenPosture }: Se
 
           <EffectsLevelField />
           <GhostField />
+          <ErrorModeField />
 
           <div className="ta-field">
             <label className="ui-label" htmlFor="set-case">

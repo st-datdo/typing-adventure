@@ -7,6 +7,7 @@ export type SpeechRate = 'slow' | 'normal' | 'fast'
 export type Lang = 'vi' | 'en'
 export type AgeGroup = 'little' | 'kid' | 'big'
 export type GhostSource = 'off' | 'best' | 'average' | 'last'
+export type ErrorMode = 'block' | 'fix1' | 'fix2' | 'fix3' | 'free'
 
 export interface AgeProfile {
   allowedModes: GameMode[]
@@ -183,6 +184,8 @@ export interface GameState {
   timeAttackDuration: number
   timeRemaining: number
   lessonIndex: number
+  errorMode?: ErrorMode
+  wrongIndices?: number[]
 }
 
 export interface GameResult {

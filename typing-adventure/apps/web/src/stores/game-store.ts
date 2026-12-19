@@ -1,11 +1,18 @@
 'use client'
 
 import { create } from 'zustand'
-import type { GameState, GameMode, Level, GameResult } from '@typing-adventure/game-engine'
+import type {
+  ErrorMode,
+  GameState,
+  GameMode,
+  Level,
+  GameResult,
+} from '@typing-adventure/game-engine'
 import {
   createInitialState,
   createStateFromCustomText,
   processKeypress,
+  processBackspace,
   calculateResult,
   isComboMilestone,
 } from '@typing-adventure/game-engine'
@@ -16,10 +23,25 @@ interface GameStore {
   result: GameResult | null
   showCelebration: boolean
   customWords: string[] | undefined
+  errorMode: ErrorMode
 
-  startGame: (mode: GameMode, level: Level, wordCount: number, lessonIndex?: number, timeAttackDuration?: number, customWords?: string[]) => void
+  setErrorMode: (mode: ErrorMode) => void
+  handleBackspace: () => void
+
+  startGame: (
+    mode: GameMode,
+    level: Level,
+    wordCount: number,
+    lessonIndex?: number,
+    timeAttackDuration?: number,
+    customWords?: string[],
+  ) => void
   startCustomGame: (text: string, level: Level) => void
-  handleKeypress: (char: string) => { isCorrect: boolean; completedWord: string | null; isMilestone: boolean }
+  handleKeypress: (char: string) => {
+    isCorrect: boolean
+    completedWord: string | null
+    isMilestone: boolean
+  }
   finishGame: () => void
   resetGame: () => void
   dismissCelebration: () => void
@@ -33,10 +55,35 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   result: null,
   showCelebration: false,
   customWords: undefined,
+  errorMode: 'block',
 
-  startGame: (mode, level, wordCount, lessonIndex = 0, timeAttackDuration = 60, customWords = undefined) => {
+  setErrorMode: (mode) => {
+    const { gameState } = get()
     set({
-      gameState: createInitialState(mode, level, wordCount, lessonIndex, timeAttackDuration, customWords),
+      errorMode: mode,
+      ...(gameState.startTime === null && { gameState: { ...gameState, errorMode: mode } }),
+    })
+  },
+
+  handleBackspace: () => {
+    const { gameState } = get()
+    const next = processBackspace(gameState)
+    if (next !== gameState) set({ gameState: next })
+  },
+
+  startGame: (
+    mode,
+    level,
+    wordCount,
+    lessonIndex = 0,
+    timeAttackDuration = 60,
+    customWords = undefined,
+  ) => {
+    set({
+      gameState: {
+        ...createInitialState(mode, level, wordCount, lessonIndex, timeAttackDuration, customWords),
+        errorMode: get().errorMode,
+      },
       isPlaying: false,
       result: null,
       showCelebration: false,
@@ -46,7 +93,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   startCustomGame: (text, level) => {
     set({
-      gameState: createStateFromCustomText(text, level),
+      gameState: { ...createStateFromCustomText(text, level), errorMode: get().errorMode },
       isPlaying: false,
       result: null,
       showCelebration: false,
@@ -63,9 +110,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     set({ gameState: newState, isPlaying: true })
 
     if (newState.isFinished) {
-      const elapsed = newState.startTime
-        ? (Date.now() - newState.startTime) / 1000
-        : 0
+      const elapsed = newState.startTime ? (Date.now() - newState.startTime) / 1000 : 0
       const result = calculateResult(newState, elapsed)
       set({ result, showCelebration: true, isPlaying: false })
     }
@@ -75,9 +120,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   finishGame: () => {
     const { gameState } = get()
-    const elapsed = gameState.startTime
-      ? (Date.now() - gameState.startTime) / 1000
-      : 0
+    const elapsed = gameState.startTime ? (Date.now() - gameState.startTime) / 1000 : 0
     const result = calculateResult(gameState, elapsed)
     set({
       gameState: { ...gameState, isFinished: true },
@@ -88,16 +131,19 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   },
 
   resetGame: () => {
-    const { gameState, customWords } = get()
+    const { gameState, customWords, errorMode } = get()
     set({
-      gameState: createInitialState(
-        gameState.gameMode,
-        gameState.level,
-        gameState.wordBoundaries.length || 10,
-        gameState.lessonIndex,
-        gameState.timeAttackDuration,
-        customWords,
-      ),
+      gameState: {
+        ...createInitialState(
+          gameState.gameMode,
+          gameState.level,
+          gameState.wordBoundaries.length || 10,
+          gameState.lessonIndex,
+          gameState.timeAttackDuration,
+          customWords,
+        ),
+        errorMode,
+      },
       isPlaying: false,
       result: null,
       showCelebration: false,

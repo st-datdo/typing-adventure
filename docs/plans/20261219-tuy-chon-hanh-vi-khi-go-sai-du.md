@@ -84,3 +84,4 @@ Chạy từ `typing-adventure/`:
 ## Lịch sử
 - v1 2026-12-19 18:58: bản đầu.
 - 19/12/2026: duyệt
+- v2 2026-12-19 19:16: `createInitialState`/`createStateFromCustomText` không thêm field mới (test hình dạng state trong `engine-setup.test.ts`); engine coi thiếu `errorMode` là `block`, thiếu `wrongIndices` là `[]`; game-store gán `errorMode` khi bắt đầu ván.

@@ -11,9 +11,15 @@ import type {
   Lang,
   AgeGroup,
   GhostSource,
+  ErrorMode,
 } from '@typing-adventure/game-engine'
 import { DEFAULT_BREAK_MINUTES, normalizeBreakMinutes } from '@typing-adventure/game-engine'
-import { DAILY_GOAL_DEFAULT, GHOST_SOURCES, clampDailyGoal } from '@typing-adventure/game-engine'
+import {
+  DAILY_GOAL_DEFAULT,
+  ERROR_MODES,
+  GHOST_SOURCES,
+  clampDailyGoal,
+} from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
@@ -38,6 +44,7 @@ interface SettingsState {
   dailyGoalMinutes: number
   lockGamesUntilGoal: boolean
   ghostSource: GhostSource
+  errorMode: ErrorMode
 }
 
 interface SettingsActions {
@@ -60,6 +67,7 @@ interface SettingsActions {
   setDailyGoalMinutes: (value: number) => void
   setLockGamesUntilGoal: (value: boolean) => void
   setGhostSource: (value: GhostSource) => void
+  setErrorMode: (value: ErrorMode) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -90,6 +98,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   dailyGoalMinutes: DAILY_GOAL_DEFAULT,
   lockGamesUntilGoal: false,
   ghostSource: 'off',
+  errorMode: 'block',
 }
 
 // Debounced DB sync for settings
@@ -194,10 +203,16 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) syncSettingsToDB({ ghostSource: value })
       },
 
+      setErrorMode: (value) => {
+        set({ errorMode: value })
+        if (get()._isLoggedIn) syncSettingsToDB({ errorMode: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
         const ghostSource = GHOST_SOURCES.find((g) => g === s.ghostSource)
+        const errorMode = ERROR_MODES.find((m) => m === s.errorMode)
         set({
           playerName: profile.name ?? '',
           playerAvatar: profile.avatar ?? '🧒',
@@ -223,6 +238,7 @@ export const useSettingsStore = create<SettingsStore>()(
             lockGamesUntilGoal: s.lockGamesUntilGoal,
           }),
           ...(ghostSource && { ghostSource }),
+          ...(errorMode && { errorMode }),
         })
       },
 

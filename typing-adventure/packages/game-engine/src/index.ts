@@ -49,6 +49,7 @@ export type {
   CampaignStageStatus,
   CampaignStageView,
   GhostSource,
+  ErrorMode,
 } from './types'
 
 export {
@@ -295,6 +296,9 @@ export {
   createStateFromCustomText,
   computeWordBoundaries,
   processKeypress,
+  processBackspace,
+  needsBackspace,
+  ERROR_MODES,
   isComboMilestone,
   calculateResult,
   formatTime,

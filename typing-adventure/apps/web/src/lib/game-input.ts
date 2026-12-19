@@ -6,14 +6,14 @@ export interface SpaceCaptureInput {
   targetInSideNav: boolean
 }
 
-export function shouldCaptureSpace({
-  key,
-  panelOpen,
-  navOpen,
-  isFinished,
-  targetInSideNav,
-}: SpaceCaptureInput): boolean {
-  if (key !== ' ') return false
-  if (panelOpen || navOpen || isFinished || targetInSideNav) return false
-  return true
+function canCapture({ panelOpen, navOpen, isFinished, targetInSideNav }: SpaceCaptureInput) {
+  return !(panelOpen || navOpen || isFinished || targetInSideNav)
+}
+
+export function shouldCaptureSpace(input: SpaceCaptureInput): boolean {
+  return input.key === ' ' && canCapture(input)
+}
+
+export function shouldCaptureBackspace(input: SpaceCaptureInput): boolean {
+  return input.key === 'Backspace' && canCapture(input)
 }

@@ -29,7 +29,7 @@ import { OwlDock } from './fx/OwlDock'
 import { useFxStore } from '@/stores/fx-store'
 import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
-import { shouldCaptureSpace } from '@/lib/game-input'
+import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { plainLabel } from '@/lib/kr/plain-label'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
@@ -86,8 +86,15 @@ type Panel =
   | 'break'
 
 export function GameEngine() {
-  const { gameState, result, showCelebration, handleKeypress, resetGame, hiddenInputRef } =
-    useGameEngine()
+  const {
+    gameState,
+    result,
+    showCelebration,
+    handleKeypress,
+    handleBackspace,
+    resetGame,
+    hiddenInputRef,
+  } = useGameEngine()
 
   const { data: session } = useSession()
   const gameStore = useGameStore()
@@ -272,14 +279,19 @@ export function GameEngine() {
 
     const handleKeydown = (e: KeyboardEvent) => {
       const target = e.target instanceof Element ? e.target : null
-      const capture = shouldCaptureSpace({
+      const input = {
         key: e.key,
         panelOpen: panel !== 'none',
         navOpen,
         isFinished: gameState.isFinished,
         targetInSideNav: target?.closest('.side-nav') != null,
-      })
-      if (!capture) return
+      }
+      if (shouldCaptureBackspace(input)) {
+        e.preventDefault()
+        handleBackspace()
+        return
+      }
+      if (!shouldCaptureSpace(input)) return
       e.preventDefault()
       doFlash(' ')
       handleKeypress(' ')
@@ -293,7 +305,7 @@ export function GameEngine() {
       input?.removeEventListener('input', handleInput)
       document.removeEventListener('keydown', handleKeydown)
     }
-  }, [handleKeypress, gameState.isFinished, panel, navOpen, doFlash])
+  }, [handleKeypress, handleBackspace, gameState.isFinished, panel, navOpen, doFlash])
 
   // Auto-focus
   const focusInput = useCallback(() => {

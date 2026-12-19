@@ -59,6 +59,10 @@ export function useGameEngine() {
       .dispatch({ type: 'level', value: effectiveLevel(settings.effectsLevel, reducedMotion) })
   }, [settings.effectsLevel, reducedMotion])
 
+  useEffect(() => {
+    useGameStore.getState().setErrorMode(settings.errorMode)
+  }, [settings.errorMode])
+
   // Save result when game finishes
   useEffect(() => {
     if (result && showCelebration) {
@@ -155,6 +159,12 @@ export function useGameEngine() {
     [gameState.isFinished, gameState.startTime, settings.soundMode, settings.dailyGoalMinutes],
   )
 
+  const handleBackspace = useCallback(() => {
+    const before = useGameStore.getState().gameState
+    useGameStore.getState().handleBackspace()
+    if (useGameStore.getState().gameState !== before) playClick()
+  }, [playClick])
+
   const resetGame = useCallback(() => {
     cancelSpeech()
     const { customWords } = useGameStore.getState()
@@ -206,6 +216,7 @@ export function useGameEngine() {
     result,
     showCelebration,
     handleKeypress,
+    handleBackspace,
     resetGame,
     focusInput,
     hiddenInputRef,
