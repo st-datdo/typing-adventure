@@ -16,10 +16,7 @@ function sanitizeFilename(name: string): string {
   return name.replace(/[^\w\s-]/g, '_').slice(0, 100)
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireAdmin()
   if (error) return error
 
@@ -61,7 +58,7 @@ export async function GET(
       }) as Record<string, number>
 
       const name = csvEscape(member.user.name ?? 'Unknown')
-      const email = csvEscape(member.user.email)
+      const email = csvEscape(member.user.email ?? '')
       const totalGames = record?.totalGames ?? 0
       const streak = record?.dayStreak ?? 0
       const lastPlayed = record?.lastPlayDate

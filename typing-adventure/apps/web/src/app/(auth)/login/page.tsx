@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 
 export default function LoginPage() {
   const router = useRouter()
-  const lang = useSettingsStore(s => s.lang)
+  const lang = useSettingsStore((s) => s.lang)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -46,7 +46,9 @@ export default function LoginPage() {
     <div className="ui-page ui-page--narrow auth-page">
       <TopBar back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }} />
       <div className="ui-card auth-card">
-        <div className="auth-mascot" aria-hidden>🦉</div>
+        <div className="auth-mascot" aria-hidden>
+          🦉
+        </div>
         <h1 className="ui-title">Đăng nhập</h1>
         <p className="ui-subtitle">Chào mừng bạn trở lại!</p>
 
@@ -96,8 +98,11 @@ export default function LoginPage() {
         </button>
 
         <p className="auth-link">
-          Chưa có tài khoản?{' '}
-          <a href="/register">Đăng ký ngay</a>
+          <a href="/who">{t(lang, 'whoEntryLink')}</a>
+        </p>
+
+        <p className="auth-link">
+          Chưa có tài khoản? <a href="/register">Đăng ký ngay</a>
         </p>
       </div>
     </div>

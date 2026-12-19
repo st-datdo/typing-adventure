@@ -3,7 +3,7 @@ import { apiClient } from './client'
 interface UserProfile {
   id: string
   name: string | null
-  email: string
+  email: string | null
   avatar: string
   settings: Record<string, unknown>
   role: string
@@ -25,10 +25,10 @@ export function getProfile() {
 }
 
 export function updateProfile(data: { name?: string; avatar?: string }) {
-  return apiClient<{ id: string; name: string; email: string; avatar: string }>(
-    '/api/users/me',
-    { method: 'PUT', body: JSON.stringify(data) },
-  )
+  return apiClient<{ id: string; name: string; email: string; avatar: string }>('/api/users/me', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
 }
 
 export function updateSettings(data: Record<string, unknown>) {

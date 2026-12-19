@@ -13,3 +13,5 @@ export {
 export { getWordPacks } from './wordpacks'
 export type { WordPackSummary } from './wordpacks'
 export { getChildProgress, saveChildProgress } from './progress'
+export { getChildren, createChild, resetChildPin } from './children'
+export type { ChildSummary } from './children'
