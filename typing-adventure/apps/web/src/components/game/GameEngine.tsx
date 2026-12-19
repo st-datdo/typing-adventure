@@ -478,10 +478,11 @@ export function GameEngine() {
 
   const handleKeyClick = useCallback(
     (key: string) => {
-      handleKeypress(key)
+      if (key === 'Backspace') handleBackspace()
+      else handleKeypress(key)
       focusInput()
     },
-    [handleKeypress, focusInput],
+    [handleKeypress, handleBackspace, focusInput],
   )
 
   useEffect(() => {

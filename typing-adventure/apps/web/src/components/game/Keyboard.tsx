@@ -6,6 +6,7 @@ import {
   NUMPAD_ROWS,
   getKeyGuide,
   getLessonKeypad,
+  needsBackspace,
 } from '@typing-adventure/game-engine'
 import type { GameState, KeyDef, Keypad } from '@typing-adventure/game-engine'
 import { t } from '@typing-adventure/i18n'
@@ -40,9 +41,12 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
   const showNumpad =
     numpadChoice && numpadChoice.keypad === keypad ? numpadChoice.show : keypad === 'numpad'
 
-  const guide = expectedKey !== null ? getKeyGuide(expectedKey, keypad) : null
+  const blocked = needsBackspace(gameState)
+  const guide = expectedKey !== null && !blocked ? getKeyGuide(expectedKey, keypad) : null
   const highlightKeys = new Set<string>()
-  if (guide?.zone === 'numpad') {
+  if (blocked) {
+    highlightKeys.add('backspace')
+  } else if (guide?.zone === 'numpad') {
     highlightKeys.add(`numpad-${guide.key}`)
   } else if (guide) {
     highlightKeys.add(guide.key === ' ' ? ' ' : guide.key.toLowerCase())
@@ -148,7 +152,7 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
                     className={className}
                     data-key={keyLower}
                     onPointerDown={() => {
-                      if (k.key.length === 1 || k.key === ' ') {
+                      if (k.key.length === 1 || k.key === ' ' || k.key === 'Backspace') {
                         onKeyClick(k.key)
                       }
                     }}

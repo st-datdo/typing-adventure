@@ -55,6 +55,7 @@ Code (vai implementer):
 - `typing-adventure/apps/web/src/hooks/useGameEngine.ts`: đồng bộ `settings.errorMode` sang game-store, expose `handleBackspace`
 - `typing-adventure/apps/web/src/lib/game-input.ts`: `shouldCaptureBackspace`
 - `typing-adventure/apps/web/src/components/game/GameEngine.tsx`: keydown Backspace gọi `handleBackspace`
+- `typing-adventure/apps/web/src/components/game/Keyboard.tsx`: phím ⌫ trên màn hình gửi `Backspace`, tô sáng ⌫ khi `needsBackspace`
 - `typing-adventure/apps/web/src/components/game/WordDisplay.tsx`: `char--wrong` + gợi ý Backspace
 - `typing-adventure/apps/web/src/components/settings/ErrorModeField.tsx`: mới, mẫu như `GhostField.tsx` (ChoiceCards, dùng icon có sẵn)
 - `typing-adventure/apps/web/src/components/settings/SettingsPanel.tsx`: thêm `<ErrorModeField />` cạnh `<GhostField />`
@@ -86,3 +87,4 @@ Chạy từ `typing-adventure/`:
 - 19/12/2026: duyệt
 - v2 2026-12-19 19:16: `createInitialState`/`createStateFromCustomText` không thêm field mới (test hình dạng state trong `engine-setup.test.ts`); engine coi thiếu `errorMode` là `block`, thiếu `wrongIndices` là `[]`; game-store gán `errorMode` khi bắt đầu ván.
 - v3 2026-12-19 19:21: review L7: bàn phím ảo (mobile) không gửi `keydown` Backspace; `GameEngine.tsx` nhận thêm `input` có `inputType === 'deleteContentBackward'` và giữ một ký tự đệm trong ô input ẩn để phím xoá luôn sinh sự kiện.
+- v4 2026-12-19 19:25: review L7 vòng 2: bàn phím trên màn hình (`Keyboard.tsx`) gửi `Backspace` khi bấm ⌫ và chỉ tô sáng ⌫ khi `needsBackspace`; `GameEngine.tsx` chuyển `Backspace` từ `handleKeyClick` sang `handleBackspace`. Thêm `Keyboard.tsx` vào File thay đổi.
