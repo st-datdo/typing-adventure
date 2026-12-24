@@ -7,6 +7,40 @@ const finishGame = async (page: Page) => {
   await expect(page.locator('.celebration-content')).toBeVisible()
 }
 
+const RECORDS_KEY = 'typingAdventure_records'
+
+const seedRecords = async (page: Page, best: number) => {
+  await page.addInitScript(
+    ([key, wpm]) => {
+      const records = {
+        bestWpm: { easy: wpm, medium: wpm, hard: wpm },
+        bestAccuracy: { easy: 0, medium: 0, hard: 0 },
+        bestScore: { easy: 0, medium: 0, hard: 0 },
+        totalGames: 0,
+        totalWords: 0,
+        dayStreak: 0,
+        lastPlayDate: null,
+      }
+      localStorage.setItem(
+        key,
+        JSON.stringify({ state: { records, history: [], unlockedAchievements: [] }, version: 0 }),
+      )
+    },
+    [RECORDS_KEY, best] as const,
+  )
+}
+
+const waitForSavedGame = async (page: Page) => {
+  await expect
+    .poll(() =>
+      page.evaluate((key) => {
+        const raw = localStorage.getItem(key)
+        return raw ? JSON.parse(raw).state.records.totalGames : null
+      }, RECORDS_KEY),
+    )
+    .toBe(1)
+}
+
 test.describe('KR result screen', () => {
   test('KR-10 modal focuses the dialog and confetti clears before 2600ms', async ({ page }) => {
     await seedSettings(page, { ageGroup: 'kid', lang: 'vi' })
@@ -53,5 +87,23 @@ test.describe('KR result screen', () => {
     })
     expect(box.h).toBeLessThanOrEqual(667)
     expect(['auto', 'scroll']).toContain(box.overflowY)
+  })
+
+  test('AC-05 first game keeps the new-record line after the record is saved', async ({ page }) => {
+    await seedSettings(page, { ageGroup: 'big', lang: 'vi' })
+    await seedRecords(page, 0)
+    await page.goto('/')
+    await finishGame(page)
+    await waitForSavedGame(page)
+    await expect(page.locator('.new-record')).toBeVisible()
+  })
+
+  test('AC-06 a much higher old record shows no new-record line', async ({ page }) => {
+    await seedSettings(page, { ageGroup: 'big', lang: 'vi' })
+    await seedRecords(page, 99999)
+    await page.goto('/')
+    await finishGame(page)
+    await waitForSavedGame(page)
+    await expect(page.locator('.new-record')).toHaveCount(0)
   })
 })
