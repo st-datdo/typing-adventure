@@ -1,3 +1,5 @@
+import { createRaceState, getRaceStats } from './race-session'
+
 export const PROGRESS_INTERVAL_MS = 250
 
 export interface RaceTypingSnapshot {
@@ -30,10 +32,13 @@ export function startRaceReporter({
 
   const measure = () => {
     const { currentIndex, correctKeys, totalKeys } = read()
-    const elapsed = (Date.now() - startTime) / 1000
-    const wpm = elapsed > 0 ? Math.round(correctKeys / 5 / (elapsed / 60)) : 0
-    const accuracy = totalKeys > 0 ? Math.round((correctKeys / totalKeys) * 100) : 100
-    return { currentIndex, elapsed, wpm, accuracy }
+    const typed = {
+      ...createRaceState('', 'easy', startTime),
+      correctKeystrokes: correctKeys,
+      totalKeystrokes: totalKeys,
+    }
+    const { wpm, accuracy, timeSeconds } = getRaceStats(typed, Date.now())
+    return { currentIndex, elapsed: timeSeconds, wpm, accuracy }
   }
 
   const timer = setInterval(() => {
