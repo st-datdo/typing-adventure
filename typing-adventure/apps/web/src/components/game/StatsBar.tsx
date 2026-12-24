@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import type { GameState } from '@typing-adventure/game-engine'
-import { formatTime, AGE_PROFILES } from '@typing-adventure/game-engine'
+import {
+  AGE_PROFILES,
+  calculateLiveStats,
+  formatTime,
+  getClockSeconds,
+} from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
@@ -25,19 +30,10 @@ export function StatsBar({ gameState }: StatsBarProps) {
       if (!gameState.startTime || gameState.isFinished) return
 
       const elapsed = (Date.now() - gameState.startTime) / 1000
-      const cps = elapsed > 0 ? gameState.correctKeystrokes / elapsed : 0
-      const wpm = elapsed > 0 ? Math.round(gameState.correctKeystrokes / 5 / (elapsed / 60)) : 0
-      const accuracy =
-        gameState.totalKeystrokes > 0
-          ? Math.round((gameState.correctKeystrokes / gameState.totalKeystrokes) * 100)
-          : 100
+      const { cps, wpm, accuracy } = calculateLiveStats(gameState, elapsed)
+      const time = formatTime(getClockSeconds(gameState, elapsed))
 
-      const displayTime =
-        gameState.gameMode === 'timeAttack'
-          ? formatTime(Math.max(0, gameState.timeAttackDuration - elapsed))
-          : formatTime(elapsed)
-
-      setLiveStats({ time: displayTime, cps: cps.toFixed(2), wpm, accuracy })
+      setLiveStats({ time, cps: cps.toFixed(2), wpm, accuracy })
     }, 100)
 
     return () => clearInterval(interval)
