@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { getLessonIntro } from '@typing-adventure/game-engine'
+import { LESSONS, getLessonIntro } from '@typing-adventure/game-engine'
 import type { IntroStep, Lang } from '@typing-adventure/game-engine'
 import { t, tReplace } from '@typing-adventure/i18n'
 import { HandGuideView, FINGER_LABEL_KEYS } from './HandGuide'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { lessonLabel } from '@/lib/lesson-label'
 
 const STEP_MS = 900
 
@@ -82,12 +83,11 @@ export function LessonIntroView({ lang, title, newKeys, step, onStart }: LessonI
 
 interface LessonIntroProps {
   lang: Lang
-  title: string
   lessonIndex: number
   onStart: () => void
 }
 
-export function LessonIntro({ lang, title, lessonIndex, onStart }: LessonIntroProps) {
+export function LessonIntro({ lang, lessonIndex, onStart }: LessonIntroProps) {
   const intro = useMemo(() => getLessonIntro(lessonIndex), [lessonIndex])
   const reducedMotion = usePrefersReducedMotion()
   const [stepIndex, setStepIndex] = useState(0)
@@ -105,7 +105,7 @@ export function LessonIntro({ lang, title, lessonIndex, onStart }: LessonIntroPr
     <div className="ui-overlay">
       <LessonIntroView
         lang={lang}
-        title={title}
+        title={lessonLabel(LESSONS[lessonIndex] ?? LESSONS[0], lang)}
         newKeys={intro.newKeys}
         step={intro.demo[stepIndex] ?? null}
         onStart={onStart}
