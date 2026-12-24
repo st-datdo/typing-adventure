@@ -1,8 +1,10 @@
 # Chế độ timeAttack: ngừng render lại cả màn chơi 10 lần mỗi giây
 
+Trạng thái: approved
+
 ## File thay đổi
 
-- `docs/plans/20261224-timeattack-ngung-render-lai.md`
+- `docs/plans/20261224-che-do-timeattack-ngung-render.md`
 - `typing-adventure/packages/game-engine/src/engine.ts`
 - `typing-adventure/packages/game-engine/src/index.ts`
 - `typing-adventure/packages/game-engine/src/__tests__/live-stats.test.ts`
@@ -33,7 +35,7 @@ useGameEngine gọi updateTimeRemaining mỗi 100 ms, tạo object gameState m�
 
 Nguyên nhân gốc là `updateTimeRemaining` ghi store mỗi 100 ms. Bỏ lần ghi này là cây GameEngine hết render lại khi không gõ; không cần thêm React.memo (khi gõ thì gameState đổi thật nên memo không giúp gì).
 
-0. Viết `docs/plans/20261224-timeattack-ngung-render-lai.md` theo `docs/plans/_template.md`, đánh dấu `approved`. Commit `test:` trước, commit code sau; commit code không sửa file test. Không thêm comment vào code, không thêm dependency.
+0. Viết `docs/plans/20261224-che-do-timeattack-ngung-render.md` theo `docs/plans/_template.md`, đánh dấu `approved`. Commit `test:` trước, commit code sau; commit code không sửa file test. Không thêm comment vào code, không thêm dependency.
 
 1. `packages/game-engine/src/engine.ts`: thêm 2 hàm thuần và export qua `index.ts`:
  - `calculateLiveStats(state, elapsedSeconds)` trả `{ cps, wpm, accuracy }`: chuyển nguyên công thức đang nằm trong `calculateResult` (cps chưa làm tròn; elapsed <= 0 thì cps và wpm = 0; chưa gõ phím nào thì accuracy = 100). `calculateResult` gọi hàm này, giữ nguyên `Number(cps.toFixed(2))` và mọi kết quả cũ.
@@ -43,7 +45,9 @@ Nguyên nhân gốc là `updateTimeRemaining` ghi store mỗi 100 ms. Bỏ lần
 
 3. `useGameEngine.ts`: effect Timer chỉ còn `return startTimeAttackTimer(gameState, () => useGameStore.getState().finishGame())`, giữ 4 dependency hiện có. Không đưa cả `gameState` vào dependency, nếu không timer sẽ tạo lại mỗi phím. Xoá `timerRef`, `getElapsedSeconds`, `getDisplayTime`, `getLiveStats`, import `formatTime` và các mục tương ứng trong phần return. Không động tới các phần khác của hook.
 
-4. `game-store.ts`: xoá `updateTimeRemaining` (interface và phần cài đặt). `finishGame` thoát sớm nếu `gameState.isFi
+4. `game-store.ts`: xoá `updateTimeRemaining` (interface và phần cài đặt). `finishGame` thoát sớm nếu `gameState.isFinished` đã là true: không tính lại `result`, không bật lại `showCelebration`. Giữ nguyên các action khác và field `timeRemaining` trong GameState.
+
+5. `StatsBar.tsx`: giữ interval cục bộ 100 ms và các dependency hiện có. Thay phép tính riêng bằng `calculateLiveStats(gameState, elapsed)`, hiển thị đồng hồ bằng `formatTime(getClockSeconds(gameState, elapsed))`; `cps` vẫn hiển thị qua `toFixed(2)`.
 
 ## Cách kiểm thử
 
@@ -61,3 +65,8 @@ Trong `typing-adventure/`:
 - Chuyển công thức ra khỏi calculateResult có thể làm lệch cách làm tròn; cần giữ nguyên và để test cũ của engine bảo vệ.
 - StatsBar và GhostMarker vẫn tự cập nhật mỗi 100 ms trong phạm vi nhỏ của mình; đây là chủ ý, ngoài phạm vi phiếu.
 - Khi tab chạy nền, trình duyệt giãn interval nên ván có thể kết thúc trễ hơn 200 ms; hành vi này giống hiện tại.
+
+## Lịch sử
+
+- v1 2026-12-24 10:31: bản đầu; phần cuối mục Cách làm bị cắt ở bước 4.
+- v2 2026-12-24 15:46: sau review PR, DEV viết lại phần bị cắt (cuối bước 4, bước 5) theo AC-04, AC-05, AC-06 và code ở commit b50d1b1; thêm trạng thái, sửa tên file plan. Không đổi hướng.
