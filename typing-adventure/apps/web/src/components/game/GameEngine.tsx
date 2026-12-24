@@ -365,16 +365,9 @@ export function GameEngine() {
   const handleLevelChange = useCallback(
     (level: Level) => {
       settings.setLevel(level)
-      gameStore.startGame(
-        gameState.gameMode,
-        level,
-        settings.wordCount,
-        0,
-        gameState.timeAttackDuration,
-        selectedWordPackWords,
-      )
+      gameStore.changeLevel(level, settings.wordCount, selectedWordPackWords)
     },
-    [gameState.gameMode, settings.wordCount, gameState.timeAttackDuration, selectedWordPackWords],
+    [settings.wordCount, selectedWordPackWords],
   )
 
   const handleLessonChange = useCallback(
@@ -422,23 +415,10 @@ export function GameEngine() {
   const handleTryLevel = useCallback(
     (level: string) => {
       settings.setLevel(level as Level)
-      gameStore.startGame(
-        gameState.gameMode,
-        level as Level,
-        settings.wordCount,
-        0,
-        gameState.timeAttackDuration,
-        selectedWordPackWords,
-      )
+      gameStore.changeLevel(level as Level, settings.wordCount, selectedWordPackWords)
       focusInput()
     },
-    [
-      gameState.gameMode,
-      settings.wordCount,
-      gameState.timeAttackDuration,
-      selectedWordPackWords,
-      focusInput,
-    ],
+    [settings.wordCount, selectedWordPackWords, focusInput],
   )
 
   const handleWordPackChange = useCallback(

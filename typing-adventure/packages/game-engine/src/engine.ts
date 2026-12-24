@@ -39,7 +39,7 @@ export function createInitialState(
   let text: string
   const lesson = gameMode === 'lesson' ? (LESSONS[lessonIndex] ?? LESSONS[0]) : null
 
-  if (lesson?.passages) {
+  if (lesson) {
     text = generateLessonItems(lesson, wordCount).join(' ')
   } else if (customWords && customWords.length > 0) {
     // Use custom word pack
@@ -51,8 +51,6 @@ export function createInitialState(
     } else {
       text = pickWordsFromPool(customWords, wordCount)
     }
-  } else if (lesson) {
-    text = generateLessonItems(lesson, wordCount).join(' ')
   } else if (gameMode === 'timeAttack') {
     const w1 = pickWords(level, wordCount)
     const w2 = pickWords(level, wordCount)

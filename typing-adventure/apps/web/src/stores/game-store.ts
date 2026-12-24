@@ -37,6 +37,7 @@ interface GameStore {
     timeAttackDuration?: number,
     customWords?: string[],
   ) => void
+  changeLevel: (level: Level, wordCount: number, customWords?: string[]) => void
   startCustomGame: (text: string, level: Level) => void
   startWeakPractice: (weakKeys: string[], level: Level, wordCount: number) => void
   handleKeypress: (char: string) => {
@@ -90,6 +91,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
       showCelebration: false,
       customWords,
     })
+  },
+
+  changeLevel: (level, wordCount, customWords) => {
+    const { gameState, startGame } = get()
+    startGame(
+      gameState.gameMode,
+      level,
+      wordCount,
+      gameState.lessonIndex,
+      gameState.timeAttackDuration,
+      customWords,
+    )
   },
 
   startCustomGame: (text, level) => {
