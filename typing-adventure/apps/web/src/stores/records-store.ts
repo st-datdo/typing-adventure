@@ -24,7 +24,13 @@ interface ServerRecords {
 
 interface RecordsActions {
   addHistory: (entry: HistoryEntry) => void
-  updateRecords: (level: Level, wpm: number, accuracy: number, wordCount: number, score: number) => {
+  updateRecords: (
+    level: Level,
+    wpm: number,
+    accuracy: number,
+    wordCount: number,
+    score: number,
+  ) => {
     isNewBestWpm: boolean
     isNewBestAcc: boolean
     isNewBestScore: boolean
@@ -80,9 +86,7 @@ export const useRecordsStore = create<RecordsStore>()(
         const today = new Date().toISOString().slice(0, 10)
         if (newRecords.lastPlayDate !== today) {
           const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
-          newRecords.dayStreak = newRecords.lastPlayDate === yesterday
-            ? records.dayStreak + 1
-            : 1
+          newRecords.dayStreak = newRecords.lastPlayDate === yesterday ? records.dayStreak + 1 : 1
           newRecords.lastPlayDate = today
         }
 
@@ -92,7 +96,7 @@ export const useRecordsStore = create<RecordsStore>()(
 
       unlockAchievements: (ids) => {
         const { unlockedAchievements } = get()
-        set({ unlockedAchievements: [...unlockedAchievements, ...ids] })
+        set({ unlockedAchievements: [...new Set([...unlockedAchievements, ...ids])] })
       },
 
       loadFromServer: (serverRecords, serverHistory) => {
