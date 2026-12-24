@@ -2,6 +2,7 @@
 
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
+import { currentDayStreak, getDailyKey } from '@typing-adventure/game-engine'
 import { t, tReplace } from '@typing-adventure/i18n'
 
 interface HistoryPanelProps {
@@ -9,10 +10,15 @@ interface HistoryPanelProps {
 }
 
 export function HistoryPanel({ onClose }: HistoryPanelProps) {
-  const lang = useSettingsStore(s => s.lang)
-  const records = useRecordsStore(s => s.records)
-  const history = useRecordsStore(s => s.history)
+  const lang = useSettingsStore((s) => s.lang)
+  const records = useRecordsStore((s) => s.records)
+  const history = useRecordsStore((s) => s.history)
 
+  const dayStreak = currentDayStreak(
+    records.dayStreak,
+    records.lastPlayDate,
+    getDailyKey(new Date()),
+  )
   const recent = history.slice(0, 20)
 
   // WPM trend
@@ -47,29 +53,47 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
 
   // Simple SVG chart
   const chartData = [...recent].reverse().slice(-10)
-  const maxWpm = Math.max(...chartData.map(d => d.wpm), 1)
+  const maxWpm = Math.max(...chartData.map((d) => d.wpm), 1)
   const chartW = 400
   const chartH = 120
   const padding = 20
 
   return (
-    <div className="ui-overlay" onClick={(e) => {
-      if (e.target === e.currentTarget) onClose()
-    }}>
-      <div className="ui-modal ta-modal" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div
+      className="ui-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        className="ui-modal ta-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-title"
+      >
         <div className="ta-modal-head">
-          <h2 id="history-title" className="ta-modal-title">{t(lang, 'historyTitle')}</h2>
-          <button type="button" className="ui-chip" aria-label={t(lang, 'navClose')} title={t(lang, 'navClose')} onClick={onClose}>✕</button>
+          <h2 id="history-title" className="ta-modal-title">
+            {t(lang, 'historyTitle')}
+          </h2>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-label={t(lang, 'navClose')}
+            title={t(lang, 'navClose')}
+            onClick={onClose}
+          >
+            ✕
+          </button>
         </div>
 
         <div className="ta-modal-body">
           {/* Streak */}
           <div className="history-streak">
-            <span className="streak-fire">🔥</span>{' '}
-            {tReplace(lang, 'streakDays', records.dayStreak)}
+            <span className="streak-fire">🔥</span> {tReplace(lang, 'streakDays', dayStreak)}
             <br />
             <span className="streak-sub">
-              {tReplace(lang, 'gamesPlayed', records.totalGames)} | {tReplace(lang, 'wordsTyped', records.totalWords)}
+              {tReplace(lang, 'gamesPlayed', records.totalGames)} |{' '}
+              {tReplace(lang, 'wordsTyped', records.totalWords)}
             </span>
           </div>
 
@@ -84,15 +108,17 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  points={chartData.map((d, i) => {
-                    const x = padding + (i / (chartData.length - 1)) * (chartW - padding * 2)
-                    const y = chartH - padding - ((d.wpm / maxWpm) * (chartH - padding * 2))
-                    return `${x},${y}`
-                  }).join(' ')}
+                  points={chartData
+                    .map((d, i) => {
+                      const x = padding + (i / (chartData.length - 1)) * (chartW - padding * 2)
+                      const y = chartH - padding - (d.wpm / maxWpm) * (chartH - padding * 2)
+                      return `${x},${y}`
+                    })
+                    .join(' ')}
                 />
                 {chartData.map((d, i) => {
                   const x = padding + (i / (chartData.length - 1)) * (chartW - padding * 2)
-                  const y = chartH - padding - ((d.wpm / maxWpm) * (chartH - padding * 2))
+                  const y = chartH - padding - (d.wpm / maxWpm) * (chartH - padding * 2)
                   return (
                     <g key={i}>
                       <circle cx={x} cy={y} r="4" fill="var(--berry)" />
@@ -136,7 +162,8 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
                         <td>{g.wpm}</td>
                         <td>{g.accuracy}%</td>
                         <td className="stars-cell">
-                          {'★'.repeat(g.stars)}{'☆'.repeat(3 - g.stars)}
+                          {'★'.repeat(g.stars)}
+                          {'☆'.repeat(3 - g.stars)}
                         </td>
                       </tr>
                     ))}

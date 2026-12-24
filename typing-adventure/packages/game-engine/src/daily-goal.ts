@@ -13,7 +13,7 @@ export function emptyDailyGoal(): DailyGoalProgress {
   return { date: '', activeMs: 0, lastKeyAt: null, goalStreak: 0, lastGoalDate: null }
 }
 
-function previousDay(day: string): string {
+export function previousDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)
 }
