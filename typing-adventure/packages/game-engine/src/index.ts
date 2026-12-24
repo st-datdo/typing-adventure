@@ -216,6 +216,7 @@ export {
   generateChallengeWords,
 } from './words'
 export { LEVELS, isLevel } from './levels'
+export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
 // Scoring
 export {
