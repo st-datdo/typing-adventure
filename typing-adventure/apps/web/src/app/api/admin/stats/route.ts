@@ -1,6 +1,11 @@
 import { prisma } from '@typing-adventure/db'
 import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
+import {
+  countActiveUsers,
+  countDailyNewUsers,
+  findDailySessionStats,
+} from '@/lib/admin-stats-query'
 
 function daysAgo(n: number): Date {
   const d = new Date()
@@ -34,6 +39,7 @@ export async function GET(request: Request) {
     const weekAgo = daysAgo(7)
     const monthAgo = daysAgo(30)
     const rangeStart = daysAgo(days - 1)
+    const lastDay = todayStart.toISOString().slice(0, 10)
 
     // Core counts + DAU/WAU/MAU + trend data — all in parallel
     const [
@@ -41,12 +47,10 @@ export async function GET(request: Request) {
       totalSessions,
       sessionsToday,
       avgWpmResult,
-      dauResult,
-      wauResult,
-      mauResult,
+      activeUsers,
       activeRooms,
-      sessionsInRange,
-      usersInRange,
+      dailySessionStats,
+      dailyNewUsers,
       topWordPacks,
     ] = await Promise.all([
       prisma.user.count(),
@@ -55,18 +59,7 @@ export async function GET(request: Request) {
         where: { createdAt: { gte: todayStart } },
       }),
       prisma.gameSession.aggregate({ _avg: { wpm: true } }),
-      prisma.gameSession.groupBy({
-        by: ['userId'],
-        where: { createdAt: { gte: todayStart } },
-      }),
-      prisma.gameSession.groupBy({
-        by: ['userId'],
-        where: { createdAt: { gte: weekAgo } },
-      }),
-      prisma.gameSession.groupBy({
-        by: ['userId'],
-        where: { createdAt: { gte: monthAgo } },
-      }),
+      countActiveUsers({ todayStart, weekAgo, monthAgo }),
       prisma.raceRoom.findMany({
         where: { status: { in: ['WAITING', 'COUNTDOWN', 'RACING'] } },
         select: {
@@ -81,16 +74,8 @@ export async function GET(request: Request) {
         orderBy: { createdAt: 'desc' },
         take: 20,
       }),
-      // Fetch all sessions in range for trend aggregation
-      prisma.gameSession.findMany({
-        where: { createdAt: { gte: rangeStart } },
-        select: { createdAt: true, wpm: true },
-      }),
-      // All users created in range
-      prisma.user.findMany({
-        where: { createdAt: { gte: rangeStart } },
-        select: { createdAt: true },
-      }),
+      findDailySessionStats({ rangeStart, lastDay }),
+      countDailyNewUsers({ rangeStart, lastDay }),
       prisma.gameSession.groupBy({
         by: ['gameMode'],
         _count: { id: true },
@@ -99,26 +84,9 @@ export async function GET(request: Request) {
       }),
     ])
 
-    // Aggregate sessions per day from fetched data
-    const sessionCountMap = new Map<string, number>()
-    const wpmSumMap = new Map<string, { total: number; count: number }>()
-
-    for (const s of sessionsInRange) {
-      const dateKey = s.createdAt.toISOString().slice(0, 10)
-      sessionCountMap.set(dateKey, (sessionCountMap.get(dateKey) ?? 0) + 1)
-
-      const wpmEntry = wpmSumMap.get(dateKey) ?? { total: 0, count: 0 }
-      wpmEntry.total += s.wpm
-      wpmEntry.count += 1
-      wpmSumMap.set(dateKey, wpmEntry)
-    }
-
-    // Aggregate user registrations per day
-    const userCountMap = new Map<string, number>()
-    for (const u of usersInRange) {
-      const dateKey = u.createdAt.toISOString().slice(0, 10)
-      userCountMap.set(dateKey, (userCountMap.get(dateKey) ?? 0) + 1)
-    }
+    const sessionCountMap = new Map(dailySessionStats.map((d) => [d.date, d.count]))
+    const wpmSumMap = new Map(dailySessionStats.map((d) => [d.date, d]))
+    const userCountMap = new Map(dailyNewUsers.map((d) => [d.date, d.count]))
 
     // Build WPM trend
     const wpmTrend = Array.from({ length: days }, (_, i) => {
@@ -127,7 +95,7 @@ export async function GET(request: Request) {
       const entry = wpmSumMap.get(label)
       return {
         date: label,
-        avgWpm: entry ? Math.round(entry.total / entry.count) : 0,
+        avgWpm: entry ? Math.round(entry.wpmTotal / entry.count) : 0,
       }
     })
 
@@ -136,9 +104,9 @@ export async function GET(request: Request) {
       totalSessions,
       sessionsToday,
       avgWpm: Math.round(avgWpmResult._avg.wpm ?? 0),
-      dau: dauResult.length,
-      wau: wauResult.length,
-      mau: mauResult.length,
+      dau: activeUsers.dau,
+      wau: activeUsers.wau,
+      mau: activeUsers.mau,
       dailySessions: fillDateRange(days, sessionCountMap),
       userGrowth: fillDateRange(days, userCountMap),
       wpmTrend,
