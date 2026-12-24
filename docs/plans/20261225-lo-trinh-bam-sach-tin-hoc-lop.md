@@ -69,3 +69,7 @@ Từ typing-adventure/: chạy `pnpm test`, `pnpm typecheck`, `pnpm lint` (0 l�
 - Đổi độ khó, hoặc bấm "Thử mức..." ở màn kết quả, vẫn đưa về bài đầu tiên. Đây là hành vi sẵn có trong GameEngine.tsx, file đang có phiếu khác sửa, nên để ngoài phạm vi.
 - Lịch sử chưa ghi tên bài, chỉ có số liệu như các chế độ khác.
 - Đoạn khoảng 50 từ chiếm nhiều dòng, trên màn nhỏ bàn phím ảo có thể bị đẩy xuống; chế độ đua tốc độ hiện đã hiển thị văn bản dài hơn nên chấp nhận được.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/packages/game-engine/src/__tests__/words.test.ts`
