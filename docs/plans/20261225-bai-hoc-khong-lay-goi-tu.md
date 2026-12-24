@@ -12,6 +12,7 @@ Lesson/PR: phiếu Hub, chi tiết ở `20261225-dang-chon-goi-tu-thi-che-do-ba.
 - `docs/plans/20261225-bai-hoc-khong-lay-goi-tu.md`: plan này
 - `docs/plans/20261225-dang-chon-goi-tu-thi-che-do-ba.md`: plan chi tiết của PTL
 - `typing-adventure/packages/game-engine/src/__tests__/engine-setup.test.ts`: AC-01, AC-02
+- `typing-adventure/packages/game-engine/src/__tests__/lesson-passages.test.ts`: test cũ cũng khoá hành vi bài học lấy từ của gói
 - `typing-adventure/packages/game-engine/src/engine.ts`: xét `lesson` trước `customWords`
 - `typing-adventure/apps/web/src/stores/__tests__/game-store-lesson-pack.test.ts`: AC-03, AC-04
 - `typing-adventure/apps/web/src/stores/game-store.ts`: action `changeLevel`
@@ -35,3 +36,4 @@ Trong `typing-adventure/`:
 
 ## Lịch sử
 - v1 2026-12-25 01:10: bản đầu.
+- v2 2026-12-25 01:20: thêm `lesson-passages.test.ts`, vì test 'other lessons and modes still use the word pack' khoá hành vi sai ở phần bài học; phần classic giữ nguyên, thêm challenge.

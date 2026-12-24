@@ -62,11 +62,11 @@ describe('passage lesson', () => {
     expect(generateLessonItems(lesson, 3, () => 0.9999).join(' ')).toBe(LESSON_PASSAGES.at(-1))
   })
 
-  it('AC-03 other lessons and modes still use the word pack', async () => {
+  it('AC-03 other modes still use the word pack', async () => {
     const { createInitialState } = await loadEngine()
     const games = [
-      createInitialState('lesson', 'easy', 3, 0, 60, PACK),
       createInitialState('classic', 'easy', 3, PASSAGE_INDEX, 60, PACK),
+      createInitialState('challenge', 'easy', 3, PASSAGE_INDEX, 60, PACK),
     ]
     for (const { text } of games) {
       expect(text.split(' ')).toHaveLength(3)
