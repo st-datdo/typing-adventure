@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@typing-adventure/db'
 import { ok, err, unauthorized } from '@/lib/api-response'
 import { getSessionUser } from '@/lib/auth'
+import { findBestSessions } from '@/lib/leaderboard-query'
 
 const querySchema = z.object({
   mode: z.enum(['classic', 'lesson', 'timeAttack', 'challenge']).default('classic'),
@@ -27,10 +28,7 @@ export async function GET(req: NextRequest) {
     const friendships = await prisma.friendship.findMany({
       where: {
         status: 'ACCEPTED',
-        OR: [
-          { initiatorId: user.id },
-          { receiverId: user.id },
-        ],
+        OR: [{ initiatorId: user.id }, { receiverId: user.id }],
       },
       select: {
         initiatorId: true,
@@ -38,40 +36,19 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    const friendIds = friendships.map(f =>
+    const friendIds = friendships.map((f) =>
       f.initiatorId === user.id ? f.receiverId : f.initiatorId,
     )
     // Include self in the leaderboard
     const userIds = [user.id, ...friendIds]
 
-    const sessions = await prisma.gameSession.findMany({
-      where: {
-        userId: { in: userIds },
-        gameMode: mode,
-        level,
-      },
-      orderBy: { score: 'desc' },
-      distinct: ['userId'],
-      take: 50,
-      select: {
-        userId: true,
-        wpm: true,
-        accuracy: true,
-        score: true,
-        user: {
-          select: {
-            name: true,
-            avatar: true,
-          },
-        },
-      },
-    })
+    const sessions = await findBestSessions({ mode, level, userIds, limit: 50, offset: 0 })
 
     const leaderboard = sessions.map((s, i) => ({
       rank: i + 1,
       userId: s.userId,
-      name: s.user.name ?? '***',
-      avatar: s.user.avatar,
+      name: s.name ?? '***',
+      avatar: s.avatar,
       wpm: s.wpm,
       accuracy: s.accuracy,
       score: s.score,
