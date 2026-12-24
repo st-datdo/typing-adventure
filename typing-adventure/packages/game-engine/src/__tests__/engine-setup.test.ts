@@ -45,12 +45,37 @@ describe('createInitialState word source', () => {
     for (const w of words(state.text)) expect(custom).toContain(w)
   })
 
-  it('custom words win over lesson and challenge modes', () => {
+  it('AC-02 custom words replace the word list in challenge', () => {
     const custom = ['zebra', 'koala']
-    for (const mode of ['lesson', 'challenge'] as const) {
-      const state = createInitialState(mode, 'easy', 2, 0, 60, custom)
-      expect(words(state.text).sort()).toEqual(['koala', 'zebra'])
-    }
+    const state = createInitialState('challenge', 'easy', 2, 0, 60, custom)
+    expect(words(state.text).sort()).toEqual(['koala', 'zebra'])
+  })
+
+  it('AC-01 a letter lesson ignores custom words', () => {
+    const custom = ['zebra', 'koala']
+    const index = LESSONS.findIndex((l) => l.id === 'top')
+    const state = createInitialState('lesson', 'easy', 5, index, 60, custom)
+    expect(state.lessonIndex).toBe(index)
+    expect(words(state.text)).toHaveLength(5)
+    for (const ch of state.text.replace(/ /g, '')) expect(LESSONS[index].chars).toContain(ch)
+    for (const w of custom) expect(words(state.text)).not.toContain(w)
+  })
+
+  it('AC-01 number, drill and passage lessons ignore custom words', () => {
+    const custom = ['zebra', 'koala']
+    LESSONS.forEach((lesson, index) => {
+      if (/^[a-z]+$/.test(lesson.chars)) return
+      const { text } = createInitialState('lesson', 'easy', 5, index, 60, custom)
+      if (lesson.passages) {
+        expect(lesson.passages, lesson.id).toContain(text)
+        return
+      }
+      expect(words(text), lesson.id).toHaveLength(5)
+      for (const item of words(text)) {
+        if (lesson.drills) expect(lesson.drills, lesson.id).toContain(item)
+        else for (const ch of item) expect(lesson.chars, lesson.id).toContain(ch)
+      }
+    })
   })
 
   it('an empty custom list falls back to the level list', () => {
