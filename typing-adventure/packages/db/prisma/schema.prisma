@@ -87,6 +87,7 @@ model GameSession {
   @@index([gameMode, level])
   @@index([gameMode, level, userId, score(sort: Desc), createdAt])
   @@index([wpm(sort: Desc)])
+  @@index([createdAt])
 }
 
 // ============================================
