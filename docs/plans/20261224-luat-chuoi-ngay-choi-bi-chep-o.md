@@ -61,3 +61,7 @@ Kiểm tay nếu cần: trong localStorage key typingAdventure_records, đặt r
 - Dữ liệu cũ của khách trong localStorage lưu ngày UTC, không đủ thông tin để đổi. Bé có ván cuối trước 7 giờ sáng ngay trước khi cập nhật có thể bị đặt lại chuỗi một lần. Người đã đăng nhập không bị vì server lưu timestamp đầy đủ.
 - Chuỗi từng bị tính sai trong DB không được tính lại; phiếu này chỉ sửa từ nay về sau.
 - Người chơi ngoài múi giờ Việt Nam có dayStreak theo ngày Việt Nam, giống thử thách hằng ngày, nên có thể khác mục tiêu hằng ngày vốn theo giờ máy.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/achievement-evidence.ts`
