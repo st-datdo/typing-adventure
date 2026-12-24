@@ -14,6 +14,8 @@ const NEW_IDS = [
   'numpad-math',
 ]
 
+const LAST_NUMBER_LESSON = 5 + NEW_IDS.length
+
 const nonLetters = (item: string) => [...item].filter((ch) => !/[a-z]/.test(ch))
 
 beforeEach(() => {
@@ -32,10 +34,10 @@ describe('NUM lessons list', () => {
     ])
   })
 
-  it('NUM-01 appends exactly 7 number/symbol/numpad lessons in order', async () => {
+  it('NUM-01 keeps the 7 number/symbol/numpad lessons in order at index 5-11', async () => {
     const { LESSONS } = await loadWords()
-    expect(LESSONS).toHaveLength(12)
-    expect(LESSONS.slice(5).map((l) => l.id)).toEqual(NEW_IDS)
+    expect(LESSONS.slice(5, LAST_NUMBER_LESSON).map((l) => l.id)).toEqual(NEW_IDS)
+    expect(LESSONS.slice(LAST_NUMBER_LESSON).map((l) => l.id)).toEqual(['passage'])
   })
 
   it('NUM-01 number row lessons follow 3-8 then 1 2 9 0', async () => {

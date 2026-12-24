@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import {
-  LESSONS,
+  getLessonGroups,
   AGE_PROFILES,
   isDailyGoalMet,
   isLockedByGoal,
@@ -22,7 +22,7 @@ import type { IconName } from '@/components/ui/icons/icons'
 import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
-import { lessonLabel } from '@/lib/lesson-label'
+import { lessonGoal, lessonGroupLabel, lessonLabel } from '@/lib/lesson-label'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
   { value: 'classic', label: 'modeClassic', icon: 'keyCap' },
@@ -182,11 +182,15 @@ export function SideNav({
               onChange={(i) => {
                 if (i !== lessonIndex) onLessonChange(i)
               }}
-              options={LESSONS.map((lesson, i) => ({
-                value: i,
-                label: lessonLabel(lesson, lang),
-                icon: LESSON_ICONS[i] ?? 'book',
-              }))}
+              options={getLessonGroups().flatMap((group) =>
+                group.lessons.map(({ index, lesson }) => ({
+                  value: index,
+                  label: lessonLabel(lesson, lang),
+                  icon: LESSON_ICONS[index] ?? 'book',
+                  hint: lessonGoal(lesson, lang),
+                  group: lessonGroupLabel(group.id, lang),
+                })),
+              )}
             />
           </div>
         )}
