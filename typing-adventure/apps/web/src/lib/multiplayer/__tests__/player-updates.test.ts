@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { applyPlayerFinished } from '../player-updates'
+import type { RoomPlayerDTO } from '../types'
+
+function player(userId: string, currentIndex: number): RoomPlayerDTO {
+  return {
+    userId,
+    name: userId,
+    avatar: '🧒',
+    ready: true,
+    currentIndex,
+    wpm: 10,
+    accuracy: 90,
+    finished: false,
+    disconnected: false,
+    isHost: false,
+  }
+}
+
+describe('applyPlayerFinished', () => {
+  it('AC-05 fills the finisher progress and leaves the others alone', () => {
+    const players = [player('a', 42), player('b', 20)]
+
+    const next = applyPlayerFinished(players, { userId: 'a', wpm: 35, accuracy: 97 }, 50)
+
+    expect(next[0]).toEqual({ ...player('a', 50), wpm: 35, accuracy: 97, finished: true })
+    expect(next[1]).toBe(players[1])
+    expect(players[0]).toEqual(player('a', 42))
+  })
+
+  it('AC-05 changes nobody when the user is not in the room', () => {
+    const players = [player('a', 42)]
+    expect(applyPlayerFinished(players, { userId: 'x', wpm: 1, accuracy: 1 }, 50)).toEqual(players)
+  })
+})

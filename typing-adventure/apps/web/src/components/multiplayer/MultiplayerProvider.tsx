@@ -1,8 +1,17 @@
 'use client'
 
-import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useSession } from 'next-auth/react'
 import { getSocket, disconnectSocket, type GameSocket } from '@/lib/multiplayer/socket-client'
+import { applyPlayerFinished } from '@/lib/multiplayer/player-updates'
 import type { RoomStatus, RoomPlayerDTO, RaceResultData } from '@/lib/multiplayer/types'
 
 export interface MultiplayerState {
@@ -170,12 +179,10 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
         }))
       })
 
-      socket.on('player_finished', ({ userId: uid, wpm, accuracy, rank, finishTime }) => {
+      socket.on('player_finished', ({ userId: uid, wpm, accuracy }) => {
         setState((s) => ({
           ...s,
-          players: s.players.map((p) =>
-            p.userId === uid ? { ...p, wpm, accuracy, finished: true } : p,
-          ),
+          players: applyPlayerFinished(s.players, { userId: uid, wpm, accuracy }, s.text.length),
         }))
       })
 
@@ -186,18 +193,14 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
       socket.on('player_disconnected', ({ userId: uid }) => {
         setState((s) => ({
           ...s,
-          players: s.players.map((p) =>
-            p.userId === uid ? { ...p, disconnected: true } : p,
-          ),
+          players: s.players.map((p) => (p.userId === uid ? { ...p, disconnected: true } : p)),
         }))
       })
 
       socket.on('player_reconnected', ({ userId: uid }) => {
         setState((s) => ({
           ...s,
-          players: s.players.map((p) =>
-            p.userId === uid ? { ...p, disconnected: false } : p,
-          ),
+          players: s.players.map((p) => (p.userId === uid ? { ...p, disconnected: false } : p)),
         }))
       })
 
@@ -242,27 +245,33 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
     }
   }, [state.roomId])
 
-  const sendProgress = useCallback((currentIndex: number, wpm: number, accuracy: number) => {
-    if (state.roomId) {
-      socketRef.current?.emit('progress', {
-        roomId: state.roomId,
-        currentIndex,
-        wpm,
-        accuracy,
-      })
-    }
-  }, [state.roomId])
+  const sendProgress = useCallback(
+    (currentIndex: number, wpm: number, accuracy: number) => {
+      if (state.roomId) {
+        socketRef.current?.emit('progress', {
+          roomId: state.roomId,
+          currentIndex,
+          wpm,
+          accuracy,
+        })
+      }
+    },
+    [state.roomId],
+  )
 
-  const sendFinish = useCallback((wpm: number, accuracy: number, timeSeconds: number) => {
-    if (state.roomId) {
-      socketRef.current?.emit('finish', {
-        roomId: state.roomId,
-        wpm,
-        accuracy,
-        timeSeconds,
-      })
-    }
-  }, [state.roomId])
+  const sendFinish = useCallback(
+    (wpm: number, accuracy: number, timeSeconds: number) => {
+      if (state.roomId) {
+        socketRef.current?.emit('finish', {
+          roomId: state.roomId,
+          wpm,
+          accuracy,
+          timeSeconds,
+        })
+      }
+    },
+    [state.roomId],
+  )
 
   const leaveRoom = useCallback(() => {
     if (state.roomId) {
