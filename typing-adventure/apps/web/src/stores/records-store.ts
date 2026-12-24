@@ -36,6 +36,7 @@ interface RecordsActions {
     isNewBestScore: boolean
   }
   unlockAchievements: (ids: string[]) => void
+  setAchievements: (ids: string[]) => void
   loadFromServer: (records: ServerRecords, history: HistoryEntry[]) => void
   clearAll: () => void
 }
@@ -98,6 +99,8 @@ export const useRecordsStore = create<RecordsStore>()(
         const { unlockedAchievements } = get()
         set({ unlockedAchievements: [...new Set([...unlockedAchievements, ...ids])] })
       },
+
+      setAchievements: (ids) => set({ unlockedAchievements: [...new Set(ids)] }),
 
       loadFromServer: (serverRecords, serverHistory) => {
         const lastPlayDate = serverRecords.lastPlayDate
