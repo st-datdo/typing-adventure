@@ -13,7 +13,8 @@ import { effectiveLevel } from '@/lib/fx/levels'
 import { soundCue } from '@/lib/fx/tiers'
 import { useSound } from '@/hooks/useSound'
 import { useSpeech } from '@/hooks/useSpeech'
-import { checkAchievements, formatTime } from '@typing-adventure/game-engine'
+import { startTimeAttackTimer } from '@/lib/time-attack-timer'
+import { checkAchievements } from '@typing-adventure/game-engine'
 
 export function useGameEngine() {
   const gameStore = useGameStore()
@@ -22,28 +23,13 @@ export function useGameEngine() {
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
   const reducedMotion = usePrefersReducedMotion()
   const { speakLetter, speakWord, cancel: cancelSpeech } = useSpeech()
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const hiddenInputRef = useRef<HTMLInputElement | null>(null)
 
   const { gameState, result, showCelebration } = gameStore
 
   // Timer
   useEffect(() => {
-    if (gameState.startTime && !gameState.isFinished) {
-      timerRef.current = setInterval(() => {
-        if (gameState.gameMode === 'timeAttack' && gameState.startTime) {
-          const elapsed = (Date.now() - gameState.startTime) / 1000
-          const remaining = Math.max(0, gameState.timeAttackDuration - elapsed)
-          gameStore.updateTimeRemaining(remaining)
-          if (remaining <= 0) {
-            gameStore.finishGame()
-          }
-        }
-      }, 100)
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
+    return startTimeAttackTimer(gameState, () => useGameStore.getState().finishGame())
   }, [gameState.startTime, gameState.isFinished, gameState.gameMode, gameState.timeAttackDuration])
 
   useEffect(() => {
@@ -188,29 +174,6 @@ export function useGameEngine() {
     hiddenInputRef.current?.focus()
   }, [])
 
-  const getElapsedSeconds = useCallback((): number => {
-    if (!gameState.startTime) return 0
-    return (Date.now() - gameState.startTime) / 1000
-  }, [gameState.startTime])
-
-  const getDisplayTime = useCallback((): string => {
-    if (gameState.gameMode === 'timeAttack') {
-      return formatTime(gameState.timeRemaining)
-    }
-    return formatTime(getElapsedSeconds())
-  }, [gameState.gameMode, gameState.timeRemaining, getElapsedSeconds])
-
-  const getLiveStats = useCallback(() => {
-    const elapsed = getElapsedSeconds()
-    const cps = elapsed > 0 ? gameState.correctKeystrokes / elapsed : 0
-    const wpm = elapsed > 0 ? Math.round(gameState.correctKeystrokes / 5 / (elapsed / 60)) : 0
-    const accuracy =
-      gameState.totalKeystrokes > 0
-        ? Math.round((gameState.correctKeystrokes / gameState.totalKeystrokes) * 100)
-        : 100
-    return { cps: cps.toFixed(2), wpm, accuracy }
-  }, [getElapsedSeconds, gameState.correctKeystrokes, gameState.totalKeystrokes])
-
   return {
     gameState,
     result,
@@ -220,7 +183,5 @@ export function useGameEngine() {
     resetGame,
     focusInput,
     hiddenInputRef,
-    getDisplayTime,
-    getLiveStats,
   }
 }
