@@ -32,6 +32,7 @@ import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
+import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
@@ -167,6 +168,7 @@ export function GameEngine() {
     if (!userId) return
     if (profileLoadedRef.current === userId) return
     profileLoadedRef.current = userId
+    void syncAchievementsOnLogin()
 
     // Load records + history from DB
     Promise.all([getStats(), getHistory(1, 100)]).then(([statsRes, historyRes]) => {
@@ -216,6 +218,7 @@ export function GameEngine() {
     })
       .then((res) => {
         setSyncStatus(res.success ? 'saved' : 'offline')
+        if (res.success) void syncAchievementsAfterGame()
       })
       .catch(() => {
         setSyncStatus('offline')
