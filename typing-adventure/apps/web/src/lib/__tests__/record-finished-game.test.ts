@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GameResult } from '@typing-adventure/game-engine'
 
@@ -8,27 +10,6 @@ type RecordMod = typeof import('../record-finished-game')
 let recordsMod: RecordsMod
 let dailyGoalMod: DailyGoalMod
 let recordMod: RecordMod
-
-beforeEach(async () => {
-  vi.resetModules()
-  const mem = new Map<string, string>()
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => mem.get(k) ?? null,
-    setItem: (k: string, v: string) => void mem.set(k, v),
-    removeItem: (k: string) => void mem.delete(k),
-    clear: () => mem.clear(),
-    key: () => null,
-    length: 0,
-  })
-  vi.stubGlobal('window', { localStorage })
-  recordsMod = await import('../../stores/records-store')
-  dailyGoalMod = await import('../../stores/daily-goal-store')
-  recordMod = await import('../record-finished-game')
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 const records = () => recordsMod.useRecordsStore.getState()
 
@@ -47,6 +28,27 @@ const finished = (accuracy: number): GameResult => ({
 const countOf = (id: string) => records().unlockedAchievements.filter((a) => a === id).length
 
 describe('recordFinishedGame', () => {
+  beforeEach(async () => {
+    vi.resetModules()
+    const mem = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+      clear: () => mem.clear(),
+      key: () => null,
+      length: 0,
+    })
+    vi.stubGlobal('window', { localStorage })
+    recordsMod = await import('../../stores/records-store')
+    dailyGoalMod = await import('../../stores/daily-goal-store')
+    recordMod = await import('../record-finished-game')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('AC-01 saves the first game and unlocks first_game right away', () => {
     const unlocked = recordMod.recordFinishedGame('easy', finished(90))
 
@@ -108,5 +110,36 @@ describe('recordFinishedGame', () => {
 
     expect(records().unlockedAchievements).toContain('goal_3')
     expect(unlocked).toContain('goal_3')
+  })
+
+  it('AC-06 checks achievements against the state read after addHistory and updateRecords', () => {
+    const snapshot = records()
+
+    const unlocked = recordMod.recordFinishedGame('hard', { ...finished(100), wpm: 40 })
+
+    expect(snapshot.records.totalGames).toBe(0)
+    expect(snapshot.history).toEqual([])
+    expect(unlocked).toEqual(['first_game', 'wpm_20', 'wpm_40', 'perfect'])
+  })
+
+  it('AC-07 regression: games_10 unlocks on the tenth game, not one game late', () => {
+    const unlocks = Array.from({ length: 11 }, () =>
+      recordMod.recordFinishedGame('easy', finished(90)),
+    )
+
+    expect(unlocks.findIndex((ids) => ids.includes('games_10'))).toBe(9)
+    expect(countOf('games_10')).toBe(1)
+  })
+})
+
+describe('useGameEngine wiring', () => {
+  const hook = readFileSync(
+    fileURLToPath(new URL('../../hooks/useGameEngine.ts', import.meta.url)),
+    'utf8',
+  )
+
+  it('AC-06 useGameEngine saves the result through recordFinishedGame only', () => {
+    expect(hook).toMatch(/recordFinishedGame\(\s*gameState\.level,\s*result,?\s*\)/)
+    expect(hook).not.toMatch(/\b(recordsStore|useRecordsStore|checkAchievements)\b/)
   })
 })
