@@ -30,19 +30,19 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return err(parsed.error.errors[0].message)
 
   try {
-    const [unlocked, { records, history }] = await Promise.all([
-      prisma.userAchievement.findMany({
-        where: { userId: user.id },
-        select: { achievementId: true },
-      }),
-      loadAchievementEvidence(user.id, parsed.data.goalStreak),
-    ])
+    const unlocked = await prisma.userAchievement.findMany({
+      where: { userId: user.id },
+      select: { achievementId: true },
+    })
+    const unlockedIds = unlocked.map((u) => u.achievementId)
 
-    const newUnlocks = checkAchievements(
-      records,
-      history,
-      unlocked.map((u) => u.achievementId),
+    const { records, history } = await loadAchievementEvidence(
+      user.id,
+      parsed.data.goalStreak,
+      unlockedIds,
     )
+
+    const newUnlocks = checkAchievements(records, history, unlockedIds)
 
     if (newUnlocks.length > 0) {
       await prisma.userAchievement.createMany({
