@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
-import { useRecordsStore } from '@/stores/records-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
 import { useFxStore } from '@/stores/fx-store'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
@@ -14,12 +13,11 @@ import { soundCue } from '@/lib/fx/tiers'
 import { useSound } from '@/hooks/useSound'
 import { useSpeech } from '@/hooks/useSpeech'
 import { startTimeAttackTimer } from '@/lib/time-attack-timer'
-import { checkAchievements } from '@typing-adventure/game-engine'
+import { recordFinishedGame } from '@/lib/record-finished-game'
 
 export function useGameEngine() {
   const gameStore = useGameStore()
   const settings = useSettingsStore()
-  const recordsStore = useRecordsStore()
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
   const reducedMotion = usePrefersReducedMotion()
   const { speakLetter, speakWord, cancel: cancelSpeech } = useSpeech()
@@ -53,37 +51,7 @@ export function useGameEngine() {
   useEffect(() => {
     if (result && showCelebration) {
       playComplete()
-
-      recordsStore.addHistory({
-        date: new Date().toISOString(),
-        level: gameState.level,
-        wpm: result.wpm,
-        cps: result.cps,
-        accuracy: result.accuracy,
-        time: result.timeSeconds,
-        wordCount: result.wordCount,
-        score: result.score,
-        stars: result.stars,
-        maxCombo: result.maxCombo,
-      })
-
-      recordsStore.updateRecords(
-        gameState.level,
-        result.wpm,
-        result.accuracy,
-        result.wordCount,
-        result.score,
-      )
-
-      // Check achievements
-      const newUnlocks = checkAchievements(
-        { ...recordsStore.records, goalStreak: useDailyGoalStore.getState().progress.goalStreak },
-        recordsStore.history,
-        recordsStore.unlockedAchievements,
-      )
-      if (newUnlocks.length > 0) {
-        recordsStore.unlockAchievements(newUnlocks)
-      }
+      recordFinishedGame(gameState.level, result)
     }
   }, [result, showCelebration])
 
