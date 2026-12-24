@@ -68,3 +68,4 @@ Thử tay nếu có môi trường: `pnpm --filter @typing-adventure/web dev:ws`
 
 - 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/multiplayer/race-reporter.ts`
 - 25/12/2026: theo review PR, DEV viết lại phần bị cắt của bước 4 theo code đã làm, thêm bước 5, sửa tiêu đề và danh sách file; reporter đọc thẳng GameState thay vì dựng state giả.
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/multiplayer/__tests__/race-reporter.test.ts`
