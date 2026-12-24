@@ -243,7 +243,10 @@ export function isComboMilestone(combo: number): boolean {
   return (COMBO_MILESTONES as readonly number[]).includes(combo)
 }
 
-export function calculateResult(state: GameState, elapsedSeconds: number): GameResult {
+export function calculateLiveStats(
+  state: GameState,
+  elapsedSeconds: number,
+): { cps: number; wpm: number; accuracy: number } {
   const cps = elapsedSeconds > 0 ? state.correctKeystrokes / elapsedSeconds : 0
   const wpm =
     elapsedSeconds > 0 ? Math.round(state.correctKeystrokes / 5 / (elapsedSeconds / 60)) : 0
@@ -251,7 +254,17 @@ export function calculateResult(state: GameState, elapsedSeconds: number): GameR
     state.totalKeystrokes > 0
       ? Math.round((state.correctKeystrokes / state.totalKeystrokes) * 100)
       : 100
+  return { cps, wpm, accuracy }
+}
 
+export function getClockSeconds(state: GameState, elapsedSeconds: number): number {
+  return state.gameMode === 'timeAttack'
+    ? Math.max(0, state.timeAttackDuration - elapsedSeconds)
+    : elapsedSeconds
+}
+
+export function calculateResult(state: GameState, elapsedSeconds: number): GameResult {
+  const { cps, wpm, accuracy } = calculateLiveStats(state, elapsedSeconds)
   const finalScore = calculateFinalScore(state.score, accuracy)
   const stars = calculateStars(wpm, accuracy, state.level)
 
