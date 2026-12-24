@@ -21,6 +21,7 @@ import {
   clampDailyGoal,
 } from '@typing-adventure/game-engine'
 import { updateProfile, updateSettings } from '@/lib/api/users'
+import { createDebouncedPatch } from '@/lib/debounced-patch'
 import { parseEffectsLevel, type EffectsLevel } from '@/lib/fx/levels'
 
 interface SettingsState {
@@ -101,17 +102,17 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   errorMode: 'block',
 }
 
-// Debounced DB sync for settings
-let settingsSyncTimer: ReturnType<typeof setTimeout> | undefined
-function syncSettingsToDB(data: Record<string, unknown>) {
-  clearTimeout(settingsSyncTimer)
-  settingsSyncTimer = setTimeout(() => {
-    updateSettings(data)?.catch?.(() => {})
-  }, 300)
-}
+const settingsSync = createDebouncedPatch<Record<string, unknown>>((patch) => {
+  updateSettings(patch)?.catch?.(() => {})
+}, 300)
 
-function syncProfileToDB(data: { name?: string; avatar?: string }) {
-  updateProfile(data)
+const profileSync = createDebouncedPatch<{ name: string; avatar: string }>((patch) => {
+  updateProfile(patch)?.catch?.(() => {})
+}, 500)
+
+function cancelPendingSync() {
+  settingsSync.cancel()
+  profileSync.cancel()
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -120,92 +121,97 @@ export const useSettingsStore = create<SettingsStore>()(
       ...DEFAULTS,
       _isLoggedIn: false,
 
-      setIsLoggedIn: (value) => set({ _isLoggedIn: value }),
+      setIsLoggedIn: (value) => {
+        if (!value) cancelPendingSync()
+        set({ _isLoggedIn: value })
+      },
 
       setKeyboardCase: (value) => {
         set({ keyboardCase: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ keyboardCase: value })
+        if (get()._isLoggedIn) settingsSync.push({ keyboardCase: value })
       },
       setLevel: (value) => {
         set({ level: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ level: value })
+        if (get()._isLoggedIn) settingsSync.push({ level: value })
       },
       setSoundMode: (value) => {
         set({ soundMode: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ soundMode: value })
+        if (get()._isLoggedIn) settingsSync.push({ soundMode: value })
       },
       setSoundEnabled: (value) => {
         set({ soundEnabled: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ soundEnabled: value })
+        if (get()._isLoggedIn) settingsSync.push({ soundEnabled: value })
       },
       setSpeechRate: (value) => {
         set({ speechRate: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ speechRate: value })
+        if (get()._isLoggedIn) settingsSync.push({ speechRate: value })
       },
       setWordCount: (value) => {
         set({ wordCount: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ wordCount: value })
+        if (get()._isLoggedIn) settingsSync.push({ wordCount: value })
       },
       setFingerGuide: (value) => {
         set({ fingerGuide: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ fingerGuide: value })
+        if (get()._isLoggedIn) settingsSync.push({ fingerGuide: value })
       },
       setTheme: (value) => {
         set({ theme: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ theme: value })
+        if (get()._isLoggedIn) settingsSync.push({ theme: value })
       },
       setLang: (value) => {
         set({ lang: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ lang: value })
+        if (get()._isLoggedIn) settingsSync.push({ lang: value })
       },
       setAgeGroup: (value) => {
         set({ ageGroup: value })
-        if (get()._isLoggedIn) updateSettings({ ageGroup: value })
+        if (get()._isLoggedIn) settingsSync.push({ ageGroup: value })
       },
       setPlayerName: (value) => {
         set({ playerName: value })
-        if (get()._isLoggedIn) syncProfileToDB({ name: value })
+        if (!get()._isLoggedIn) return
+        if (value.trim()) profileSync.push({ name: value })
+        else profileSync.drop('name')
       },
       setPlayerAvatar: (value) => {
         set({ playerAvatar: value })
-        if (get()._isLoggedIn) syncProfileToDB({ avatar: value })
+        if (get()._isLoggedIn) profileSync.push({ avatar: value })
       },
 
       setEffectsLevel: (value) => {
         set({ effectsLevel: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ effectsLevel: value })
+        if (get()._isLoggedIn) settingsSync.push({ effectsLevel: value })
       },
 
       setBreakMinutes: (value) => {
         const breakMinutes = normalizeBreakMinutes(value)
         set({ breakMinutes })
-        if (get()._isLoggedIn) syncSettingsToDB({ breakMinutes })
+        if (get()._isLoggedIn) settingsSync.push({ breakMinutes })
       },
 
       setPostureSeen: (value) => {
         set({ postureSeen: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ postureSeen: value })
+        if (get()._isLoggedIn) settingsSync.push({ postureSeen: value })
       },
 
       setDailyGoalMinutes: (value) => {
         const dailyGoalMinutes = clampDailyGoal(value)
         set({ dailyGoalMinutes })
-        if (get()._isLoggedIn) syncSettingsToDB({ dailyGoalMinutes })
+        if (get()._isLoggedIn) settingsSync.push({ dailyGoalMinutes })
       },
 
       setLockGamesUntilGoal: (value) => {
         set({ lockGamesUntilGoal: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ lockGamesUntilGoal: value })
+        if (get()._isLoggedIn) settingsSync.push({ lockGamesUntilGoal: value })
       },
 
       setGhostSource: (value) => {
         set({ ghostSource: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ ghostSource: value })
+        if (get()._isLoggedIn) settingsSync.push({ ghostSource: value })
       },
 
       setErrorMode: (value) => {
         set({ errorMode: value })
-        if (get()._isLoggedIn) syncSettingsToDB({ errorMode: value })
+        if (get()._isLoggedIn) settingsSync.push({ errorMode: value })
       },
 
       loadFromServer: (profile) => {
@@ -243,6 +249,7 @@ export const useSettingsStore = create<SettingsStore>()(
       },
 
       clearAll: () => {
+        cancelPendingSync()
         set({ ...DEFAULTS, _hydrated: true, _isLoggedIn: false })
       },
     }),
