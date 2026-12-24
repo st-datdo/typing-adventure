@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GameResult } from '@typing-adventure/game-engine'
+
+type RecordsMod = typeof import('../../stores/records-store')
+type DailyGoalMod = typeof import('../../stores/daily-goal-store')
+type RecordMod = typeof import('../record-finished-game')
+
+let recordsMod: RecordsMod
+let dailyGoalMod: DailyGoalMod
+let recordMod: RecordMod
+
+beforeEach(async () => {
+  vi.resetModules()
+  const mem = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+    clear: () => mem.clear(),
+    key: () => null,
+    length: 0,
+  })
+  vi.stubGlobal('window', { localStorage })
+  recordsMod = await import('../../stores/records-store')
+  dailyGoalMod = await import('../../stores/daily-goal-store')
+  recordMod = await import('../record-finished-game')
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const records = () => recordsMod.useRecordsStore.getState()
+
+const finished = (accuracy: number): GameResult => ({
+  wpm: 12,
+  cps: 1,
+  accuracy,
+  score: 340,
+  stars: 2,
+  timeSeconds: 25,
+  wordCount: 5,
+  maxCombo: 9,
+  mistakeMap: {},
+})
+
+const countOf = (id: string) => records().unlockedAchievements.filter((a) => a === id).length
+
+describe('recordFinishedGame', () => {
+  it('AC-01 saves the first game and unlocks first_game right away', () => {
+    const unlocked = recordMod.recordFinishedGame('easy', finished(90))
+
+    expect(records().records.totalGames).toBe(1)
+    expect(records().records.totalWords).toBe(5)
+    expect(records().records.bestWpm.easy).toBe(12)
+    expect(records().records.bestAccuracy.easy).toBe(90)
+    expect(records().records.bestScore.easy).toBe(340)
+    expect(records().history).toEqual([
+      {
+        date: expect.any(String),
+        level: 'easy',
+        wpm: 12,
+        cps: 1,
+        accuracy: 90,
+        time: 25,
+        wordCount: 5,
+        score: 340,
+        stars: 2,
+        maxCombo: 9,
+      },
+    ])
+    expect(records().unlockedAchievements).toEqual(['first_game'])
+    expect(unlocked).toEqual(['first_game'])
+  })
+
+  it('AC-02 unlocks perfect right after a first game with accuracy 100', () => {
+    const unlocked = recordMod.recordFinishedGame('easy', finished(100))
+
+    expect(records().unlockedAchievements).toContain('perfect')
+    expect(unlocked).toContain('perfect')
+  })
+
+  it('AC-02 does not unlock perfect with accuracy 99', () => {
+    const unlocked = recordMod.recordFinishedGame('easy', finished(99))
+
+    expect(records().history).toHaveLength(1)
+    expect(records().unlockedAchievements).not.toContain('perfect')
+    expect(unlocked).not.toContain('perfect')
+  })
+
+  it('AC-03 unlocks each achievement once across two qualifying games', () => {
+    const first = recordMod.recordFinishedGame('easy', finished(100))
+    const second = recordMod.recordFinishedGame('easy', finished(100))
+
+    expect(records().records.totalGames).toBe(2)
+    expect(first).toEqual(expect.arrayContaining(['first_game', 'perfect']))
+    expect(second).not.toContain('first_game')
+    expect(second).not.toContain('perfect')
+    expect(countOf('first_game')).toBe(1)
+    expect(countOf('perfect')).toBe(1)
+  })
+
+  it('AC-05 unlocks goal_3 when the daily goal streak is 3', () => {
+    const { useDailyGoalStore } = dailyGoalMod
+    useDailyGoalStore.setState((s) => ({ progress: { ...s.progress, goalStreak: 3 } }))
+
+    const unlocked = recordMod.recordFinishedGame('easy', finished(90))
+
+    expect(records().unlockedAchievements).toContain('goal_3')
+    expect(unlocked).toContain('goal_3')
+  })
+})
