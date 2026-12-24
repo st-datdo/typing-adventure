@@ -215,6 +215,9 @@ export {
   getLessonKeypad,
   generateChallengeWords,
 } from './words'
+export { LESSON_PASSAGES } from './passages'
+export type { LessonGroup, LessonGroupId } from './curriculum'
+export { getLessonGroups } from './curriculum'
 export { LEVELS, isLevel } from './levels'
 export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
