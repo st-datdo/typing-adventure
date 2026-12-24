@@ -30,13 +30,11 @@ import { useFxStore } from '@/stores/fx-store'
 import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
-import { plainLabel } from '@/lib/kr/plain-label'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
-  LESSONS,
   activeMsToday,
   currentGoalStreak,
   isBreakDue,
@@ -692,11 +690,6 @@ export function GameEngine() {
       {panel === 'lessonIntro' && (
         <LessonIntro
           lang={lang}
-          title={
-            gameState.lessonIndex === LESSONS.length - 1
-              ? plainLabel(t(lang, 'lessonAll'))
-              : (LESSONS[gameState.lessonIndex] ?? LESSONS[0]).name
-          }
           lessonIndex={gameState.lessonIndex}
           onStart={() => setPanel('none')}
         />

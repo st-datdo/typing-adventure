@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createInitialState, type GameMode, type GameResult } from '@typing-adventure/game-engine'
+import { tReplace } from '@typing-adventure/i18n'
+import { useRecordsStore } from '@/stores/records-store'
 import { CelebrationModal } from '../CelebrationModal'
 
 const result: GameResult = {
@@ -136,6 +138,42 @@ describe('CelebrationModal', () => {
       expect(renderGhost(undefined)).not.toContain('Vượt chính mình')
       expect(renderGhost(30, 'classic', false)).not.toContain('Vượt chính mình')
       expect(renderGhost(30, 'timeAttack')).not.toContain('Vượt chính mình')
+    })
+  })
+
+  describe('record', () => {
+    beforeEach(() => useRecordsStore.getState().clearAll())
+    afterEach(() => useRecordsStore.getState().clearAll())
+
+    const renderRecord = (best: number, wpm: number) => {
+      const { records } = useRecordsStore.getState()
+      useRecordsStore.setState({
+        records: { ...records, bestWpm: { ...records.bestWpm, easy: best } },
+      })
+      return render('classic', {}, { wpm })
+    }
+
+    it('AC-01 equalling the record shows neither the new-record nor the almost line', () => {
+      const html = renderRecord(30, 30)
+      expect(html).not.toContain('new-record')
+      expect(html).not.toContain('record-close')
+    })
+
+    it('AC-02 beating the record shows the new-record line', () => {
+      expect(renderRecord(30, 31)).toContain('new-record')
+    })
+
+    it('AC-03 the first game is a record only when wpm is above zero', () => {
+      expect(renderRecord(0, 12)).toContain('new-record')
+      expect(renderRecord(0, 0)).not.toContain('new-record')
+    })
+
+    it('AC-04 falling 3 wpm short shows the almost line only', () => {
+      const html = renderRecord(30, 27)
+      expect(html).toContain(
+        `<span class="record-close">${tReplace('vi', 'celAlmostRecord', 3)}</span>`,
+      )
+      expect(html).not.toContain('new-record')
     })
   })
 })

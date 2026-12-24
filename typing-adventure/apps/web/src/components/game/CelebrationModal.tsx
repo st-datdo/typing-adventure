@@ -5,7 +5,7 @@ import { formatTime, LESSONS, AGE_PROFILES, beatGhost } from '@typing-adventure/
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { t, tReplace } from '@typing-adventure/i18n'
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { Icon } from '@/components/ui/icons/Icon'
 import { Confetti } from '@/components/ui/Confetti'
@@ -37,8 +37,10 @@ export function CelebrationModal({
   const showSpeed = ageGroup === null || AGE_PROFILES[ageGroup].showSpeedStats
   const records = useRecordsStore((s) => s.records)
 
-  const prevBestWpm = records.bestWpm[gameState.level] ?? 0
-  const isNewRecord = result.wpm > 0 && result.wpm >= prevBestWpm
+  const [prevBestWpm] = useState(
+    () => useRecordsStore.getState().records.bestWpm[gameState.level] ?? 0,
+  )
+  const isNewRecord = result.wpm > 0 && result.wpm > prevBestWpm
   const beatOwnGhost = beatGhost(gameState, result, ghostWpm)
 
   const dialogRef = useRef<HTMLDivElement>(null)
