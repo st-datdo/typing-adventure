@@ -462,13 +462,10 @@ export function GameEngine() {
 
   const handlePracticeWeak = useCallback(
     (chars: string[]) => {
-      const allWords = ['cat', 'dog', 'sun', 'hat', 'big', 'run', 'fun', 'apple', 'happy', 'tiger']
-      const matching = allWords.filter((w) => chars.some((ch) => w.includes(ch)))
-      const text = (matching.length > 0 ? matching : allWords).slice(0, 10).join(' ')
-      gameStore.startCustomGame(text, settings.level)
+      gameStore.startWeakPractice(chars, settings.level, settings.wordCount)
       focusInput()
     },
-    [settings.level, focusInput],
+    [settings.level, settings.wordCount, focusInput],
   )
 
   const handleKeyClick = useCallback(

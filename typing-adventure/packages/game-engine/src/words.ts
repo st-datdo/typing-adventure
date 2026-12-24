@@ -174,7 +174,7 @@ export const LESSONS: LessonDef[] = [
 
 const LETTERS_ONLY = /^[a-z]+$/
 
-function pickIndex(rand: () => number, length: number): number {
+export function pickIndex(rand: () => number, length: number): number {
   return Math.min(Math.floor(rand() * length), length - 1)
 }
 
