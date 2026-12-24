@@ -35,8 +35,6 @@ import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
-  activeMsToday,
-  currentGoalStreak,
   isBreakDue,
   isDailyGoalMet,
   isLockedByGoal,
@@ -48,7 +46,7 @@ import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { clearUserLocalStores } from '@/stores/clear-user-stores'
 import Link from 'next/link'
 import { localToday } from '@/lib/little/today'
-import { DailyGoalRing } from './DailyGoalRing'
+import { DailyGoalStatus } from './DailyGoalStatus'
 import type { GameMode, Level } from '@typing-adventure/game-engine'
 
 const loadTierRunner = () => import('./fx/TierRunner')
@@ -102,10 +100,9 @@ export function GameEngine() {
   const gameStore = useGameStore()
   const settings = useSettingsStore()
   const recordsStore = useRecordsStore()
-  const goalProgress = useDailyGoalStore((s) => s.progress)
   const goalCelebratedAt = useDailyGoalStore((s) => s.celebratedAt)
   const today = localToday()
-  const goalMet = isDailyGoalMet(goalProgress, today)
+  const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, today))
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
   const [navOpen, setNavOpen] = useState(false)
@@ -565,13 +562,7 @@ export function GameEngine() {
           subtitle={t(lang, 'subtitle')}
           end={
             <>
-              <DailyGoalRing
-                activeMs={activeMsToday(goalProgress, today)}
-                goalMinutes={settings.dailyGoalMinutes}
-                streak={currentGoalStreak(goalProgress, today)}
-                lang={lang}
-                celebrate={goalCelebratedAt !== null}
-              />
+              <DailyGoalStatus goalMinutes={settings.dailyGoalMinutes} lang={lang} />
               {greetName && (
                 <span
                   className="ui-chip ui-chip--text ta-profile"
