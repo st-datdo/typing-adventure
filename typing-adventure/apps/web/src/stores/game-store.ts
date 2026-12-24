@@ -46,7 +46,6 @@ interface GameStore {
   resetGame: () => void
   dismissCelebration: () => void
   setStartTime: (time: number) => void
-  updateTimeRemaining: (remaining: number) => void
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
@@ -120,6 +119,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
 
   finishGame: () => {
     const { gameState } = get()
+    if (gameState.isFinished) return
     const elapsed = gameState.startTime ? (Date.now() - gameState.startTime) / 1000 : 0
     const result = calculateResult(gameState, elapsed)
     set({
@@ -157,10 +157,5 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     if (gameState.startTime === null) {
       set({ gameState: { ...gameState, startTime: time } })
     }
-  },
-
-  updateTimeRemaining: (remaining) => {
-    const { gameState } = get()
-    set({ gameState: { ...gameState, timeRemaining: remaining } })
   },
 }))

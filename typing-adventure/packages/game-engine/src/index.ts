@@ -300,6 +300,8 @@ export {
   needsBackspace,
   ERROR_MODES,
   isComboMilestone,
+  calculateLiveStats,
+  getClockSeconds,
   calculateResult,
   formatTime,
 } from './engine'
