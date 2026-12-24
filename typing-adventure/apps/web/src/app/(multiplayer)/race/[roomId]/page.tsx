@@ -85,12 +85,7 @@ export default function RacePage() {
       updateGameState(createRaceState(state.text, (state.level || 'easy') as Level, startTime))
 
       reporterRef.current = startRaceReporter({
-        startTime,
-        read: () => ({
-          currentIndex: gameStateRef.current.currentIndex,
-          correctKeys: gameStateRef.current.correctKeystrokes,
-          totalKeys: gameStateRef.current.totalKeystrokes,
-        }),
+        read: () => gameStateRef.current,
         onStats: (wpm, accuracy) => {
           setLocalWpm(wpm)
           setLocalAccuracy(accuracy)

@@ -1,10 +1,12 @@
-# Trang đua tự viết lại luật gõ phím và công thức WPM thay vì gọi game-engine
+# Trang đua gọi game-engine cho luật gõ phím và công thức WPM thay vì tự viết lại
 
 ## File thay đổi
 
 - `docs/plans/20261224-trang-dua-dung-game-engine.md`
 - `typing-adventure/apps/web/src/lib/multiplayer/race-session.ts`
 - `typing-adventure/apps/web/src/lib/multiplayer/__tests__/race-session.test.ts`
+- `typing-adventure/apps/web/src/lib/multiplayer/race-reporter.ts`
+- `typing-adventure/apps/web/src/lib/multiplayer/__tests__/race-reporter.test.ts`
 - `typing-adventure/apps/web/src/app/(multiplayer)/race/[roomId]/page.tsx`
 
 ## Requirements
@@ -40,7 +42,13 @@ Refactor, không đổi hành vi, không sửa packages/game-engine (engine đã
 - LƯU Ý: getCompletedWord của engine trả từ ở cả ký tự cuối của từ LẪN dấu cách ngay sau. Trang đua hiện chỉ đọc từ một lần, nên typeRaceKey phải trả completedWord = null khi char là ' '. Không sửa engine.
 
 4. Sửa page.tsx:
-- Bỏ localIndex, combo, finished, correctKeysRef, totalKeysRef, localIndexRef, effect đồng bộ ref và object GameState giả. Thay bằng một `gameStateRef` cùng một useState `gameState: GameS
+- Bỏ localIndex, combo, finished, correctKeysRef, totalKeysRef, localIndexRef, effect đồng bộ ref và object GameState giả. Thay bằng một `gameStateRef` cùng một useState `gameState: GameState`, cập nhật cùng lúc qua `updateGameState(next)`; `finished` là `gameState.isFinished`.
+- Effect khởi tạo khi `state.status` thành RACING: `updateGameState(createRaceState(state.text, level, startTime))` rồi tạo reporter. Effect chỉ phụ thuộc `state.status` để kết nối lại không làm mất tiến độ.
+- `processChar` gọi `typeRaceKey(gameStateRef.current, char, Date.now())`; null thì bỏ qua. Có kết quả thì cập nhật state, nháy phím, phát âm thanh, đọc chữ hoặc `completedWord` theo soundMode.
+- Khi `finish` khác null: phát âm thanh hoàn thành và gọi `reporter.finish()` một lần. Trang không gọi thẳng `sendFinish`/`sendProgress`; reporter gửi, đúng ràng buộc của test "race page wiring".
+- Truyền `gameState` cho WordDisplay và Keyboard.
+
+5. Sửa race-reporter.ts: phiếu ab67c031 đã chuyển công thức WPM chép tay từ trang sang file này. `read()` trả thẳng `GameState` của cuộc đua, số liệu lấy từ `getRaceStats(state, Date.now())`; bỏ `RaceTypingSnapshot` và option `startTime` vì state đã có. Giữ nhịp 250ms, `finish` một lần và `stop`. Trong race-reporter.test.ts chỉ đổi phần dựng `read()` theo interface mới, giữ nguyên các kiểm tra cũ, thêm test chạy reporter với state gõ qua typeRaceKey.
 
 ## Cách kiểm thử
 
@@ -59,3 +67,4 @@ Thử tay nếu có môi trường: `pnpm --filter @typing-adventure/web dev:ws`
 ## Lịch sử
 
 - 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/multiplayer/race-reporter.ts`
+- 25/12/2026: theo review PR, DEV viết lại phần bị cắt của bước 4 theo code đã làm, thêm bước 5, sửa tiêu đề và danh sách file; reporter đọc thẳng GameState thay vì dựng state giả.
