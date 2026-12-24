@@ -1,11 +1,9 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@typing-adventure/db'
+import { currentDayStreak, getDailyKey } from '@typing-adventure/game-engine'
 import { ok, err } from '@/lib/api-response'
 
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
 
   try {
@@ -25,6 +23,7 @@ export async function GET(
             totalWords: true,
             dayStreak: true,
             maxDayStreak: true,
+            lastPlayDate: true,
           },
         },
         achievements: {
@@ -57,7 +56,12 @@ export async function GET(
     })
 
     if (!user) return err('User not found', 404)
-    return ok(user)
+    if (!user.records) return ok(user)
+
+    const { lastPlayDate, ...records } = user.records
+    const lastPlayDay = lastPlayDate ? getDailyKey(lastPlayDate) : null
+    const dayStreak = currentDayStreak(records.dayStreak, lastPlayDay, getDailyKey(new Date()))
+    return ok({ ...user, records: { ...records, dayStreak } })
   } catch {
     return err('Failed to fetch user', 500)
   }

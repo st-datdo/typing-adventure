@@ -70,6 +70,8 @@ export {
   isLockedByGoal,
 } from './daily-goal'
 
+export { nextDayStreak, currentDayStreak } from './day-streak'
+
 export {
   CAMPAIGN_CHAPTERS,
   CAMPAIGN,

@@ -1,4 +1,5 @@
 import { prisma } from '@typing-adventure/db'
+import { getDailyKey } from '@typing-adventure/game-engine'
 import type { HistoryEntry, Level, UserRecord } from '@typing-adventure/game-engine'
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard']
@@ -37,7 +38,7 @@ export async function loadAchievementEvidence(
       totalWords: record?.totalWords ?? 0,
       dayStreak: maxDayStreak,
       goalStreak: Math.min(claimedGoalStreak, maxDayStreak),
-      lastPlayDate: record?.lastPlayDate?.toISOString().slice(0, 10) ?? null,
+      lastPlayDate: record?.lastPlayDate ? getDailyKey(record.lastPlayDate) : null,
     },
     history: sessions
       .filter((s) => s !== null)
