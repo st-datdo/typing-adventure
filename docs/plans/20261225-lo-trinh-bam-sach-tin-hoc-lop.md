@@ -73,3 +73,4 @@ Từ typing-adventure/: chạy `pnpm test`, `pnpm typecheck`, `pnpm lint` (0 l�
 ## Lịch sử
 
 - 25/12/2026: chấp nhận thêm `typing-adventure/packages/game-engine/src/__tests__/words.test.ts`
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/components/games/MeteorGame.tsx`, `typing-adventure/apps/web/src/components/games/__tests__/meteor-key-groups.test.ts`
