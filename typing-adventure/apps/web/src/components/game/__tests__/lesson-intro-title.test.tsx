@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { LESSONS } from '@typing-adventure/game-engine'
+import { LESSONS, getLessonIntro } from '@typing-adventure/game-engine'
 import type { Lang } from '@typing-adventure/game-engine'
 import { t } from '@typing-adventure/i18n'
 import { plainLabel } from '@/lib/kr/plain-label'
@@ -102,5 +103,60 @@ describe('LessonIntro title', () => {
 
   it.each(LANGS)('AC-03 an out-of-range index falls back to the first lesson (%s)', (lang) => {
     expect(introTitle(lang, LESSONS.length)).toBe(lessonLabel(LESSONS[0], lang))
+  })
+})
+
+describe('GameEngine source', () => {
+  const source = readFileSync(new URL('../GameEngine.tsx', import.meta.url), 'utf8')
+
+  it('AC-04 does not treat the last lesson as the "all" lesson', () => {
+    expect(source.includes('LESSONS.length - 1')).toBe(false)
+  })
+
+  it('AC-04 renders LessonIntro without a title prop', () => {
+    const tag = source.match(/<LessonIntro\b[\s\S]*?\/>/)
+    expect(tag).toBeTruthy()
+    expect(tag![0]).toContain('lessonIndex=')
+    expect(tag![0]).not.toMatch(/\btitle=/)
+  })
+
+  it.each(['LESSONS', 'plainLabel'])('AC-04 no longer imports or uses %s', (name) => {
+    expect(source.match(new RegExp(`\\b${name}\\b`, 'g')) ?? []).toEqual([])
+  })
+})
+
+describe('LessonIntro body', () => {
+  const render = (lang: Lang, lessonIndex: number) =>
+    renderToStaticMarkup(<LessonIntro lang={lang} lessonIndex={lessonIndex} onStart={noop} />)
+
+  const shownKeys = (html: string) =>
+    [...html.matchAll(/<kbd[^>]*data-key="([^"]*)"[^>]*class="intro-key[^"]*"/g)].map((m) =>
+      text(m[1]),
+    )
+
+  const startLabel = (html: string) => {
+    const button = html.match(
+      /<button[^>]*class="[^"]*\bintro-start\b[^"]*"[^>]*>([\s\S]*?)<\/button>/,
+    )
+    expect(button).toBeTruthy()
+    return text(button![1])
+  }
+
+  it.each(LANGS)('AC-05 a new-key lesson keeps its keys, hand and start button (%s)', (lang) => {
+    const html = render(lang, 0)
+    expect(shownKeys(html)).toEqual(getLessonIntro(0).newKeys)
+    expect(html).toMatch(/class="[^"]*\bfinger--active\b/)
+    expect(text(html)).toContain(t(lang, 'introNewKeys'))
+    expect(html).not.toContain('class="intro-review"')
+    expect(startLabel(html)).toBe(t(lang, 'introStart'))
+  })
+
+  it.each(LANGS)('AC-05 a review lesson keeps its review line and start button (%s)', (lang) => {
+    const reviewIndex = LESSONS.findIndex((_, i) => getLessonIntro(i).newKeys.length === 0)
+    expect(reviewIndex).toBeGreaterThanOrEqual(0)
+    const html = render(lang, reviewIndex)
+    expect(shownKeys(html)).toEqual([])
+    expect(text(html)).toContain(t(lang, 'introReview'))
+    expect(startLabel(html)).toBe(t(lang, 'introStart'))
   })
 })
