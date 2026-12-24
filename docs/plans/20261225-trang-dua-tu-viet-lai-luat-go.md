@@ -55,3 +55,7 @@ Thử tay nếu có môi trường: `pnpm --filter @typing-adventure/web dev:ws`
 - Khởi tạo lại state khi kết nối lại giữa cuộc đua sẽ làm mất tiến độ, nên effect chỉ phụ thuộc state.status.
 - Bấm phím Backspace trên bàn phím ảo hiện bị tính là gõ sai trong chế độ đua. Giữ nguyên, ngoài phạm vi phiếu này.
 - Luồng socket thật không có test tự động; phần nối trong trang dựa vào đọc code và thử tay.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/multiplayer/race-reporter.ts`
