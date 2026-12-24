@@ -35,6 +35,8 @@ Lesson/PR: phiếu Hub, theo plan PTL `docs/plans/20261225-lo-trinh-bam-sach-tin
 - `typing-adventure/apps/web/src/components/game/__tests__/CelebrationModal.test.tsx`: AC-06
 - `typing-adventure/apps/web/src/components/game/__tests__/lesson-intro-title.test.tsx`: so nhãn theo thứ tự nhóm
 - `typing-adventure/apps/web/src/styles/game.css`: tiêu đề nhóm và câu mục tiêu
+- `typing-adventure/apps/web/src/components/games/MeteorGame.tsx`: lấy nhóm phím theo id bài
+- `typing-adventure/apps/web/src/components/games/__tests__/meteor-key-groups.test.ts`: khoá nhóm phím
 
 ## Interface chạm tới
 - `@typing-adventure/game-engine`: thêm `LESSON_PASSAGES`, `getLessonGroups()`, type `LessonGroupId`, `LessonGroup`; `LessonDef.passages?: string[]`.
@@ -46,3 +48,4 @@ Lesson/PR: phiếu Hub, theo plan PTL `docs/plans/20261225-lo-trinh-bam-sach-tin
 
 ## Lịch sử
 - v1 2026-12-25 00:13: bản đầu. Mục "Cách làm" của plan PTL bị cắt giữa bước 5; phần còn lại (key mục tiêu, ChoiceCards, SideNav, CelebrationModal, CSS, README) suy ra từ Requirements và danh sách file.
+- v2 2026-12-25 00:52: theo review PR, thêm `MeteorGame.tsx` và test: nhóm "Tất cả" lấy bài cuối của `LESSONS` nên bị đổi khi thêm bài `passage`; chuyển sang tìm theo id.
