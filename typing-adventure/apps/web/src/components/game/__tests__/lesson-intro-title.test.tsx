@@ -69,7 +69,7 @@ const sideNavLessonLabels = (lang: Lang) => {
     /<div[^>]*role="radiogroup"[^>]*aria-labelledby="nav-lesson-label"[^>]*>([\s\S]*?)<\/div>/,
   )
   expect(group).toBeTruthy()
-  return [...group![1].matchAll(/<span class="choice-label">([\s\S]*?)<\/span>/g)].map((m) =>
+  return [...group![1].matchAll(/<span class="choice-label"[^>]*>([\s\S]*?)<\/span>/g)].map((m) =>
     text(m[1]),
   )
 }
