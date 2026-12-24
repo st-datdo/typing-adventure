@@ -1,6 +1,7 @@
 import type { Server, Socket } from 'socket.io'
 import type { ClientToServerEvents, ServerToClientEvents } from './types'
 import { playerToDTO } from './types'
+import { publishActiveRooms } from './active-rooms'
 import * as RaceRoom from './race-room'
 import * as AntiCheat from './anti-cheat'
 import { saveRaceResult } from './race-persistence'
@@ -18,6 +19,7 @@ const userToSocket = new Map<string, string>()
 const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 export function setupSocketGateway(io: TypedServer): void {
+  publishActiveRooms(RaceRoom.listActiveRooms)
   setInterval(() => RaceRoom.cleanupStaleRooms(), CLEANUP_INTERVAL_MS)
 
   io.on('connection', (socket: TypedSocket) => {
