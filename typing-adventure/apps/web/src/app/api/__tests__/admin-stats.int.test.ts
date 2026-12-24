@@ -388,18 +388,21 @@ describe('integration: admin stats', () => {
     await expect(
       prisma.$transaction(
         async (tx) => {
-          await tx.user.create({ data: { id: uid('bulk') } })
+          await tx.user.createMany({
+            data: Array.from({ length: 200 }, (_, i) => ({ id: uid(`bulk-${i}`) })),
+          })
           await tx.$executeRaw`
             insert into "GameSession"
               (id, "userId", "gameMode", level, wpm, cps, accuracy, score, stars,
                "timeSeconds", "wordCount", "createdAt")
-            select ${prefix}::text || i, ${uid('bulk')}::text, 'bulk', 'hard', 40, 1, 90, 1, 1, 60, 10,
+            select ${prefix}::text || i, ${uid('bulk-')}::text || (i % 200), 'bulk', 'hard', 40, 1, 90, 1, 1, 60, 10,
               timestamp '2098-01-01' + (i % 365) * interval '1 day' + (i % 1440) * interval '1 minute'
             from generate_series(1, 20000) as i`
           await tx.$executeRaw`analyze "GameSession"`
           const rows = await tx.$queryRaw<{ 'QUERY PLAN': string }[]>`
-            explain select count(*) from "GameSession"
-            where "createdAt" >= timestamp '2098-06-15' and "createdAt" < timestamp '2098-06-16'`
+            explain select to_char("createdAt", 'YYYY-MM-DD'), count(*), sum(wpm) from "GameSession"
+            where "createdAt" >= timestamp '2098-06-15' and "createdAt" < timestamp '2098-06-16'
+            group by 1`
           plan = rows.map((r) => r['QUERY PLAN']).join('\n')
           throw rollback
         },
