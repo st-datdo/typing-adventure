@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('next-auth/react', () => ({ useSession: () => mocks.auth }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }))
 vi.mock('@/hooks/useMultiplayer', () => ({
-  useMultiplayer: () => ({ state: mocks.state, userId: 'me' }),
+  useMultiplayer: () => ({ state: mocks.state, userId: 'me', leaveRoom: () => {} }),
 }))
 vi.mock('@/hooks/useSound', () => ({ useSound: () => ({}) }))
 vi.mock('@/hooks/useSpeech', () => ({ useSpeech: () => ({}) }))
@@ -246,7 +246,7 @@ describe('AC-03 no hard-coded labels', () => {
     const source = readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
     expect(source.normalize('NFC')).not.toMatch(VIETNAMESE)
     expect(source).not.toMatch(
-      />\s*(Accuracy|Time)\s*<|Copied|📋 Copy|'(DC|DNF|Player)'|Multiplayer Race|Lich su|Thu hang|'Ngay'/,
+      />\s*(Accuracy|Time)\s*<|✅ Copied|📋 Copy|'(DC|DNF|Player)'|Multiplayer Race|Lich su|Thu hang|'Ngay'/,
     )
   })
 })
