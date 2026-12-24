@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { LESSONS, getLessonIntro } from '@typing-adventure/game-engine'
+import { LESSONS, getLessonGroups, getLessonIntro } from '@typing-adventure/game-engine'
 import type { Lang } from '@typing-adventure/game-engine'
 import { t } from '@typing-adventure/i18n'
 import { plainLabel } from '@/lib/kr/plain-label'
@@ -98,7 +98,8 @@ describe('LessonIntro title', () => {
   it.each(LANGS)('AC-03 every lesson title matches the SideNav label (%s)', (lang) => {
     const labels = sideNavLessonLabels(lang)
     expect(labels).toHaveLength(LESSONS.length)
-    expect(LESSONS.map((_, i) => introTitle(lang, i))).toEqual(labels)
+    const shownOrder = getLessonGroups().flatMap((g) => g.lessons.map((l) => l.index))
+    expect(shownOrder.map((i) => introTitle(lang, i))).toEqual(labels)
   })
 
   it.each(LANGS)('AC-03 an out-of-range index falls back to the first lesson (%s)', (lang) => {
