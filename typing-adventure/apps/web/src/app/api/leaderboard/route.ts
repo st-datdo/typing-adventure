@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
-import { prisma, Prisma } from '@typing-adventure/db'
 import { ok, err } from '@/lib/api-response'
+import { countRankedUsers, findBestSessions } from '@/lib/leaderboard-query'
 import { maskName } from '@/lib/mask-name'
 
 const querySchema = z.object({
@@ -39,48 +39,16 @@ export async function GET(req: NextRequest) {
   const periodStart = getPeriodStart(period)
 
   try {
-    const where: Prisma.GameSessionWhereInput = {
-      gameMode: mode,
-      level,
-    }
-    if (periodStart) {
-      where.createdAt = { gte: periodStart }
-    }
-
-    // Get best score per user for the given mode/level/period
-    // We use a raw query approach: get top sessions grouped by user
-    const sessions = await prisma.gameSession.findMany({
-      where,
-      orderBy: { score: 'desc' },
-      distinct: ['userId'],
-      take: limit,
-      skip: offset,
-      select: {
-        userId: true,
-        wpm: true,
-        accuracy: true,
-        score: true,
-        user: {
-          select: {
-            name: true,
-            avatar: true,
-          },
-        },
-      },
-    })
-
-    const total = await prisma.gameSession
-      .groupBy({
-        by: ['userId'],
-        where,
-      })
-      .then((r) => r.length)
+    const [sessions, total] = await Promise.all([
+      findBestSessions({ mode, level, periodStart, limit, offset }),
+      countRankedUsers({ mode, level, periodStart }),
+    ])
 
     const leaderboard = sessions.map((s, i) => ({
       rank: offset + i + 1,
       userId: s.userId,
-      name: maskName(s.user.name),
-      avatar: s.user.avatar,
+      name: maskName(s.name),
+      avatar: s.avatar,
       wpm: s.wpm,
       accuracy: s.accuracy,
       score: s.score,
