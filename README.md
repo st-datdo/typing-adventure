@@ -16,7 +16,7 @@ Website luyện gõ phím dành cho trẻ em. Giao diện nhiều màu sắc, hi
 | Chế độ | Mô tả |
 |--------|--------|
 | **Cổ điển** | Gõ danh sách từ theo 3 độ khó: Dễ / Vừa / Khó |
-| **Bài học** | 5 bài theo nhóm phím: Home Row, Top Row, Bottom Row, Home+Top, Tất cả |
+| **Bài học** | 13 bài theo lộ trình. Lớp 3: hàng cơ sở, hàng trên, hàng dưới, cơ sở + trên, tất cả. Lớp 4: hàng phím số, đoạn văn khoảng 50 từ. Luyện thêm: dấu câu, ký hiệu, bàn phím số |
 | **Đua tốc độ** | Gõ nhiều từ nhất trong 30s / 60s / 120s |
 | **Thử thách** | Từ ngắn dần dài, tốc độ yêu cầu tăng, 3 mạng |
 

@@ -1,18 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import {
-  CAMPAIGN_UNLOCK_STARS,
-  calculateResult,
-  createCampaignState,
-  processKeypress,
-} from '@typing-adventure/game-engine'
+import { CAMPAIGN_UNLOCK_STARS, createCampaignState } from '@typing-adventure/game-engine'
 import type { CampaignStage, GameResult, GameState, Lang } from '@typing-adventure/game-engine'
 import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import { TopBar } from '@/components/ui/TopBar'
 import { Keyboard } from '@/components/game/Keyboard'
 import { Stars } from '@/components/games/Stars'
+import { useSound } from '@/hooks/useSound'
+import { pressAdventureKey } from '@/lib/adventure-press'
+import { localToday } from '@/lib/little/today'
+import { useSettingsStore } from '@/stores/settings-store'
 
 const WORD_COUNT = 12
 
@@ -75,6 +74,7 @@ export function AdventurePlay({ stage, lang, onFinish, onBack, onNext }: Adventu
   const stateRef = useRef(gameState)
   const flashId = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const { play } = useSound()
 
   const focusInput = useCallback(() => inputRef.current?.focus(), [])
 
@@ -84,11 +84,16 @@ export function AdventurePlay({ stage, lang, onFinish, onBack, onNext }: Adventu
 
   const press = useCallback(
     (char: string) => {
-      const current = stateRef.current
-      if (current.isFinished) return
-      const now = Date.now()
-      const started = current.startTime === null ? { ...current, startTime: now } : current
-      const { newState: next, isCorrect } = processKeypress(started, char)
+      const pressed = pressAdventureKey(
+        stateRef.current,
+        char,
+        Date.now(),
+        localToday(),
+        useSettingsStore.getState().dailyGoalMinutes,
+      )
+      if (!pressed) return
+      const { next, isCorrect, goalReached, result: finished } = pressed
+      if (goalReached) play('fanfare')
       stateRef.current = next
       setGameState(next)
       flashId.current += 1
@@ -97,14 +102,12 @@ export function AdventurePlay({ stage, lang, onFinish, onBack, onNext }: Adventu
         correct: isCorrect,
         id: flashId.current,
       })
-      if (next.isFinished) {
-        const elapsed = (now - (next.startTime ?? now)) / 1000
-        const res = calculateResult(next, elapsed)
-        setResult(res)
-        onFinish(res.stars)
+      if (finished) {
+        setResult(finished)
+        onFinish(finished.stars)
       }
     },
-    [onFinish],
+    [onFinish, play],
   )
 
   const restart = () => {

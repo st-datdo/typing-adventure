@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  LESSONS,
+  calculateResult,
+  createInitialState,
+  processKeypress,
+} from '@typing-adventure/game-engine'
 import type { GameResult } from '@typing-adventure/game-engine'
 
 type RecordsMod = typeof import('../../stores/records-store')
@@ -129,6 +135,30 @@ describe('recordFinishedGame', () => {
 
     expect(unlocks.findIndex((ids) => ids.includes('games_10'))).toBe(9)
     expect(countOf('games_10')).toBe(1)
+  })
+
+  it('AC-07 a finished passage is stored with the numbers computed by the engine', () => {
+    const passageIndex = LESSONS.findIndex((l) => l.id === 'passage')
+    let state = createInitialState('lesson', 'easy', 5, passageIndex)
+    state = processKeypress(state, '#').newState
+    for (const ch of state.text) state = processKeypress(state, ch).newState
+    expect(state.isFinished).toBe(true)
+
+    const result = calculateResult(state, 120)
+    recordMod.recordFinishedGame('easy', result)
+
+    expect(records().history).toHaveLength(1)
+    const [entry] = records().history
+    expect(entry).toMatchObject({
+      wpm: result.wpm,
+      accuracy: result.accuracy,
+      stars: result.stars,
+      wordCount: result.wordCount,
+    })
+    expect(entry.wpm).toBeGreaterThan(0)
+    expect(entry.wordCount).toBe(state.text.split(' ').length)
+    expect(entry.wordCount).toBeGreaterThanOrEqual(45)
+    expect(entry.wordCount).toBeLessThanOrEqual(55)
   })
 })
 

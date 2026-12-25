@@ -70,6 +70,8 @@ export {
   isLockedByGoal,
 } from './daily-goal'
 
+export { nextDayStreak, currentDayStreak } from './day-streak'
+
 export {
   CAMPAIGN_CHAPTERS,
   CAMPAIGN,
@@ -215,7 +217,11 @@ export {
   getLessonKeypad,
   generateChallengeWords,
 } from './words'
+export { LESSON_PASSAGES } from './passages'
+export type { LessonGroup, LessonGroupId } from './curriculum'
+export { getLessonGroups } from './curriculum'
 export { LEVELS, isLevel } from './levels'
+export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
 // Scoring
 export {

@@ -1,4 +1,5 @@
 import type { Level, LessonDef, GameMode, Keypad } from './types'
+import { LESSON_PASSAGES } from './passages'
 
 export const WORDS: Record<Level, string[]> = {
   easy: [
@@ -170,11 +171,17 @@ export const LESSONS: LessonDef[] = [
     keypad: 'numpad',
     drills: ['12+7', '9*3', '8/2', '10-4', '1.5+2', '3.14', '45-15', '6*7', '100/4', '0.5*2'],
   },
+  {
+    id: 'passage',
+    name: 'Short Passage',
+    chars: 'abcdefghijklmnopqrstuvwxyz,.',
+    passages: LESSON_PASSAGES,
+  },
 ]
 
 const LETTERS_ONLY = /^[a-z]+$/
 
-function pickIndex(rand: () => number, length: number): number {
+export function pickIndex(rand: () => number, length: number): number {
   return Math.min(Math.floor(rand() * length), length - 1)
 }
 
@@ -183,6 +190,10 @@ export function generateLessonItems(
   count: number,
   rand: () => number = Math.random,
 ): string[] {
+  const passages = lesson.passages
+  if (passages && passages.length > 0) {
+    return passages[pickIndex(rand, passages.length)].split(' ')
+  }
   const drills = lesson.drills
   if (drills && drills.length > 0) {
     return Array.from({ length: count }, () => drills[pickIndex(rand, drills.length)])

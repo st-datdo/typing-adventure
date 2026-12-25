@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@typing-adventure/db'
-import { checkSessionPlausibility } from '@typing-adventure/game-engine'
+import { checkSessionPlausibility, getDailyKey, nextDayStreak } from '@typing-adventure/game-engine'
 import { getSessionUser } from '@/lib/auth'
 import { ok, err, unauthorized, tooManyRequests } from '@/lib/api-response'
 import { createRateLimiter } from '@/lib/rate-limit'
@@ -90,14 +90,9 @@ export async function POST(req: NextRequest) {
     if (data.accuracy > (newBestAcc[data.level] ?? 0)) newBestAcc[data.level] = data.accuracy
     if (data.score > (newBestScore[data.level] ?? 0)) newBestScore[data.level] = data.score
 
-    const today = new Date().toISOString().slice(0, 10)
-    const lastDate = record?.lastPlayDate ? record.lastPlayDate.toISOString().slice(0, 10) : null
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
-
-    let dayStreak = record?.dayStreak ?? 0
-    if (lastDate !== today) {
-      dayStreak = lastDate === yesterday ? dayStreak + 1 : 1
-    }
+    const now = new Date()
+    const lastPlayDay = record?.lastPlayDate ? getDailyKey(record.lastPlayDate) : null
+    const dayStreak = nextDayStreak(record?.dayStreak ?? 0, lastPlayDay, getDailyKey(now))
 
     const updatedRecord = await prisma.userRecord.upsert({
       where: { userId: user.id },
@@ -109,7 +104,7 @@ export async function POST(req: NextRequest) {
         totalWords: { increment: data.wordCount },
         dayStreak,
         maxDayStreak: Math.max(record?.maxDayStreak ?? 0, dayStreak),
-        lastPlayDate: new Date(),
+        lastPlayDate: now,
       },
       create: {
         userId: user.id,
@@ -120,7 +115,7 @@ export async function POST(req: NextRequest) {
         totalWords: data.wordCount,
         dayStreak: 1,
         maxDayStreak: 1,
-        lastPlayDate: new Date(),
+        lastPlayDate: now,
       },
     })
 

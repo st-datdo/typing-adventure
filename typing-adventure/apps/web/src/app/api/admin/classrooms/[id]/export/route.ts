@@ -1,4 +1,5 @@
 import { prisma } from '@typing-adventure/db'
+import { currentDayStreak, getDailyKey } from '@typing-adventure/game-engine'
 import { requireAdmin } from '@/lib/admin-guard'
 import { err } from '@/lib/api-response'
 
@@ -49,6 +50,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       'Name,Email,Total Games,Best WPM (Easy),Best WPM (Medium),Best WPM (Hard),Day Streak,Last Played',
     ]
 
+    const today = getDailyKey(new Date())
+
     for (const member of classroom.members) {
       const record = recordMap.get(member.userId)
       const bestWpm = (record?.bestWpm ?? {
@@ -60,10 +63,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       const name = csvEscape(member.user.name ?? 'Unknown')
       const email = csvEscape(member.user.email ?? '')
       const totalGames = record?.totalGames ?? 0
-      const streak = record?.dayStreak ?? 0
-      const lastPlayed = record?.lastPlayDate
-        ? record.lastPlayDate.toISOString().slice(0, 10)
-        : 'Never'
+      const lastPlayDay = record?.lastPlayDate ? getDailyKey(record.lastPlayDate) : null
+      const streak = currentDayStreak(record?.dayStreak ?? 0, lastPlayDay, today)
+      const lastPlayed = lastPlayDay ?? 'Never'
 
       rows.push(
         `${name},${email},${totalGames},${bestWpm.easy ?? 0},${bestWpm.medium ?? 0},${bestWpm.hard ?? 0},${streak},${lastPlayed}`,

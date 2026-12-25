@@ -14,6 +14,8 @@ import { WordDisplay } from '@/components/game/WordDisplay'
 import { Keyboard } from '@/components/game/Keyboard'
 import { TopBar } from '@/components/ui/TopBar'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
+import { startRaceReporter, type RaceReporter } from '@/lib/multiplayer/race-reporter'
+import { createRaceState, typeRaceKey } from '@/lib/multiplayer/race-session'
 import type { GameState, Level } from '@typing-adventure/game-engine'
 
 interface KeyFlash {
@@ -24,60 +26,28 @@ interface KeyFlash {
 
 export default function RacePage() {
   const router = useRouter()
-  const {
-    state,
-    userId,
-    setReady,
-    sendProgress,
-    sendFinish,
-    leaveRoom,
-    reset,
-  } = useMultiplayer()
+  const { state, userId, setReady, sendProgress, sendFinish, leaveRoom, reset } = useMultiplayer()
   const { playCorrect, playWrong, playComplete } = useSound()
   const { speakLetter, speakWord } = useSpeech()
   const soundMode = useSettingsStore((s) => s.soundMode)
 
-  const [localIndex, setLocalIndex] = useState(0)
+  const [gameState, setGameState] = useState<GameState>(() => createRaceState('', 'easy', null))
   const [localWpm, setLocalWpm] = useState(0)
   const [localAccuracy, setLocalAccuracy] = useState(100)
-  const [combo, setCombo] = useState(0)
-  const [finished, setFinished] = useState(false)
   const [finishTimeSeconds, setFinishTimeSeconds] = useState(0)
   const [myRank, setMyRank] = useState<number | null>(null)
   const [lastKeyFlash, setLastKeyFlash] = useState<KeyFlash | null>(null)
-  const startTimeRef = useRef<number | null>(null)
-  const correctKeysRef = useRef(0)
-  const totalKeysRef = useRef(0)
-  const localIndexRef = useRef(0)
+  const gameStateRef = useRef(gameState)
   const flashIdRef = useRef(0)
   const hiddenInputRef = useRef<HTMLInputElement | null>(null)
-  const progressIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const reporterRef = useRef<RaceReporter | null>(null)
 
-  // Build a GameState-compatible object for WordDisplay and Keyboard.
-  // Must be a new reference each render so WordDisplay can detect changes
-  // via its internal prevIndexRef comparison.
-  const gameState: GameState = {
-    text: state.text,
-    currentIndex: localIndex,
-    startTime: startTimeRef.current,
-    totalKeystrokes: totalKeysRef.current,
-    correctKeystrokes: correctKeysRef.current,
-    isFinished: finished,
-    level: (state.level || 'easy') as Level,
-    soundMode: 'default',
-    gameMode: 'classic',
-    wordBoundaries: [],
-    combo,
-    maxCombo: combo,
-    score: 0,
-    mistakeMap: {},
-    lives: 3,
-    challengeMistakes: 0,
-    wordsCompleted: 0,
-    timeAttackDuration: 0,
-    timeRemaining: 0,
-    lessonIndex: 0,
-  }
+  const finished = gameState.isFinished
+
+  const updateGameState = useCallback((next: GameState) => {
+    gameStateRef.current = next
+    setGameState(next)
+  }, [])
 
   // Redirect if no room
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -111,77 +81,69 @@ export default function RacePage() {
   useEffect(() => {
     if (state.status === 'RACING') {
       focusInput()
-      startTimeRef.current = state.raceStartTime ?? Date.now()
-      correctKeysRef.current = 0
-      totalKeysRef.current = 0
+      const startTime = state.raceStartTime ?? Date.now()
+      updateGameState(createRaceState(state.text, (state.level || 'easy') as Level, startTime))
 
-      progressIntervalRef.current = setInterval(() => {
-        const elapsed = startTimeRef.current ? (Date.now() - startTimeRef.current) / 1000 : 0
-        const wpm = elapsed > 0 ? Math.round((correctKeysRef.current / 5) / (elapsed / 60)) : 0
-        const acc = totalKeysRef.current > 0 ? Math.round((correctKeysRef.current / totalKeysRef.current) * 100) : 100
-        setLocalWpm(wpm)
-        setLocalAccuracy(acc)
-        sendProgress(localIndexRef.current, wpm, acc)
-      }, 250)
+      reporterRef.current = startRaceReporter({
+        read: () => gameStateRef.current,
+        onStats: (wpm, accuracy) => {
+          setLocalWpm(wpm)
+          setLocalAccuracy(accuracy)
+        },
+        sendProgress,
+        sendFinish,
+      })
     }
 
     return () => {
-      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current)
+      reporterRef.current?.stop()
+      reporterRef.current = null
     }
   }, [state.status])
 
   // Process a single character input
-  const processChar = useCallback((char: string) => {
-    if (state.status !== 'RACING' || finished) return
+  const processChar = useCallback(
+    (char: string) => {
+      if (state.status !== 'RACING') return
 
-    const expected = state.text[localIndexRef.current]
-    totalKeysRef.current++
-    const isCorrect = char === expected
+      const result = typeRaceKey(gameStateRef.current, char, Date.now())
+      if (!result) return
 
-    doFlash(char, isCorrect)
+      updateGameState(result.state)
+      doFlash(char, result.isCorrect)
 
-    if (isCorrect) {
-      playCorrect()
-      correctKeysRef.current++
-      setCombo((c) => c + 1)
-      const newIndex = localIndexRef.current + 1
-      setLocalIndex(newIndex)
+      if (result.isCorrect) {
+        playCorrect()
 
-      // Speech based on soundMode setting
-      if (soundMode === 'character' && char !== ' ') {
-        speakLetter(char)
-      } else if (soundMode === 'word') {
-        // Detect if a word just completed (next char is space or end)
-        const nextChar = state.text[newIndex]
-        if (nextChar === ' ' || nextChar === undefined) {
-          // Walk back to find the start of the completed word
-          let start = newIndex - 1
-          while (start > 0 && state.text[start - 1] !== ' ') {
-            start--
-          }
-          const completedWord = state.text.slice(start, newIndex)
-          if (completedWord) speakWord(completedWord)
+        // Speech based on soundMode setting
+        if (soundMode === 'character' && char !== ' ') {
+          speakLetter(char)
+        } else if (soundMode === 'word' && result.completedWord) {
+          speakWord(result.completedWord)
         }
+      } else {
+        playWrong()
       }
 
-      if (newIndex >= state.text.length) {
-        setFinished(true)
+      if (result.finish) {
         playComplete()
-        const elapsed = startTimeRef.current ? (Date.now() - startTimeRef.current) / 1000 : 0
-        const wpm = elapsed > 0 ? Math.round((correctKeysRef.current / 5) / (elapsed / 60)) : 0
-        const acc = totalKeysRef.current > 0 ? Math.round((correctKeysRef.current / totalKeysRef.current) * 100) : 100
-        setFinishTimeSeconds(elapsed)
-        setLocalWpm(wpm)
-        setLocalAccuracy(acc)
-        sendFinish(wpm, acc, elapsed)
+        setFinishTimeSeconds(reporterRef.current?.finish() ?? result.finish.timeSeconds)
       }
-    } else {
-      playWrong()
-      setCombo(0)
-    }
 
-    if (hiddenInputRef.current) hiddenInputRef.current.value = ''
-  }, [state.status, state.text, finished, doFlash, playCorrect, playWrong, playComplete, sendFinish, soundMode, speakLetter, speakWord])
+      if (hiddenInputRef.current) hiddenInputRef.current.value = ''
+    },
+    [
+      state.status,
+      updateGameState,
+      doFlash,
+      playCorrect,
+      playWrong,
+      playComplete,
+      soundMode,
+      speakLetter,
+      speakWord,
+    ],
+  )
 
   // Handle keyboard input
   useEffect(() => {
@@ -210,18 +172,6 @@ export default function RacePage() {
     }
   }, [state.status, finished, processChar])
 
-  // Keep ref in sync
-  useEffect(() => {
-    localIndexRef.current = localIndex
-  }, [localIndex])
-
-  // Send progress on index change
-  useEffect(() => {
-    if (state.status === 'RACING' && !finished) {
-      sendProgress(localIndex, localWpm, localAccuracy)
-    }
-  }, [localIndex])
-
   // Compute rank on finish
   useEffect(() => {
     if (!finished || !userId || myRank !== null) return
@@ -232,10 +182,13 @@ export default function RacePage() {
   }, [finished, userId, myRank, state.players])
 
   // Handle virtual keyboard click
-  const handleKeyClick = useCallback((key: string) => {
-    processChar(key)
-    focusInput()
-  }, [processChar, focusInput])
+  const handleKeyClick = useCallback(
+    (key: string) => {
+      processChar(key)
+      focusInput()
+    },
+    [processChar, focusInput],
+  )
 
   const handleLeave = () => {
     leaveRoom()
@@ -273,19 +226,17 @@ export default function RacePage() {
       <div className="ui-page mp-race-page" onClick={!finished ? focusInput : undefined}>
         <TopBar
           title="🏁 Phòng Đua"
-          end={!finished && (
-            <div className="mp-race-stats">
-              <span className="mp-stat-pill">⚡ {localWpm} WPM</span>
-              <span className="mp-stat-pill">🎯 {localAccuracy}%</span>
-            </div>
-          )}
+          end={
+            !finished && (
+              <div className="mp-race-stats">
+                <span className="mp-stat-pill">⚡ {localWpm} WPM</span>
+                <span className="mp-stat-pill">🎯 {localAccuracy}%</span>
+              </div>
+            )
+          }
         />
 
-        <RaceTrack
-          players={state.players}
-          textLength={state.text.length}
-          currentUserId={userId}
-        />
+        <RaceTrack players={state.players} textLength={state.text.length} currentUserId={userId} />
 
         {!finished && (
           <>
@@ -312,9 +263,7 @@ export default function RacePage() {
 
         {finished && (
           <div className="ui-card mp-finish-card">
-            <div className="mp-finish-medal">
-              {medals[(myRank ?? 1) - 1] ?? `#${myRank}`}
-            </div>
+            <div className="mp-finish-medal">{medals[(myRank ?? 1) - 1] ?? `#${myRank}`}</div>
             <h2 className="mp-finish-heading">
               {myRank === 1 ? 'Bạn về nhất!' : `Bạn xếp thứ ${myRank}`}
             </h2>
@@ -419,7 +368,9 @@ export default function RacePage() {
           <button className="ui-btn ui-btn--go ui-btn--lg" onClick={handleBackToLobby}>
             🏠 Về lobby
           </button>
-          <Link href="/" className="ui-btn">← Về game</Link>
+          <Link href="/" className="ui-btn">
+            ← Về game
+          </Link>
         </div>
       </div>
     )
@@ -454,7 +405,11 @@ export default function RacePage() {
         </button>
       </div>
 
-      {state.error && <p className="mp-error" role="alert">{state.error}</p>}
+      {state.error && (
+        <p className="mp-error" role="alert">
+          {state.error}
+        </p>
+      )}
     </div>
   )
 }
