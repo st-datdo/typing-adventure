@@ -162,7 +162,7 @@
     background: #fff;
   }
 
-  body *:not(.certificate):not(.certificate *):not(:has(.certificate)) {
+  body:has(.certificate) *:not(.certificate):not(.certificate *):not(:has(.certificate)) {
     display: none;
   }
 
