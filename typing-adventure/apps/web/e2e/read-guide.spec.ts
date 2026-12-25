@@ -79,7 +79,7 @@ const setVoices = (page: Page, langs: string[]) =>
 async function boot(
   page: Page,
   settings: Record<string, unknown> = {},
-  { voices = ['vi-VN', 'en-US'], text = 'fa j;' } = {},
+  { voices = ['vi-VN', 'en-US'], text = 'fa jk' } = {},
 ) {
   await fakeSpeech(page, voices)
   await seedSettings(page, {
@@ -168,7 +168,7 @@ test('AC-01 AC-03 fast typing reads one sentence per position with sound off', a
     { text: 'Phím a, ngón út trái', lang: 'vi-VN' },
     { text: 'Phím cách, ngón cái', lang: 'vi-VN' },
     { text: 'Phím j, ngón trỏ phải', lang: 'vi-VN' },
-    { text: 'Phím dấu chấm phẩy, ngón út phải', lang: 'vi-VN' },
+    { text: 'Phím k, ngón giữa phải', lang: 'vi-VN' },
   ])
   const log = await speech(page)
   expect(log.maxQueue).toBe(1)
@@ -277,7 +277,7 @@ test('AC-06 finishing the game stops the voice', async ({ page }) => {
   await boot(page)
   await typeAndCollect(page, 'fa j')
   const before = await speech(page)
-  await typeText(page, ';')
+  await typeText(page, 'k')
   await expect(page.locator('.celebration-content')).toBeVisible()
   await expectStopped(page, before)
 })
