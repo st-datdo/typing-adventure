@@ -6,9 +6,17 @@ const rooms = new Map<string, RoomState>()
 const codeToRoomId = new Map<string, string>()
 const userToRoomId = new Map<string, string>()
 
+interface RaceDeadline {
+  timer: ReturnType<typeof setTimeout>
+  kind: 'max' | 'finish'
+}
+
+const raceDeadlines = new Map<string, RaceDeadline>()
+
 const MAX_PLAYERS = 4
 const ROOM_TIMEOUT_MS = 5 * 60 * 1000
 export const RACE_TIMEOUT_MS = 60 * 1000
+export const MAX_RACE_MS = 5 * 60 * 1000
 const COUNTDOWN_FROM = 3
 const COUNTDOWN_TICK_MS = 1000
 
@@ -188,6 +196,36 @@ export function startRace(roomId: string): RoomState | null {
   return room
 }
 
+function setRaceDeadline(
+  roomId: string,
+  kind: RaceDeadline['kind'],
+  delayMs: number,
+  onExpire: () => void,
+): void {
+  clearRaceDeadline(roomId)
+  const timer = setTimeout(() => {
+    raceDeadlines.delete(roomId)
+    if (rooms.get(roomId)?.status === 'RACING') onExpire()
+  }, delayMs)
+  raceDeadlines.set(roomId, { timer, kind })
+}
+
+export function startRaceDeadline(roomId: string, onExpire: () => void): void {
+  setRaceDeadline(roomId, 'max', MAX_RACE_MS, onExpire)
+}
+
+export function startFinishDeadline(roomId: string, onExpire: () => void): void {
+  if (raceDeadlines.get(roomId)?.kind === 'finish') return
+  setRaceDeadline(roomId, 'finish', RACE_TIMEOUT_MS, onExpire)
+}
+
+export function clearRaceDeadline(roomId: string): void {
+  const deadline = raceDeadlines.get(roomId)
+  if (!deadline) return
+  clearTimeout(deadline.timer)
+  raceDeadlines.delete(roomId)
+}
+
 export function updateProgress(
   roomId: string,
   userId: string,
@@ -243,7 +281,9 @@ export function endRace(roomId: string): RaceResultData[] | null {
   const room = rooms.get(roomId)
   if (!room) return null
 
+  clearRaceDeadline(roomId)
   room.status = 'FINISHED'
+  room.lastActivityAt = Date.now()
 
   const finished = [...room.players.values()]
     .filter((p) => p.finished)
@@ -355,6 +395,7 @@ export function listActiveRooms(): ActiveRoomSummary[] {
 }
 
 export function closeRoom(roomId: string): void {
+  clearRaceDeadline(roomId)
   const room = rooms.get(roomId)
   if (!room) return
 
@@ -369,11 +410,15 @@ export function scheduleClose(roomId: string, delayMs: number): void {
   setTimeout(() => closeRoom(roomId), delayMs)
 }
 
-export function cleanupStaleRooms(): void {
+export function cleanupStaleRooms(): string[] {
   const now = Date.now()
+  const closed: string[] = []
   for (const [roomId, room] of rooms) {
+    if (room.status === 'RACING') continue
     if (now - room.lastActivityAt > ROOM_TIMEOUT_MS) {
       closeRoom(roomId)
+      closed.push(roomId)
     }
   }
+  return closed
 }

@@ -48,16 +48,40 @@ export interface ClientToServerEvents {
 
 // Server → Client events
 export interface ServerToClientEvents {
-  room_created: (data: { roomId: string; code: string; text: string; players: RoomPlayerDTO[] }) => void
-  room_joined: (data: { roomId: string; code: string; text: string; level: string; status: RoomStatus; players: RoomPlayerDTO[] }) => void
+  room_created: (data: {
+    roomId: string
+    code: string
+    text: string
+    players: RoomPlayerDTO[]
+  }) => void
+  room_joined: (data: {
+    roomId: string
+    code: string
+    text: string
+    level: string
+    status: RoomStatus
+    players: RoomPlayerDTO[]
+  }) => void
   player_joined: (data: RoomPlayerDTO) => void
   player_left: (data: { userId: string }) => void
   ready_status: (data: { readyPlayers: string[] }) => void
   countdown: (data: { seconds: number }) => void
   race_start: (data: { text: string; startTime: number }) => void
-  progress_update: (data: { userId: string; currentIndex: number; wpm: number; accuracy: number }) => void
-  player_finished: (data: { userId: string; wpm: number; accuracy: number; rank: number; finishTime: number }) => void
+  progress_update: (data: {
+    userId: string
+    currentIndex: number
+    wpm: number
+    accuracy: number
+  }) => void
+  player_finished: (data: {
+    userId: string
+    wpm: number
+    accuracy: number
+    rank: number
+    finishTime: number
+  }) => void
   race_end: (data: { results: RaceResultData[] }) => void
+  room_closed: (data: { roomId: string; reason: 'inactive' }) => void
   error: (data: { code: string; message: string }) => void
   host_changed: (data: { userId: string }) => void
   player_disconnected: (data: { userId: string }) => void
