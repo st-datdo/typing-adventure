@@ -297,6 +297,9 @@ export const SideNav = memo(function SideNav({
           </Link>
           {showSocial && (
             <>
+              <Link href="/daily" className="ui-btn ui-btn--sm ui-btn--block" onClick={onClose}>
+                {t(lang, 'dcNav')}
+              </Link>
               <Link
                 href="/leaderboard"
                 className="ui-btn ui-btn--sm ui-btn--block"

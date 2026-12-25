@@ -49,6 +49,7 @@ interface SettingsState {
   readableFont: boolean
   highContrast: boolean
   readGuide: boolean
+  hideFromLeaderboard: boolean
 }
 
 interface SettingsActions {
@@ -75,6 +76,7 @@ interface SettingsActions {
   setReadableFont: (value: boolean) => void
   setHighContrast: (value: boolean) => void
   setReadGuide: (value: boolean) => void
+  setHideFromLeaderboard: (value: boolean) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -109,6 +111,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   readableFont: false,
   highContrast: false,
   readGuide: false,
+  hideFromLeaderboard: false,
 }
 
 const settingsSync = createDebouncedPatch<Record<string, unknown>>((patch) => {
@@ -238,6 +241,11 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) settingsSync.push({ readGuide: value })
       },
 
+      setHideFromLeaderboard: (value) => {
+        set({ hideFromLeaderboard: value })
+        if (get()._isLoggedIn) settingsSync.push({ hideFromLeaderboard: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
@@ -272,6 +280,7 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(typeof s.readableFont === 'boolean' && { readableFont: s.readableFont }),
           ...(typeof s.highContrast === 'boolean' && { highContrast: s.highContrast }),
           ...(typeof s.readGuide === 'boolean' && { readGuide: s.readGuide }),
+          hideFromLeaderboard: s.hideFromLeaderboard === true,
         })
       },
 
