@@ -37,7 +37,12 @@ describe('NUM lessons list', () => {
   it('NUM-01 keeps the 7 number/symbol/numpad lessons in order at index 5-11', async () => {
     const { LESSONS } = await loadWords()
     expect(LESSONS.slice(5, LAST_NUMBER_LESSON).map((l) => l.id)).toEqual(NEW_IDS)
-    expect(LESSONS.slice(LAST_NUMBER_LESSON).map((l) => l.id)).toEqual(['passage'])
+    expect(LESSONS.slice(LAST_NUMBER_LESSON).map((l) => l.id)).toEqual([
+      'passage',
+      'telex-letters',
+      'telex-tones',
+      'telex-words',
+    ])
   })
 
   it('NUM-01 number row lessons follow 3-8 then 1 2 9 0', async () => {

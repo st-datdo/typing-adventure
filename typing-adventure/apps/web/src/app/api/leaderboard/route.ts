@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
+import { getDayStart, getWeekStart } from '@typing-adventure/game-engine'
 import { ok, err } from '@/lib/api-response'
 import { countRankedUsers, findBestSessions } from '@/lib/leaderboard-query'
 import { maskName } from '@/lib/mask-name'
@@ -12,19 +13,9 @@ const querySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
-function getPeriodStart(period: 'all' | 'weekly' | 'daily'): Date | null {
+function getPeriodStart(period: 'all' | 'weekly' | 'daily', now: Date): Date | null {
   if (period === 'all') return null
-  const now = new Date()
-  if (period === 'daily') {
-    now.setHours(0, 0, 0, 0)
-    return now
-  }
-  // weekly: start of current week (Monday)
-  const day = now.getDay()
-  const diff = day === 0 ? 6 : day - 1
-  now.setDate(now.getDate() - diff)
-  now.setHours(0, 0, 0, 0)
-  return now
+  return period === 'daily' ? getDayStart(now) : getWeekStart(now)
 }
 
 export async function GET(req: NextRequest) {
@@ -36,7 +27,7 @@ export async function GET(req: NextRequest) {
   }
 
   const { mode, level, period, limit, offset } = parsed.data
-  const periodStart = getPeriodStart(period)
+  const periodStart = getPeriodStart(period, new Date())
 
   try {
     const [sessions, total] = await Promise.all([

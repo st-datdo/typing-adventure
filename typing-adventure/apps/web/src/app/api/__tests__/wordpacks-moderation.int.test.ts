@@ -100,4 +100,29 @@ describe('integration: word pack moderation', () => {
     expect(stored).toMatchObject({ level: 'hard', words: ['sun'] })
     expect((await mine()).length).toBeGreaterThanOrEqual(3)
   })
+
+  it('AC-05: PUT clears description and category with null and keeps them when not sent', async () => {
+    const created = await prisma.wordPack.create({
+      data: {
+        name: `wp-${runId}-null`,
+        description: 'Farm',
+        category: 'animals',
+        level: 'easy',
+        words: ['sun'],
+        createdBy: adminId,
+      },
+    })
+    expect((await update(created.id, { level: 'hard' })).status).toBe(200)
+    expect(await prisma.wordPack.findUnique({ where: { id: created.id } })).toMatchObject({
+      level: 'hard',
+      description: 'Farm',
+      category: 'animals',
+    })
+    expect((await update(created.id, { description: null, category: null })).status).toBe(200)
+    expect(await prisma.wordPack.findUnique({ where: { id: created.id } })).toMatchObject({
+      description: null,
+      category: null,
+      words: ['sun'],
+    })
+  })
 })
