@@ -7,11 +7,11 @@ import { ok, err } from '@/lib/api-response'
 
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  description: z.string().max(500).optional(),
+  description: z.string().max(500).nullable().optional(),
   language: z.string().min(2).max(10).optional(),
   level: z.enum(['easy', 'medium', 'hard']).optional(),
   words: z.array(z.string().min(1).max(50)).min(1).max(500).optional(),
-  category: z.string().max(50).optional(),
+  category: z.string().max(50).nullable().optional(),
   isDefault: z.boolean().optional(),
 })
 
