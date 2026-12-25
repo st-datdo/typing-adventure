@@ -64,6 +64,9 @@ const GOAL_KEYS: Record<string, string> = {
   'numpad-digits': 'lessonGoalNumpadDigits',
   'numpad-math': 'lessonGoalNumpadMath',
   passage: 'lessonGoalPassage',
+  'telex-letters': 'lessonGoalTelexLetters',
+  'telex-tones': 'lessonGoalTelexTones',
+  'telex-words': 'lessonGoalTelexWords',
 }
 
 describe('lesson goals and groups', () => {

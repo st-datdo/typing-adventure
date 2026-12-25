@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef } from 'react'
+import { getTelexPrompt } from '@typing-adventure/game-engine'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
@@ -104,8 +105,13 @@ export function useGameEngine() {
         if (cue.kind === 'tier') play(cue.sound)
         else playStep(cue.step)
         if (!readGuideReady && char !== ' ') {
-          if (settings.soundMode === 'character') speakLetter(char)
-          else if (settings.soundMode === 'word' && completedWord) speakWord(completedWord)
+          if (settings.soundMode === 'character') {
+            speakLetter(char)
+          } else if (settings.soundMode === 'word' && completedWord) {
+            const telexWord = getTelexPrompt(before)?.word
+            if (telexWord) speakWord(telexWord, 'vi')
+            else speakWord(completedWord)
+          }
         }
       } else {
         playWrong()

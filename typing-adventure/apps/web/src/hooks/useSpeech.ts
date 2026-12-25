@@ -27,8 +27,8 @@ export function useSpeech() {
   )
 
   const speakWord = useCallback(
-    (word: string) => {
-      getEngine().speakWord(word)
+    (word: string, lang: SpeechLang = 'en') => {
+      getEngine().speakSequence([{ text: word, lang }])
     },
     [getEngine],
   )

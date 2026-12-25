@@ -1704,6 +1704,93 @@
   }
 }
 
+.telex-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--surface-edge);
+}
+
+.telex-word {
+  font-size: clamp(1.6rem, 1rem + 2vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.telex-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.telex-key,
+.telex-rule kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 2px solid var(--line);
+  border-radius: var(--kr-radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.telex-key--done {
+  border-color: var(--kr-success);
+  color: var(--kr-success);
+}
+
+.telex-key--active {
+  border-color: var(--kr-play-deep);
+  background: var(--kr-play);
+  color: var(--kr-on-play);
+}
+
+.telex-rules {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.telex-rule {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.telex-guide {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.telex-guide--ime {
+  padding: 10px 14px;
+  border-radius: var(--kr-radius-sm);
+  background: var(--surface-2);
+}
+
+.ime-notice:focus {
+  outline: none;
+}
+
 .games-locked {
   max-width: 520px;
   margin: 24px auto 0;

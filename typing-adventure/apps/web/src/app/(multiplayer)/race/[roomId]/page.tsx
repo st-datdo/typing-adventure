@@ -11,8 +11,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { RaceTrack } from '@/components/multiplayer/RaceTrack'
 import { PlayerList } from '@/components/multiplayer/PlayerList'
 import { CountdownTimer } from '@/components/multiplayer/CountdownTimer'
-import { WordDisplay } from '@/components/game/WordDisplay'
-import { Keyboard } from '@/components/game/Keyboard'
+import { RaceTypingArea } from '@/components/multiplayer/RaceTypingArea'
 import { TopBar } from '@/components/ui/TopBar'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { startRaceReporter, type RaceReporter } from '@/lib/multiplayer/race-reporter'
@@ -241,26 +240,12 @@ export default function RacePage() {
         <RaceTrack players={state.players} textLength={state.text.length} currentUserId={userId} />
 
         {!finished && (
-          <>
-            <WordDisplay gameState={gameState} />
-
-            <input
-              ref={hiddenInputRef}
-              type="text"
-              className="hidden-input"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              autoFocus
-            />
-
-            <Keyboard
-              gameState={gameState}
-              onKeyClick={handleKeyClick}
-              lastKeyFlash={lastKeyFlash}
-            />
-          </>
+          <RaceTypingArea
+            gameState={gameState}
+            lastKeyFlash={lastKeyFlash}
+            onKeyClick={handleKeyClick}
+            inputRef={hiddenInputRef}
+          />
         )}
 
         {finished && (

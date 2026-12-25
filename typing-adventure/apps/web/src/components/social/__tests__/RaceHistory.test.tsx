@@ -21,38 +21,64 @@ describe('RaceHistory', () => {
     {
       lang: 'vi' as const,
       title: 'Lịch sử đua',
-      heads: ['Thứ hạng', 'WPM', 'Chính xác', 'Level', 'Ngày'],
+      record: '1 thắng / 2 thua',
+      heads: ['Thứ hạng', 'WPM', 'Chính xác', 'Cấp độ', 'Ngày'],
+      level: '🐣 Dễ',
       locale: 'vi-VN',
     },
     {
       lang: 'en' as const,
       title: 'Race History',
+      record: '1 W / 2 L',
       heads: ['Rank', 'WPM', 'Accuracy', 'Level', 'Date'],
+      level: '🐣 Easy',
       locale: 'en-US',
     },
-  ])('AC-05 shows labels and rows in $lang', ({ lang, title, heads, locale }) => {
-    const html = renderToStaticMarkup(<RaceHistory lang={lang} results={results} />)
-    expect(html).toContain(`<h2 class="ui-section-title">${title}<span>1W / 2L</span></h2>`)
-    expect(headers(html)).toEqual(heads)
+  ])(
+    'AC-01 AC-02 AC-03 shows labels and rows in $lang',
+    ({ lang, title, record, heads, level, locale }) => {
+      const html = renderToStaticMarkup(<RaceHistory lang={lang} results={results} />)
+      expect(html).toContain(`<h2 class="ui-section-title">${title}<span>${record}</span></h2>`)
+      expect(headers(html)).toEqual(heads)
 
-    const rows = html.split('<tbody>')[1].split('</tr>').slice(0, 3)
-    const date = new Date(results[0].createdAt).toLocaleDateString(locale)
-    const medals = ['🥇', '🥈', '#4']
-    medals.forEach((medal, i) => {
-      expect(rows[i]).toContain(`<td>${medal}<span class="social-table-of">/4</span></td>`)
-      expect(rows[i]).toContain(`<td class="lb-wpm">${results[i].wpm}</td>`)
-      expect(rows[i]).toContain(`<td>${results[i].accuracy}%</td>`)
-      expect(rows[i]).toContain('<td class="profile-label-cap">easy</td>')
-      expect(rows[i]).toContain(date)
-    })
+      const rows = html.split('<tbody>')[1].split('</tr>').slice(0, 3)
+      const date = new Date(results[0].createdAt).toLocaleDateString(locale)
+      const medals = ['🥇', '🥈', '#4']
+      medals.forEach((medal, i) => {
+        expect(rows[i]).toContain(`<td>${medal}<span class="social-table-of">/4</span></td>`)
+        expect(rows[i]).toContain(`<td class="lb-wpm">${results[i].wpm}</td>`)
+        expect(rows[i]).toContain(`<td>${results[i].accuracy}%</td>`)
+        expect(rows[i]).toContain(`<td class="profile-label-cap">${level}</td>`)
+        expect(rows[i]).toContain(date)
+      })
+    },
+  )
+
+  it('AC-01 drops the old unaccented and English labels in vi', () => {
+    const html = renderToStaticMarkup(<RaceHistory lang="vi" results={results} />)
+    const labels = html.split('<tbody>')[0]
+    for (const old of ['Lich su dua', 'Thu hang', 'Ngay', 'Acc', 'Level']) {
+      expect(labels).not.toContain(old)
+    }
+  })
+
+  it.each(['vi', 'en'] as const)('AC-03 shows an unknown level as is in %s', (lang) => {
+    const odd = { ...results[0], room: { level: 'expert', _count: { results: 4 } } }
+    const html = renderToStaticMarkup(<RaceHistory lang={lang} results={[odd]} />)
+    expect(html).toContain('<td class="profile-label-cap">expert</td>')
   })
 
   it('AC-05 renders nothing without results', () => {
     expect(renderToStaticMarkup(<RaceHistory lang="vi" results={[]} />)).toBe('')
   })
 
+  it('AC-05 LevelRecords never compares lang', () => {
+    const path = fileURLToPath(new URL('../LevelRecords.tsx', import.meta.url))
+    expect(readFileSync(path, 'utf8')).not.toContain('lang === ')
+  })
+
   it.each(['../RaceHistory.tsx', '../../../app/(social)/profile/[id]/page.tsx'])(
-    'AC-06 %s compares lang only to pick a date locale',
+    'AC-05 %s compares lang only to pick a date locale',
     (path) => {
       const source = readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8')
       const all = source.match(/lang === /g) ?? []
