@@ -34,7 +34,7 @@ Mục tiêu: chỉ sửa code e2e, không đụng code ứng dụng.
 Nếu chỉ xoá lệnh chờ thì dễ chập chờn. Nếu ngồi chờ animation tự hết thì chỉ bớt được khoảng 0,26 giây mỗi lần, không đạt 15 giây. Vì vậy cho animation vào màn kết thúc ngay.
 
 Các bước:
-1. Tạo `docs/plans/20261225-e2e-fx-combo-bo-cho-cung.md` theo `_template.md`, trạng thái `approved`.
+1. Tạo `docs/plans/20261225-e2e-fx-combo-bo-lenh-cho-cung.md` theo `_template.md`, trạng thái `approved`.
 2. TRƯỚC khi sửa, chạy file `fx-combo.spec.ts` và ghi tổng thời gian. Chạy một lượt làm nóng trước, không lấy số của lượt đó.
 3. Trong `e2e/helpers/fx.ts` thêm hàm export `waitForGameReady(page: Page)`, làm lần lượt:
    - chờ `.word-display .char` đầu tiên hiện;
@@ -45,7 +45,7 @@ Các bước:
 4. Trong `setup` của `fx-combo.spec.ts`, thay dòng chờ `.char` và `waitForTimeout(900)` bằng `await waitForGameReady(page)`, giữ `startCustomText` ngay sau. Không sửa gì khác trong file.
 5. Chạy lại 3 lần liên tiếp, ghi số trước và sau vào mục Cách kiểm của file plan và mô tả PR.
 
-Ngoài phạm vi: `kr-perf.spec.ts` giữ nguyên, vì 800ms ở đó chỉ chạy một lần và là khoảng lắng trước khi đo long task dưới CPU throttle. Không sửa `startCustomText` trong `hf.ts` (nhiều spec dùng chung) và 
+Ngoài phạm vi: `kr-perf.spec.ts` giữ nguyên, vì 800ms ở đó chỉ chạy một lần và là khoảng lắng trước khi đo long task dưới CPU throttle. Không sửa `startCustomText` trong `hf.ts` (nhiều spec dùng chung).
 
 ## Cách kiểm thử
 
@@ -73,7 +73,7 @@ Cả lệnh giảm khoảng 16,4 đến 17,0 giây. Không có ca failed, flaky 
 - Mỗi ca chạy trong một browser mới, qua một config tạm không commit, nên số tuyệt đối gồm cả thời gian mở browser.
 - `E2E_SERVER_CMD='node --import tsx server.ts'` và `WATCHPACK_POLLING=true`.
 
-Chưa chạy đạt bằng `playwright.config.ts` gốc; cần chạy lại ở máy không có sandbox để xác nhận AC-03 và AC-04.
+AC-03 và AC-04 CHƯA được xác nhận: chưa có lần chạy đạt nào bằng `playwright.config.ts` gốc, và mức giảm đo được chỉ hơn ngưỡng 15 giây khoảng 1,4 giây. Workflow CI không chạy e2e, nên cần người chạy ở máy không có sandbox, theo bước 2 và 3 ở trên (bản gốc là commit `49a1054`), rồi ghi số vào đây trước khi merge.
 
 ## Rủi ro
 
@@ -85,3 +85,4 @@ Chưa chạy đạt bằng `playwright.config.ts` gốc; cần chạy lại ở 
 ## Lịch sử
 
 - 2026-12-25 05:21: sửa tên file plan trong mục File thay đổi cho khớp file Hub tạo; thêm trạng thái và kết quả đo. Hướng làm không đổi.
+- 2026-12-25 11:05: theo nhận xét PR, sửa tên file plan ở bước 1, bỏ chữ thừa ở câu cụt trong mục Ngoài phạm vi, ghi rõ AC-03 và AC-04 còn chờ đo bằng config gốc. Hướng làm không đổi.
