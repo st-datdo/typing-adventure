@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, use } from 'react'
+import Link from 'next/link'
 import { apiClient } from '@/lib/api/client'
 import { MinAccuracyField } from '@/components/admin/MinAccuracyField'
 
@@ -276,6 +277,13 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
                       {s.lastPlayDate ? new Date(s.lastPlayDate).toLocaleDateString() : 'Never'}
                     </td>
                     <td>
+                      <Link
+                        href={`/report?student=${encodeURIComponent(s.userId)}`}
+                        className="admin-btn admin-btn-sm"
+                        style={{ marginRight: 8 }}
+                      >
+                        Report
+                      </Link>
                       <button
                         className="admin-btn admin-btn-danger admin-btn-sm"
                         onClick={() => removeStudent(s.userId)}

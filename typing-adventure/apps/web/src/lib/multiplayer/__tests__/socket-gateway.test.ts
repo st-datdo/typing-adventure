@@ -1,18 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const db = vi.hoisted(() => ({
-  findUnique: vi.fn(),
-  create: vi.fn(),
-  update: vi.fn(),
-  upsert: vi.fn(),
+  findMany: vi.fn(),
+  transaction: vi.fn(),
+  roomUpsert: vi.fn(),
+  resultDeleteMany: vi.fn(),
+  resultCreateMany: vi.fn(),
 }))
 
 vi.mock('@typing-adventure/db', () => ({
   prisma: {
-    raceRoom: { findUnique: db.findUnique, create: db.create, update: db.update },
-    raceResult: { upsert: db.upsert },
+    user: { findMany: db.findMany },
+    $transaction: db.transaction,
   },
 }))
+
+const tx = {
+  raceRoom: { upsert: db.roomUpsert },
+  raceResult: { deleteMany: db.resultDeleteMany, createMany: db.resultCreateMany },
+}
 
 type Emitted = { event: string; data: unknown }
 type RoomEmitted = Emitted & { room: string }
@@ -110,10 +116,13 @@ beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
   vi.useFakeTimers()
-  db.findUnique.mockResolvedValue(null)
-  db.create.mockResolvedValue({ id: 'db_room' })
-  db.update.mockResolvedValue({})
-  db.upsert.mockResolvedValue({})
+  db.findMany.mockImplementation(async (args: { where: { id: { in: string[] } } }) =>
+    args.where.id.in.map((id) => ({ id })),
+  )
+  db.transaction.mockImplementation((run: (client: typeof tx) => Promise<unknown>) => run(tx))
+  db.roomUpsert.mockResolvedValue({ id: 'db_room' })
+  db.resultDeleteMany.mockResolvedValue({ count: 0 })
+  db.resultCreateMany.mockResolvedValue({ count: 0 })
 })
 
 afterEach(() => {
@@ -122,13 +131,14 @@ afterEach(() => {
 })
 
 describe('socket gateway', () => {
-  it('MP-03 logs a failed race save with console.error once and still emits race_end', async () => {
-    db.findUnique.mockRejectedValue(new Error('db down'))
+  it('AC-06 MP-03 logs a failed race save with console.error once and still emits race_end', async () => {
+    db.transaction.mockRejectedValue(new Error('db down'))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     const { roomEmits, roomId } = await finishedRace()
 
     expect(eventsFor(roomEmits, roomId, 'race_end')).toHaveLength(1)
+    expect(db.transaction).toHaveBeenCalledTimes(1)
     expect(errorSpy).toHaveBeenCalledTimes(1)
     const logged = errorSpy.mock.calls[0]?.map((arg) => String(arg)).join(' ') ?? ''
     expect(logged).toContain(roomId)
