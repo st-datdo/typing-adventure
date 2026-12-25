@@ -80,3 +80,7 @@ Nghe thử nếu có máy phù hợp: Cài đặt > Trợ năng > bật đọc h
 - Gõ rất nhanh thì câu bị ngắt liên tục, bé có thể chỉ nghe đoạn đầu; đây là hành vi mong muốn để không dồn hàng đợi.
 - Cách phát âm chữ cái đơn tuỳ giọng của hệ điều hành; test chỉ kiểm nội dung gửi đi, không kiểm chất lượng giọng.
 - useSpeech tạo engine riêng cho mỗi nơi gọi nhưng dùng chung window.speechSynthesis, nên gọi cancel sai lúc sẽ cắt tiếng của chế độ khác.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/components/settings/ToggleField.tsx`
