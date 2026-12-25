@@ -260,6 +260,16 @@ export {
 } from './daily'
 export type { DailyKeyEvent } from './daily'
 export { getDayKeyStart, getDayStart, getWeekStart, getRecentDayKeys } from './day-range'
+export { REPORT_PERIODS, getReportRange, buildProgressReport } from './progress-report'
+export type {
+  ReportPeriod,
+  ReportDayRow,
+  ReportDates,
+  ReportRange,
+  ReportStats,
+  ReportDelta,
+  ProgressReport,
+} from './progress-report'
 
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
 

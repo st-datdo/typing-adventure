@@ -1,47 +1,14 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { t } from '@typing-adventure/i18n'
 import type { Lang } from '@typing-adventure/game-engine'
+import { useVoiceStatus } from '@/hooks/useVoiceStatus'
 import { useSettingsStore } from '@/stores/settings-store'
+import { ReadGuideFieldView } from './ReadGuideField'
+import { ToggleField } from './ToggleField'
 
 const GROUP_ID = 'set-a11y-label'
-
-interface ToggleFieldProps {
-  id: string
-  lang: Lang
-  label: string
-  desc: string
-  checked: boolean
-  onChange: (value: boolean) => void
-}
-
-function ToggleField({ id, lang, label, desc, checked, onChange }: ToggleFieldProps) {
-  return (
-    <div>
-      <div className="ui-label" id={`${id}-label`}>
-        {label}
-      </div>
-      <div className="ta-hint" id={`${id}-desc`}>
-        {desc}
-      </div>
-      <label className="ta-toggle">
-        <input
-          type="checkbox"
-          aria-labelledby={`${id}-label`}
-          aria-describedby={`${id}-desc`}
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span className="ta-toggle-track">
-          <span className="ta-toggle-thumb" />
-        </span>
-        <span className="ta-toggle-label">
-          {checked ? t(lang, 'toggleOn') : t(lang, 'toggleOff')}
-        </span>
-      </label>
-    </div>
-  )
-}
 
 interface AccessibilityFieldsViewProps {
   lang: Lang
@@ -49,6 +16,7 @@ interface AccessibilityFieldsViewProps {
   onReadableFontChange: (value: boolean) => void
   highContrast: boolean
   onHighContrastChange: (value: boolean) => void
+  children?: ReactNode
 }
 
 export function AccessibilityFieldsView({
@@ -57,6 +25,7 @@ export function AccessibilityFieldsView({
   onReadableFontChange,
   highContrast,
   onHighContrastChange,
+  children,
 }: AccessibilityFieldsViewProps) {
   return (
     <div className="ta-field" role="group" aria-labelledby={GROUP_ID}>
@@ -80,6 +49,7 @@ export function AccessibilityFieldsView({
           checked={highContrast}
           onChange={onHighContrastChange}
         />
+        {children}
       </div>
     </div>
   )
@@ -91,6 +61,9 @@ export function AccessibilityFields() {
   const setReadableFont = useSettingsStore((s) => s.setReadableFont)
   const highContrast = useSettingsStore((s) => s.highContrast)
   const setHighContrast = useSettingsStore((s) => s.setHighContrast)
+  const readGuide = useSettingsStore((s) => s.readGuide)
+  const setReadGuide = useSettingsStore((s) => s.setReadGuide)
+  const voiceStatus = useVoiceStatus(lang)
   return (
     <AccessibilityFieldsView
       lang={lang}
@@ -98,6 +71,13 @@ export function AccessibilityFields() {
       onReadableFontChange={setReadableFont}
       highContrast={highContrast}
       onHighContrastChange={setHighContrast}
-    />
+    >
+      <ReadGuideFieldView
+        lang={lang}
+        checked={readGuide}
+        voiceStatus={voiceStatus}
+        onChange={setReadGuide}
+      />
+    </AccessibilityFieldsView>
   )
 }

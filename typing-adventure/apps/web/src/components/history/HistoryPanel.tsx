@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { currentDayStreak, getDailyKey } from '@typing-adventure/game-engine'
@@ -96,6 +97,10 @@ export function HistoryPanel({ onClose }: HistoryPanelProps) {
               {tReplace(lang, 'wordsTyped', records.totalWords)}
             </span>
           </div>
+
+          <Link href="/report" className="ui-btn ui-btn--sm ui-btn--block">
+            {t(lang, 'reportOpen')}
+          </Link>
 
           {/* Chart */}
           {chartData.length >= 2 ? (
