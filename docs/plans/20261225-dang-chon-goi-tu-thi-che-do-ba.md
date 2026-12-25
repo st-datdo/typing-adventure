@@ -61,3 +61,7 @@ Kiểm tay: chọn một gói từ ở classic, sang Bài học, chọn bài th�
 - Có một test cũ bị đổi kỳ vọng có chủ đích (gói từ thắng lesson); phần challenge của test đó phải được giữ.
 - Đề sinh ngẫu nhiên: test chỉ kiểm tập ký tự hoặc tập từ, không so chuỗi cụ thể.
 - Ẩn ô gói từ trong bài học nghĩa là muốn đổi gói phải sang chế độ khác. Đây là chủ đích, vì gói không có tác dụng trong bài học.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/packages/game-engine/src/__tests__/lesson-passages.test.ts`
