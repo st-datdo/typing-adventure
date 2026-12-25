@@ -89,4 +89,22 @@ describe('typing test store', () => {
     expect(after.history).toHaveLength(0)
     expect(after.records).toEqual(before.records)
   })
+
+  it('AC-01 clearAll drops the bests, the result and the finished run', () => {
+    play('medium', 150, 0, 60_000)
+    expect(st().bests.medium).toBeDefined()
+    expect(st().result).not.toBeNull()
+
+    st().clearAll()
+
+    expect(st().bests).toEqual({})
+    expect(st().result).toBeNull()
+    expect(st().gameState).toMatchObject({
+      level: 'easy',
+      text: TYPING_TEST_PASSAGES.easy,
+      currentIndex: 0,
+      startTime: null,
+      isFinished: false,
+    })
+  })
 })

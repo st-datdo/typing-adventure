@@ -1,0 +1,176 @@
+.report-page {
+  max-width: 800px;
+}
+
+.report-periods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.report-print {
+  align-self: center;
+}
+
+.report-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.progress-report {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: var(--kr-card);
+  color: var(--kr-fg);
+  border: var(--kr-border-w) solid var(--kr-edge);
+  border-radius: var(--kr-radius-lg);
+}
+
+.progress-report__head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.progress-report__head > div {
+  min-width: 0;
+}
+
+.progress-report__avatar {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.progress-report__title,
+.progress-report__name,
+.progress-report__dates,
+.progress-report__compare,
+.progress-report__note {
+  margin: 0;
+}
+
+.progress-report__title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--kr-fg-muted);
+}
+
+.progress-report__name {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.progress-report__dates,
+.progress-report__note {
+  color: var(--kr-fg-muted);
+}
+
+.progress-report__stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.progress-report__stat {
+  padding: 16px;
+  background: var(--kr-card-soft);
+  border: 2px solid var(--kr-edge);
+  border-radius: var(--kr-radius-md);
+}
+
+.progress-report__stat dt {
+  font-weight: 700;
+  color: var(--kr-fg-muted);
+}
+
+.progress-report__stat dd {
+  margin: 0;
+}
+
+.progress-report__value {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.progress-report__delta {
+  font-weight: 700;
+}
+
+.progress-report__compare {
+  font-weight: 700;
+}
+
+.progress-report__note {
+  font-size: 0.9rem;
+}
+
+@media print {
+  @page progress-report {
+    size: A4 portrait;
+    margin: 15mm;
+  }
+
+  html[data-theme]:has(.progress-report) {
+    color-scheme: light;
+    background: #fff;
+  }
+
+  body:has(.progress-report) {
+    page: progress-report;
+    margin: 0;
+    padding: 0;
+    height: auto;
+    min-height: 0;
+    background: #fff;
+  }
+
+  body:has(.progress-report)
+    *:not(.progress-report):not(.progress-report *):not(:has(.progress-report)) {
+    display: none;
+  }
+
+  body *:has(.progress-report) {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-width: none;
+    border: 0;
+    box-shadow: none;
+    background: none;
+    overflow: visible;
+  }
+
+  body:has(.progress-report)::before,
+  body:has(.progress-report)::after,
+  body *:has(.progress-report)::before,
+  body *:has(.progress-report)::after {
+    display: none;
+  }
+
+  .progress-report {
+    --kr-card: #fff;
+    --kr-card-soft: #fff;
+    --kr-fg: #0f172a;
+    --kr-fg-muted: #475569;
+    --kr-edge: #94a3b8;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #0f172a;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

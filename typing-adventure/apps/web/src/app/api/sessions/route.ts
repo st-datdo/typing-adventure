@@ -5,8 +5,14 @@ import { checkSessionPlausibility, getDailyKey, nextDayStreak } from '@typing-ad
 import { getSessionUser } from '@/lib/auth'
 import { ok, err, unauthorized, tooManyRequests } from '@/lib/api-response'
 import { createRateLimiter } from '@/lib/rate-limit'
+import { HISTORY_LIMIT, sessionHistorySelect } from '@/lib/session-history'
 
 const sessionsLimiter = createRateLimiter({ limit: 30, windowMs: 60 * 1000 })
+
+const historyQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(HISTORY_LIMIT).default(20),
+})
 
 const createSessionSchema = z
   .object({
@@ -63,6 +69,7 @@ export async function POST(req: NextRequest) {
         mistakeMap: data.mistakeMap,
         textContent: data.textContent,
       },
+      select: { id: true },
     })
 
     // Update user records
@@ -94,7 +101,7 @@ export async function POST(req: NextRequest) {
     const lastPlayDay = record?.lastPlayDate ? getDailyKey(record.lastPlayDate) : null
     const dayStreak = nextDayStreak(record?.dayStreak ?? 0, lastPlayDay, getDailyKey(now))
 
-    const updatedRecord = await prisma.userRecord.upsert({
+    await prisma.userRecord.upsert({
       where: { userId: user.id },
       update: {
         bestWpm: newBestWpm,
@@ -117,9 +124,10 @@ export async function POST(req: NextRequest) {
         maxDayStreak: 1,
         lastPlayDate: now,
       },
+      select: { id: true },
     })
 
-    return ok({ session, records: updatedRecord })
+    return ok({ id: session.id })
   } catch {
     return err('Failed to save session', 500)
   }
@@ -130,8 +138,12 @@ export async function GET(req: NextRequest) {
   if (!user) return unauthorized()
 
   const url = new URL(req.url)
-  const page = Math.max(1, parseInt(url.searchParams.get('page') ?? '1'))
-  const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit') ?? '20')))
+  const parsed = historyQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+  if (!parsed.success) {
+    return err(parsed.error.errors[0].message)
+  }
+
+  const { page, limit } = parsed.data
   const offset = (page - 1) * limit
 
   try {
@@ -141,6 +153,7 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: 'desc' },
         skip: offset,
         take: limit,
+        select: sessionHistorySelect,
       }),
       prisma.gameSession.count({ where: { userId: user.id } }),
     ])

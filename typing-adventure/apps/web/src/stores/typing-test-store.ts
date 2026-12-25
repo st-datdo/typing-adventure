@@ -34,6 +34,7 @@ interface TypingTestActions {
   setStartTime: (time: number) => void
   keypress: (char: string) => boolean
   finish: (now: number) => void
+  clearAll: () => void
 }
 
 export type TypingTestStore = TypingTestState & TypingTestActions
@@ -83,6 +84,8 @@ export const useTypingTestStore = create<TypingTestStore>()(
           }),
         })
       },
+
+      clearAll: () => set({ gameState: createTypingTest('easy'), result: null, bests: {} }),
     }),
     {
       name: 'typingAdventure_typingTest',

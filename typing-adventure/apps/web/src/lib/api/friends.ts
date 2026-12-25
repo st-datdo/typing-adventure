@@ -13,7 +13,7 @@ export interface Friend {
 export interface FriendRequest {
   friendshipId: string
   type: 'received' | 'sent'
-  user: { id: string; name: string | null; avatar: string; email: string }
+  user: { id: string; name: string | null; avatar: string }
   createdAt: string
 }
 
@@ -41,7 +41,5 @@ export function removeFriend(friendshipId: string) {
 }
 
 export function getFriendRequests() {
-  return apiClient<{ received: FriendRequest[]; sent: FriendRequest[] }>(
-    '/api/friends/requests',
-  )
+  return apiClient<{ received: FriendRequest[]; sent: FriendRequest[] }>('/api/friends/requests')
 }
