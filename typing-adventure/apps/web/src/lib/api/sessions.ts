@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { GameSession } from '@typing-adventure/db'
+import type { SessionHistoryItem } from '@/lib/session-history'
 
 interface SaveSessionData {
   gameMode: string
@@ -17,14 +17,14 @@ interface SaveSessionData {
 }
 
 export function saveSession(data: SaveSessionData) {
-  return apiClient<{ session: GameSession; records: unknown }>('/api/sessions', {
+  return apiClient<{ id: string }>('/api/sessions', {
     method: 'POST',
     body: JSON.stringify(data),
   })
 }
 
 export function getHistory(page = 1, limit = 20) {
-  return apiClient<GameSession[]>(`/api/sessions?page=${page}&limit=${limit}`)
+  return apiClient<SessionHistoryItem[]>(`/api/sessions?page=${page}&limit=${limit}`)
 }
 
 export function getStats() {
