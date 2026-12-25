@@ -33,9 +33,16 @@ export function useSpeech() {
     [getEngine],
   )
 
+  const speakGuide = useCallback(
+    (text: string, lang: SpeechLang) => {
+      getEngine().speakGuide(text, lang)
+    },
+    [getEngine],
+  )
+
   const cancel = useCallback(() => {
     getEngine().cancel()
   }, [getEngine])
 
-  return { speakLetter, speakWord, cancel }
+  return { speakLetter, speakWord, speakGuide, cancel }
 }
