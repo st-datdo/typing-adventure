@@ -36,8 +36,9 @@ import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { isImeInput } from '@/lib/ime-detect'
 
-import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
+import { saveSession } from '@/lib/api/sessions'
 import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
+import { syncRecordsOnLogin } from '@/lib/records-sync'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
@@ -181,27 +182,7 @@ export function GameEngine() {
     if (profileLoadedRef.current === userId) return
     profileLoadedRef.current = userId
     void syncAchievementsOnLogin()
-
-    // Load records + history from DB
-    Promise.all([getStats(), getHistory(1, 100)]).then(([statsRes, historyRes]) => {
-      if (!statsRes.success || !statsRes.data) return
-      const serverHistory =
-        historyRes.success && historyRes.data
-          ? historyRes.data.map((s) => ({
-              date: new Date(s.createdAt).toISOString(),
-              level: s.level as Level,
-              wpm: s.wpm,
-              cps: s.cps,
-              accuracy: s.accuracy,
-              time: s.timeSeconds,
-              wordCount: s.wordCount,
-              score: s.score,
-              stars: s.stars,
-              maxCombo: s.maxCombo ?? 0,
-            }))
-          : []
-      recordsStore.loadFromServer(statsRes.data, serverHistory)
-    })
+    void syncRecordsOnLogin()
   }, [session])
 
   // Sign out handler: clear all local stores
