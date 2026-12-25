@@ -151,11 +151,22 @@ describe('getTelexPrompt', () => {
     expect(getTelexPrompt({ ...(await stateFor('tieengs')), gameMode: 'classic' })).toBeNull()
   })
 
-  it('TLX-03 is null when a word pack replaces the lesson words', async () => {
-    const { getTelexPrompt } = await loadWords()
+  it('TLX-03 still shows the lesson words when a word pack is selected', async () => {
+    const { getTelexPrompt, LESSONS } = await loadWords()
     const { createInitialState } = await loadEngine()
-    const pack = createInitialState('lesson', 'easy', 3, FIRST, 60, ['zebra', 'yogurt', 'violin'])
-    expect(getTelexPrompt(pack)).toBeNull()
+    const { telexWords, drills } = LESSONS[FIRST]
+    const state = createInitialState('lesson', 'easy', 3, FIRST, 60, ['zebra', 'yogurt', 'violin'])
+    const keys = state.text.split(' ')[0]
+    expect(drills).toContain(keys)
+    expect(getTelexPrompt(state)).toEqual({
+      word: telexWords![drills!.indexOf(keys)],
+      keys,
+      typed: 0,
+    })
+  })
+
+  it('TLX-03 is null when the text has a word outside the lesson', async () => {
+    const { getTelexPrompt } = await loadWords()
     expect(getTelexPrompt(await stateFor('tieengs zebra'))).toBeNull()
   })
 })
