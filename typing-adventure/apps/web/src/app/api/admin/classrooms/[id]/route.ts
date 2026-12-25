@@ -2,6 +2,7 @@ import { prisma } from '@typing-adventure/db'
 import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
 import { safeMistakeMap } from '@/lib/mistake-map'
+import { findRecentSessionsByUser } from '@/lib/recent-sessions-query'
 import { z } from 'zod'
 
 const updateSchema = z.object({
@@ -47,17 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
             prisma.userRecord.findMany({
               where: { userId: { in: allStudentIds } },
             }),
-            prisma.gameSession.findMany({
-              where: { userId: { in: allStudentIds } },
-              orderBy: { createdAt: 'desc' },
-              take: allStudentIds.length * 20,
-              select: {
-                userId: true,
-                wpm: true,
-                accuracy: true,
-                createdAt: true,
-              },
-            }),
+            findRecentSessionsByUser(allStudentIds),
             prisma.gameSession.aggregate({
               _avg: { wpm: true, accuracy: true },
               where: {
@@ -77,13 +68,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // Index records by userId
     const recordMap = new Map(records.map((r) => [r.userId, r]))
 
-    // Group recent sessions by userId, limit 20 per student
+    // Group recent sessions by userId
     const sessionsByUser = new Map<string, { wpm: number; accuracy: number; date: Date }[]>()
     for (const s of allRecentSessions) {
       const list = sessionsByUser.get(s.userId) ?? []
-      if (list.length < 20) {
-        list.push({ wpm: s.wpm, accuracy: s.accuracy, date: s.createdAt })
-      }
+      list.push({ wpm: s.wpm, accuracy: s.accuracy, date: s.createdAt })
       sessionsByUser.set(s.userId, list)
     }
 
