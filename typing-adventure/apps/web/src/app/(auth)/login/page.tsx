@@ -1,14 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { signIn } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { t } from '@typing-adventure/i18n'
+import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { TopBar } from '@/components/ui/TopBar'
+import { safeCallbackPath, withCallback } from '@/lib/callback-path'
 import { useSettingsStore } from '@/stores/settings-store'
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter()
+  const callbackPath = safeCallbackPath(useSearchParams().get('callbackUrl'))
   const lang = useSettingsStore((s) => s.lang)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -32,7 +35,7 @@ export default function LoginPage() {
       } else if (result?.error) {
         setError('Email hoặc mật khẩu không đúng')
       } else {
-        router.push('/')
+        router.push(callbackPath)
         router.refresh()
       }
     } catch {
@@ -92,7 +95,7 @@ export default function LoginPage() {
         <button
           type="button"
           className="ui-btn ui-btn--block"
-          onClick={() => signIn('google', { callbackUrl: '/' })}
+          onClick={() => signIn('google', { callbackUrl: callbackPath })}
         >
           🌐 Đăng nhập với Google
         </button>
@@ -102,9 +105,17 @@ export default function LoginPage() {
         </p>
 
         <p className="auth-link">
-          Chưa có tài khoản? <a href="/register">Đăng ký ngay</a>
+          Chưa có tài khoản? <a href={withCallback('/register', callbackPath)}>Đăng ký ngay</a>
         </p>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <LoginForm />
+    </Suspense>
   )
 }
