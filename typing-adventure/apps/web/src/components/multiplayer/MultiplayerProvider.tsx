@@ -11,7 +11,7 @@ import {
 } from 'react'
 import { useSession } from 'next-auth/react'
 import { getSocket, disconnectSocket, type GameSocket } from '@/lib/multiplayer/socket-client'
-import { applyPlayerFinished } from '@/lib/multiplayer/player-updates'
+import { applyPlayerFinished, applyProgressUpdate } from '@/lib/multiplayer/player-updates'
 import type { RoomStatus, RoomPlayerDTO, RaceResultData } from '@/lib/multiplayer/types'
 
 export interface MultiplayerState {
@@ -170,13 +170,11 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
         }))
       })
 
-      socket.on('progress_update', ({ userId: uid, currentIndex, wpm, accuracy }) => {
-        setState((s) => ({
-          ...s,
-          players: s.players.map((p) =>
-            p.userId === uid ? { ...p, currentIndex, wpm, accuracy } : p,
-          ),
-        }))
+      socket.on('progress_update', (update) => {
+        setState((s) => {
+          const players = applyProgressUpdate(s.players, update)
+          return players === s.players ? s : { ...s, players }
+        })
       })
 
       socket.on('player_finished', ({ userId: uid, wpm, accuracy }) => {
