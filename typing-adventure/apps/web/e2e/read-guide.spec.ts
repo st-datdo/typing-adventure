@@ -190,6 +190,16 @@ test('AC-03 a wrong key in block mode is not read again', async ({ page }) => {
   expect((await speech(page)).spoken).toEqual(before.spoken)
 })
 
+test('AC-03 restarting before the first key reads the same key again', async ({ page }) => {
+  await boot(page)
+  const before = await speech(page)
+  await page.getByRole('button', { name: 'Chơi lại từ đầu' }).click()
+  await expect.poll(async () => (await speech(page)).spoken.length).toBe(before.spoken.length + 1)
+  const after = await speech(page)
+  expect(after.spoken.at(-1)?.text).toBe('Phím f, ngón trỏ trái')
+  expect(after.queue).toBe(1)
+})
+
 test('AC-02 a mistake that must be erased reads the Backspace key', async ({ page }) => {
   await boot(page, { errorMode: 'fix1' })
   await typeText(page, 'q')

@@ -248,6 +248,7 @@ export {
   replayDailyRun,
 } from './daily'
 export type { DailyKeyEvent } from './daily'
+export { getDayKeyStart, getDayStart, getWeekStart, getRecentDayKeys } from './day-range'
 
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
 

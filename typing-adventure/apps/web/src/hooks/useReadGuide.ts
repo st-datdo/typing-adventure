@@ -24,7 +24,7 @@ export function useReadGuide({ gameState, paused }: ReadGuideOptions) {
   const ready = useReadGuideReady()
   const lang = useSettingsStore((s) => s.lang)
   const { speakGuide, cancel } = useSpeech()
-  const { currentIndex } = gameState
+  const { currentIndex, wordBoundaries } = gameState
 
   const text =
     ready && !paused && !gameState.isFinished
@@ -40,5 +40,5 @@ export function useReadGuide({ gameState, paused }: ReadGuideOptions) {
     if (text === null) return
     speakGuide(text, lang)
     return cancel
-  }, [text, currentIndex, lang, speakGuide, cancel])
+  }, [text, currentIndex, wordBoundaries, lang, speakGuide, cancel])
 }
