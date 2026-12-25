@@ -7,6 +7,7 @@ import { BREAK_MINUTE_OPTIONS } from '@typing-adventure/game-engine'
 import { GhostField } from './GhostField'
 import { ErrorModeField } from './ErrorModeField'
 import { AccessibilityFields } from './AccessibilityFields'
+import { HideFromLeaderboardField } from './HideFromLeaderboardField'
 import type { Theme, KeyboardCase, SpeechRate, AgeGroup } from '@typing-adventure/game-engine'
 import { DAILY_GOAL_MAX, DAILY_GOAL_MIN, DAILY_GOAL_STEP } from '@typing-adventure/game-engine'
 
@@ -146,6 +147,7 @@ export function SettingsPanel({ onClose, onOpenAchievements, onOpenPosture }: Se
           <GhostField />
           <ErrorModeField />
           <AccessibilityFields />
+          <HideFromLeaderboardField />
 
           <div className="ta-field">
             <label className="ui-label" htmlFor="set-case">

@@ -48,6 +48,7 @@ import {
   isLockedByGoal,
   isModeAllowed,
   resolveGhostWpm,
+  sessionModeOf,
   supportsGhost,
 } from '@typing-adventure/game-engine'
 import { useAccuracyGoalStore } from '@/stores/accuracy-goal-store'
@@ -197,7 +198,7 @@ export function GameEngine() {
     if (!result || !showCelebration || !session) return
     setSyncStatus('syncing')
     saveSession({
-      gameMode: gameState.gameMode,
+      gameMode: sessionModeOf(gameState),
       level: gameState.level,
       wpm: result.wpm,
       cps: result.cps,

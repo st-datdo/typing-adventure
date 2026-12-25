@@ -132,6 +132,20 @@ describe('syncRecordsOnLogin', () => {
     expect(urls).toContain('/api/sessions?page=1&limit=100')
   })
 
+  it('AC-06 marks practice games loaded from the server', async () => {
+    const latest = rows.slice(-3)
+    const modes = ['custom', 'weakPractice', 'lesson']
+    latest.forEach((row, i) => (row.gameMode = modes[i]))
+    try {
+      const { syncRecordsOnLogin, useRecordsStore } = await load()
+      await syncRecordsOnLogin()
+      const { history } = useRecordsStore.getState()
+      expect(history.slice(0, 4).map((h) => h.practice)).toEqual([undefined, true, true, undefined])
+    } finally {
+      latest.forEach((row) => (row.gameMode = 'classic'))
+    }
+  })
+
   it('AC-06 keeps local data when stats fail', async () => {
     const { syncRecordsOnLogin, useRecordsStore } = await load()
     useRecordsStore.getState().addHistory({

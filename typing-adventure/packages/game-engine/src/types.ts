@@ -1,6 +1,8 @@
 export type Level = 'easy' | 'medium' | 'hard'
 export type SoundMode = 'default' | 'character' | 'word'
 export type GameMode = 'classic' | 'lesson' | 'timeAttack' | 'challenge'
+export type PracticeKind = 'custom' | 'weak'
+export type SessionMode = GameMode | 'custom' | 'weakPractice'
 export type KeyboardCase = 'lower' | 'upper'
 export type Theme = 'dark' | 'light' | 'colorful'
 export type SpeechRate = 'slow' | 'normal' | 'fast'
@@ -186,6 +188,7 @@ export interface GameState {
   lessonIndex: number
   errorMode?: ErrorMode
   wrongIndices?: number[]
+  practice?: PracticeKind
 }
 
 export interface GameResult {
@@ -245,6 +248,7 @@ export interface HistoryEntry {
   score: number
   stars: number
   maxCombo: number
+  practice?: boolean
 }
 
 export interface AchievementDef {

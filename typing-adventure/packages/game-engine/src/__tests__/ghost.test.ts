@@ -101,6 +101,23 @@ describe('ghost', () => {
     expect(resolveGhostWpm('last', 'easy', records(), [])).toBeNull()
   })
 
+  it('AC-06 last and average skip practice games before taking the window', () => {
+    const practice = (wpm: number): HistoryEntry => ({ ...entry('easy', wpm), practice: true })
+    const h = [
+      practice(150),
+      practice(150),
+      entry('easy', 10),
+      practice(150),
+      practice(150),
+      practice(150),
+      entry('easy', 20),
+    ]
+    expect(resolveGhostWpm('last', 'easy', records(), h)).toBe(10)
+    expect(resolveGhostWpm('average', 'easy', records(), h)).toBe(15)
+    expect(resolveGhostWpm('last', 'easy', records(), [practice(150)])).toBeNull()
+    expect(resolveGhostWpm('average', 'easy', records(), [practice(150)])).toBeNull()
+  })
+
   it('GR-03 ghostIndex converts wpm and elapsed time to a clamped char index', () => {
     expect(ghostIndex(60, 2, 50)).toBe(10)
     expect(ghostIndex(60, 100, 50)).toBe(50)

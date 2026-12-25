@@ -15,6 +15,7 @@ const HISTORY_KEYS = [
   'accuracy',
   'cps',
   'createdAt',
+  'gameMode',
   'level',
   'maxCombo',
   'score',
