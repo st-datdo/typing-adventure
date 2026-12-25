@@ -6,7 +6,12 @@
 **/test-results
 **/playwright-report
 **/coverage
+**/.stryker-tmp
 .git
 *.md
 docker-compose.yml
 deploy
+docs
+apps/web/e2e
+apps/web/playwright.config.ts
+packages/game-engine/reports

@@ -14,10 +14,11 @@ Kiến trúc: 1 VPS Ubuntu 24.04 chạy Docker Compose gồm `caddy` (HTTPS, c�
 
 | File | Vai trò |
 |---|---|
-| `Dockerfile` | Build app với `NEXT_PUBLIC_*` truyền qua `--build-arg`, chạy `node --import tsx server.ts` (có Socket.IO) |
+| `Dockerfile` | Build app với `NEXT_PUBLIC_*` truyền qua `--build-arg`, chạy `node --import tsx server.ts` (có Socket.IO). Tầng chạy thật chỉ có dependency production, `.next` và mã nguồn cần lúc chạy |
 | `deploy/docker-compose.prod.yml` | `postgres`, `web`, `caddy`, `migrate` (profile `tools`) |
 | `deploy/Caddyfile` | HTTPS tự động, redirect `www`, đặt `X-Real-IP` cho rate-limit |
 | `deploy/.env.prod.example` | Mẫu `.env` trên VPS |
+| `deploy/check-image.sh` | Kiểm image trước khi deploy: nội dung, migrate, seed, web, Socket.IO, dung lượng |
 | `deploy/backup.sh` | `pg_dump` → gzip, giữ 7 bản local, đẩy R2 nếu có `BACKUP_REMOTE` |
 | `deploy/bootstrap-vps.sh` | Swap, Docker, ufw, user `deploy`, tắt đăng nhập SSH bằng mật khẩu, cron backup |
 | `../.github/workflows/deploy.yml` | Bấm chạy tay: build → push GHCR → copy file deploy → migrate → restart → smoke test |
@@ -85,7 +86,7 @@ So fingerprint của `ssh-keyscan` với fingerprint trong console nhà cung c�
 
 ### 7. Deploy lần đầu
 1. Actions → **Deploy** → Run workflow (để trống `image_tag`). Workflow build image, đẩy lên GHCR, chạy `prisma migrate deploy`, khởi động lại, chờ HTTPS và handshake Socket.IO trả lời.
-2. GitHub → Packages → `typing-adventure` → Package settings → **Change visibility → Public**. Package private trên gói free chỉ có 500MB, image vượt mức này sẽ bị tính tiền. Image không chứa secret (`.dockerignore` loại mọi `.env*`).
+2. GitHub → Packages → `typing-adventure` → Package settings → **Change visibility → Public**. Package private trên gói free chỉ có 500MB cho tổng mọi tag và `buildcache` (cache giữ cả tầng build), nên vẫn dễ vượt dù image chạy thật đã gọn hơn. Image không chứa secret (`.dockerignore` loại mọi `.env*`).
 3. Seed 1 lần (seed dùng `upsert`, chạy lại không nhân đôi dữ liệu):
    ```bash
    ssh deploy@<IP>
@@ -108,6 +109,16 @@ ssh deploy@<IP> 'cd typing-adventure && docker compose -f docker-compose.prod.ym
 ssh deploy@<IP> 'typing-adventure/backup.sh'
 ```
 Thủ công: đăng ký + đăng nhập (mật khẩu và Google), chơi 1 ván và thấy record lưu trên server, 2 trình duyệt vào cùng 1 phòng race, sai mật khẩu 11 lần thì bị chặn.
+
+## Kiểm image trên máy mình
+Cần Docker, chạy từ gốc repo. Làm bước này khi sửa `Dockerfile`, `.dockerignore` hoặc dependency:
+```bash
+docker build --platform linux/amd64 -t ta-web:after typing-adventure
+bash typing-adventure/deploy/check-image.sh ta-web:after
+```
+Script tạo Postgres và network tạm, chạy migrate, seed 2 lần, khởi động web với giới hạn RAM như production rồi tự dọn. Một kiểm tra sai thì mã thoát khác 0. Thêm image cũ làm tham số thứ hai để bắt buộc image mới nhỏ hơn ít nhất 40% (đổi mức bằng `MIN_REDUCTION`).
+
+Gói cần lúc chạy phải nằm trong `dependencies`. `tsx`, `typescript` (Next đọc `next.config.ts`) và `prisma` thuộc nhóm này, đừng chuyển về `devDependencies`.
 
 ## Vận hành
 
