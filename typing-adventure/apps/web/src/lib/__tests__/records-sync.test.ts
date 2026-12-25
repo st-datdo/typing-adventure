@@ -70,11 +70,13 @@ const STATS = {
 }
 
 let statsBody: unknown
+let historyFails = false
 let urls: string[] = []
 
 beforeEach(() => {
   vi.resetModules()
   statsBody = { success: true, data: STATS }
+  historyFails = false
   urls = []
   const items = new Map<string, string>()
   vi.stubGlobal('window', {
@@ -87,6 +89,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string) => {
     urls.push(url)
     if (url === '/api/sessions/stats') return Response.json(statsBody)
+    if (historyFails) return Response.json({ success: false, error: 'Failed' }, { status: 500 })
     const { GET } = await import('@/app/api/sessions/route')
     return GET(new NextRequest(`http://localhost${url}`))
   })
@@ -118,7 +121,7 @@ const entryOf = (row: Row) => ({
 describe('syncRecordsOnLogin', () => {
   it('AC-01 loads the latest 100 of 120 games, newest first', async () => {
     const { syncRecordsOnLogin, useRecordsStore } = await load()
-    await syncRecordsOnLogin()
+    expect(await syncRecordsOnLogin()).toBe(true)
     const { history, records } = useRecordsStore.getState()
     expect(history).toHaveLength(100)
     expect(history[0]).toEqual(entryOf(rows[119]))
@@ -146,7 +149,7 @@ describe('syncRecordsOnLogin', () => {
     }
   })
 
-  it('AC-06 keeps local data when stats fail', async () => {
+  it.each(['stats', 'history'])('AC-07 keeps local data when %s fail', async (failing) => {
     const { syncRecordsOnLogin, useRecordsStore } = await load()
     useRecordsStore.getState().addHistory({
       date: '2026-01-01T00:00:00.000Z',
@@ -162,11 +165,19 @@ describe('syncRecordsOnLogin', () => {
     })
     useRecordsStore.getState().updateRecords('easy', 20, 90, 10, 300)
     const before = useRecordsStore.getState()
-    statsBody = { success: false, error: 'Failed' }
-    await syncRecordsOnLogin()
+    if (failing === 'stats') statsBody = { success: false, error: 'Failed' }
+    else historyFails = true
+    expect(await syncRecordsOnLogin()).toBe(false)
     const after = useRecordsStore.getState()
     expect(after.records).toEqual(before.records)
     expect(after.history).toEqual(before.history)
     expect(after.history).toHaveLength(1)
+  })
+
+  it('AC-03 does not write when the user is no longer current', async () => {
+    const { syncRecordsOnLogin, useRecordsStore } = await load()
+    expect(await syncRecordsOnLogin(() => false)).toBe(false)
+    expect(useRecordsStore.getState().history).toEqual([])
+    expect(useRecordsStore.getState().records.totalGames).toBe(0)
   })
 })

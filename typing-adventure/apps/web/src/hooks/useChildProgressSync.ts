@@ -9,6 +9,7 @@ import {
 } from '@typing-adventure/game-engine'
 import type { ChildProgress } from '@typing-adventure/game-engine'
 import { getChildProgress, saveChildProgress } from '@/lib/api/progress'
+import { invalidateChildSync, rememberChildSync, syncedChildProgress } from '@/lib/child-sync-cache'
 import { useLittleStore } from '@/stores/little-store'
 import { useGamesStore } from '@/stores/games-store'
 import { useCampaignStore } from '@/stores/campaign-store'
@@ -39,6 +40,10 @@ function apply(data: ChildProgress): void {
   useCampaignStore.getState().applySaved(data.campaign, data.updatedAt)
 }
 
+function hasUnsent(synced: ChildProgress): boolean {
+  return useLittleStore.getState().needsReplace || !sameChildProgress(snapshot(), synced)
+}
+
 function whenHydrated(): Promise<void> {
   const stores = [useLittleStore.persist, useGamesStore.persist, useCampaignStore.persist]
   return Promise.all(
@@ -60,12 +65,18 @@ export function useChildProgressSync(): void {
   const userId = status === 'authenticated' ? (session?.user?.id ?? null) : null
 
   useEffect(() => {
+    if (status === 'unauthenticated') invalidateChildSync()
     if (!userId) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let lastSynced: ChildProgress | null = null
     let pushing = false
     let pushAgain = false
+
+    const markSynced = (progress: ChildProgress) => {
+      lastSynced = progress
+      rememberChildSync(userId, progress)
+    }
 
     const push = async () => {
       if (cancelled) return
@@ -84,6 +95,7 @@ export function useChildProgressSync(): void {
         const server = normalizeChildProgress(res.data)
         const current = snapshot()
         const merged = mergeChildProgress(current, server)
+        rememberChildSync(userId, server)
         lastSynced = merged
         if (!sameChildProgress(current, merged)) apply(merged)
       }
@@ -101,15 +113,18 @@ export function useChildProgressSync(): void {
     }
 
     const onChange = () => {
-      if (lastSynced === null) return
-      if (sameChildProgress(snapshot(), lastSynced) && !useLittleStore.getState().needsReplace)
-        return
-      schedule()
+      if (lastSynced !== null && hasUnsent(lastSynced)) schedule()
     }
 
     const start = async () => {
       await whenHydrated()
       if (cancelled) return
+      const synced = syncedChildProgress(userId)
+      if (synced && useLittleStore.getState().owner === userId) {
+        lastSynced = synced
+        if (hasUnsent(synced)) void push()
+        return
+      }
       const res = await getChildProgress()
       if (cancelled || !res.success || !res.data) return
       const server = normalizeChildProgress(res.data)
@@ -119,20 +134,19 @@ export function useChildProgressSync(): void {
       if (otherChild) {
         useLittleStore.getState().clearNeedsReplace()
         apply(server)
-        lastSynced = server
+        markSynced(server)
         return
       }
       if (little.needsReplace) {
-        lastSynced = server
+        markSynced(server)
         void push()
         return
       }
       const local = snapshot()
       const merged = mergeChildProgress(local, server)
       if (!sameChildProgress(local, merged)) apply(merged)
-      lastSynced = server
+      markSynced(server)
       if (!sameChildProgress(merged, server)) void push()
-      else lastSynced = merged
     }
 
     const unsubLittle = useLittleStore.subscribe(onChange)
@@ -147,5 +161,5 @@ export function useChildProgressSync(): void {
       unsubGames()
       unsubCampaign()
     }
-  }, [userId])
+  }, [status, userId])
 }
