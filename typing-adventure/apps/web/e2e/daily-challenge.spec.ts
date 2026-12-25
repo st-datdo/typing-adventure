@@ -167,6 +167,11 @@ test.describe('daily challenge', () => {
     await open(page)
     await expect(board(page).locator('.lb-row--me')).toHaveCount(1)
     await expect(board(page).locator('.lb-row').last()).toContainText('57')
+    const mine = board(page).locator('.lb-row--me')
+    await expect(mine.locator('.lb-score')).toBeVisible()
+    await expect(mine.locator('.lb-score')).toHaveText('943')
+    await expect(board(page).locator('.lb-head > :nth-child(5)')).toBeVisible()
+    await expect(mine.locator('.lb-accuracy')).toBeHidden()
     expect(await noHorizontalScroll(page)).toBe(true)
   })
 
