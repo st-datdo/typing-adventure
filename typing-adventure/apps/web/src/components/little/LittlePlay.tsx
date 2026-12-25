@@ -16,7 +16,9 @@ import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import { useLittleStore } from '@/stores/little-store'
 import { useSettingsStore } from '@/stores/settings-store'
+import { useKeyFlash } from '@/hooks/useKeyFlash'
 import type { LittleVoice } from '@/hooks/useLittleVoice'
+import { useTimers } from '@/hooks/useTimers'
 import { Mascot } from './Mascot'
 import { Burst } from './Burst'
 import { BigKeyboard } from './BigKeyboard'
@@ -45,6 +47,9 @@ function itemEmoji(item: LittleItem): string {
 
 export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
   const lang = useSettingsStore((s) => s.lang)
+  const later = useTimers()
+  const [wrongKey, showWrong] = useKeyFlash(later, WRONG_FLASH_MS)
+  const [pressedKey, showPressed] = useKeyFlash(later, PRESS_FLASH_MS)
   const [game, setGame] = useState<LittleState>(() => {
     const progress = useLittleStore.getState().progress
     return createLittleState(buildLittleSession(progress, Math.random), progress)
@@ -52,19 +57,11 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
   const [paused, setPaused] = useState<Paused | null>(null)
   const [hint, setHint] = useState<0 | 1 | 2>(0)
   const [burst, setBurst] = useState({ id: 0, emoji: '✨' })
-  const [wrongKey, setWrongKey] = useState<{ key: string; id: number } | null>(null)
-  const [pressedKey, setPressedKey] = useState<{ key: string; id: number } | null>(null)
 
   const gameRef = useRef(game)
   const busyUntilRef = useRef(0)
   const lastActivityRef = useRef(0)
   const hintSpokenRef = useRef(0)
-  const flashIdRef = useRef(0)
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
-
-  const later = useCallback((fn: () => void, ms: number) => {
-    timersRef.current.push(setTimeout(fn, ms))
-  }, [])
 
   useEffect(() => {
     lastActivityRef.current = performance.now()
@@ -74,14 +71,6 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
     }, 300)
     return () => clearTimeout(timer)
   }, [voice])
-
-  useEffect(
-    () => () => {
-      timersRef.current.forEach(clearTimeout)
-      timersRef.current = []
-    },
-    [],
-  )
 
   const handleKey = useCallback(
     (raw: string) => {
@@ -98,20 +87,16 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
       gameRef.current = state
       setGame(state)
       const ch = raw.toLowerCase()
-      flashIdRef.current += 1
-      const flashId = flashIdRef.current
 
       if (outcome === 'wrong') {
         voice.sound('boing')
-        setWrongKey({ key: getExpectedChar(before) ?? ch, id: flashId })
-        later(() => setWrongKey((w) => (w?.id === flashId ? null : w)), WRONG_FLASH_MS)
+        showWrong(getExpectedChar(before) ?? ch)
         return
       }
 
       voice.note(ch)
       voice.sound('pop')
-      setPressedKey({ key: ch, id: flashId })
-      later(() => setPressedKey((p) => (p?.id === flashId ? null : p)), PRESS_FLASH_MS)
+      const flashId = showPressed(ch)
       setBurst({ id: flashId, emoji: itemEmoji(item) })
 
       if (outcome === 'char') {
@@ -142,7 +127,7 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
         if (next) voice.prompt(next, false)
       }, pause)
     },
-    [voice, later, onFinish],
+    [voice, later, onFinish, showPressed, showWrong],
   )
 
   const handleKeyRef = useRef(handleKey)

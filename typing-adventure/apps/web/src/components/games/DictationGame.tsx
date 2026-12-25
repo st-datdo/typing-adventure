@@ -20,13 +20,16 @@ import type {
 import { t, tReplace } from '@typing-adventure/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useGamesStore } from '@/stores/games-store'
+import { useKeyFlash } from '@/hooks/useKeyFlash'
 import { useLetterKeys } from '@/hooks/useLetterKeys'
 import type { LittleVoice } from '@/hooks/useLittleVoice'
+import { useTimers } from '@/hooks/useTimers'
 import { BigKeyboard } from '@/components/little/BigKeyboard'
 import { Mascot } from '@/components/little/Mascot'
 import { DictationListModal } from './DictationListModal'
 import { DictationReview } from './DictationReview'
-import { Stars } from './Stars'
+import { GameEnd } from './GameEnd'
+import { GameHeader } from './GameHeader'
 
 const FEEDBACK_MS = 1800
 const FLASH_MS = 400
@@ -42,29 +45,20 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
   const lang = useSettingsStore((s) => s.lang)
   const soundEnabled = useSettingsStore((s) => s.soundEnabled)
   const setSoundEnabled = useSettingsStore((s) => s.setSoundEnabled)
+  const later = useTimers()
+  const [pressed, showPressed] = useKeyFlash(later, FLASH_MS)
   const [phase, setPhase] = useState<Phase>('intro')
   const [customWords, setCustomWords] = useState<string[] | null>(null)
   const [listOpen, setListOpen] = useState(false)
   const [noVoice, setNoVoice] = useState(false)
   const [game, setGame] = useState<DictationState>(() => createDictation(Math.random))
   const [feedback, setFeedback] = useState<DictationAnswer | null>(null)
-  const [pressed, setPressed] = useState<{ key: string; id: number } | null>(null)
   const [result, setResult] = useState<(DictationResult & { newBest: boolean }) | null>(null)
   const gameRef = useRef(game)
   const busyRef = useRef(false)
-  const flashRef = useRef(0)
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
-
-  const later = useCallback((fn: () => void, ms: number) => {
-    timersRef.current.push(setTimeout(fn, ms))
-  }, [])
 
   useEffect(() => {
     setNoVoice(!('speechSynthesis' in window))
-    return () => {
-      timersRef.current.forEach(clearTimeout)
-      timersRef.current = []
-    }
   }, [])
 
   const update = useCallback((next: DictationState) => {
@@ -93,12 +87,9 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
       if (next === before) return
       update(next)
       voice.sound('pop')
-      flashRef.current += 1
-      const id = flashRef.current
-      setPressed({ key, id })
-      later(() => setPressed((p) => (p?.id === id ? null : p)), FLASH_MS)
+      showPressed(key)
     },
-    [phase, voice, later, update],
+    [phase, voice, update, showPressed],
   )
 
   const replay = useCallback(() => {
@@ -175,18 +166,9 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
 
   return (
     <div className="little-screen games-play games-dictation">
-      <header className="little-top">
-        <button
-          type="button"
-          className="little-chip"
-          aria-label={t(lang, 'gameMenu')}
-          onClick={onBack}
-        >
-          ⬅️
-        </button>
-        <h1 className="little-title">🎧 {t(lang, 'gameDictation')}</h1>
+      <GameHeader icon="🎧" title={t(lang, 'gameDictation')} onBack={onBack}>
         <span className="games-counter">{phase === 'intro' ? '' : `${position}/${total}`}</span>
-      </header>
+      </GameHeader>
 
       {phase === 'intro' && (
         <div className="games-intro">
@@ -305,32 +287,18 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
       )}
 
       {phase === 'end' && result && (
-        <div className="games-end">
-          <Mascot mood="happy">
-            {tReplace(lang, 'gameDictationResult', result.correct, result.total)}
-            {result.newBest && (
-              <>
-                <br />
-                🏆 {t(lang, 'gameNewBest')}
-              </>
-            )}
-          </Mascot>
-          <div className="games-end-stars">
-            <Stars n={result.stars} />
-          </div>
+        <GameEnd
+          message={tReplace(lang, 'gameDictationResult', result.correct, result.total)}
+          stars={result.stars}
+          newBest={result.newBest}
+          onAgain={start}
+          onBack={onBack}
+        >
           <p className="dictation-score">
             {tReplace(lang, 'gameDictationAccuracy', result.score, result.charAccuracy)}
           </p>
           <DictationReview mistakes={result.mistakes} />
-          <div className="little-home-actions">
-            <button type="button" className="little-btn little-btn--go" onClick={start}>
-              🔁 {t(lang, 'gameAgain')}
-            </button>
-            <button type="button" className="little-btn little-btn--soft" onClick={onBack}>
-              🎮 {t(lang, 'gameMenu')}
-            </button>
-          </div>
-        </div>
+        </GameEnd>
       )}
 
       {listOpen && (
