@@ -25,7 +25,7 @@ const fontSwitch = (page: Page, group = 'Trợ năng', name = 'Phông chữ dễ
   page.getByRole('group', { name: group }).getByRole('checkbox', { name })
 
 const toggle = (page: Page) =>
-  page.getByRole('group', { name: 'Trợ năng' }).locator('.ta-toggle').click()
+  page.getByRole('group', { name: 'Trợ năng' }).locator('.ta-toggle').first().click()
 
 async function expectFont(page: Page, font: RegExp) {
   const families = await page.evaluate(

@@ -11,7 +11,19 @@ export interface LessonGroup {
 const GROUP_LESSON_IDS: [LessonGroupId, string[]][] = [
   ['grade3', ['home', 'top', 'bottom', 'home-top', 'all']],
   ['grade4', ['numbers-mid', 'numbers-edge', 'passage']],
-  ['extra', ['symbols-basic', 'symbols-shift', 'numbers-real', 'numpad-digits', 'numpad-math']],
+  [
+    'extra',
+    [
+      'symbols-basic',
+      'symbols-shift',
+      'numbers-real',
+      'numpad-digits',
+      'numpad-math',
+      'telex-letters',
+      'telex-tones',
+      'telex-words',
+    ],
+  ],
 ]
 
 export function getLessonGroups(): LessonGroup[] {
