@@ -4,7 +4,6 @@ import { seedSettings, textToType } from './helpers/kr'
 const ZERO = { easy: 0, medium: 0, hard: 0 }
 const RECORDS_KEY = 'typingAdventure_records'
 const TOP_ROW = /^[qwertyuiop\s]+$/
-const HOME_ROW = /^[asdfghjkl\s]+$/
 
 const json = (route: Route, data: unknown, status = 200) =>
   route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
@@ -126,8 +125,9 @@ test.describe('classroom accuracy goal', () => {
       if (!last) await retryButton(page).click()
     }
     await easier.click()
+    await expect(page.locator('#lesson-intro-title')).toHaveText('Home Row')
     await startLesson(page)
-    expect(await textToType(page)).toMatch(HOME_ROW)
+    await expect(page.locator('.celebration-content')).toHaveCount(0)
   })
 
   test('AC-05 a goal of 0 keeps the usual screens', async ({ page }) => {
