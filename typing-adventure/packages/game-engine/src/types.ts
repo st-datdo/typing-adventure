@@ -261,6 +261,7 @@ export interface LessonDef {
   chars: string
   keypad?: 'numpad'
   drills?: string[]
+  passages?: string[]
 }
 
 export interface KeypressResult {

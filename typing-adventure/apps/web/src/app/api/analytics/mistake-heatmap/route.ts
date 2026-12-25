@@ -1,9 +1,6 @@
-import { prisma } from '@typing-adventure/db'
 import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
-import { safeMistakeMap } from '@/lib/mistake-map'
-
-const MAX_SESSIONS = 10_000
+import { sumMistakesByKey } from '@/lib/mistake-heatmap-query'
 
 export async function GET(request: Request) {
   const { error } = await requireAdmin()
@@ -27,22 +24,7 @@ export async function GET(request: Request) {
       startDate.setFullYear(startDate.getFullYear() - 1)
     }
 
-    const sessions = await prisma.gameSession.findMany({
-      where: { createdAt: { gte: startDate } },
-      select: { mistakeMap: true },
-      take: MAX_SESSIONS,
-      orderBy: { createdAt: 'desc' },
-    })
-
-    const aggregate: Record<string, number> = {}
-    for (const session of sessions) {
-      const map = safeMistakeMap(session.mistakeMap)
-      for (const [key, count] of Object.entries(map)) {
-        aggregate[key] = (aggregate[key] ?? 0) + count
-      }
-    }
-
-    return ok(aggregate)
+    return ok(await sumMistakesByKey(startDate))
   } catch {
     return err('Failed to fetch mistake heatmap', 500)
   }

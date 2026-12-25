@@ -1,9 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createInitialState, type GameMode, type GameResult } from '@typing-adventure/game-engine'
+import {
+  LESSONS,
+  createInitialState,
+  type AgeGroup,
+  type GameMode,
+  type GameResult,
+} from '@typing-adventure/game-engine'
 import { tReplace } from '@typing-adventure/i18n'
 import { useRecordsStore } from '@/stores/records-store'
 import { CelebrationModal } from '../CelebrationModal'
+
+const settings = vi.hoisted(() => ({ ageGroup: null as AgeGroup | null }))
+
+vi.mock('@/stores/settings-store', async (importOriginal) => {
+  const { useSettingsStore } = await importOriginal<typeof import('@/stores/settings-store')>()
+  type Settings = ReturnType<typeof useSettingsStore.getState>
+  return {
+    useSettingsStore: <T,>(selector: (s: Settings) => T) =>
+      selector({ ...useSettingsStore.getState(), ageGroup: settings.ageGroup }),
+  }
+})
 
 const result: GameResult = {
   wpm: 31,
@@ -105,6 +122,31 @@ describe('CelebrationModal', () => {
     expect(render('classic')).toMatch(
       /role="dialog"[^>]*tabindex="-1"|tabindex="-1"[^>]*role="dialog"/,
     )
+  })
+
+  describe('speed stats by age group', () => {
+    const passageIndex = LESSONS.findIndex((l) => l.id === 'passage')
+    const wpmStat = '<span class="cstat-val">31</span><span class="cstat-lbl">WPM</span>'
+
+    afterEach(() => {
+      settings.ageGroup = null
+    })
+
+    it('AC-06 the passage lesson shows WPM, accuracy and stars to every age group', () => {
+      for (const ageGroup of ['kid', 'big', null] as const) {
+        settings.ageGroup = ageGroup
+        const html = render('lesson', { lessonIndex: passageIndex })
+        expect(html, String(ageGroup)).toContain(wpmStat)
+        expect(html, String(ageGroup)).toContain('94%')
+        expect(html, String(ageGroup)).toContain('celebration-stars')
+      }
+    })
+
+    it('AC-06 other games still hide WPM from kids', () => {
+      settings.ageGroup = 'kid'
+      expect(render('lesson', { lessonIndex: 0 })).not.toContain('WPM')
+      expect(render('classic', { lessonIndex: passageIndex })).not.toContain('WPM')
+    })
   })
 
   describe('ghost', () => {
