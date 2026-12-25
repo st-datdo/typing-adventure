@@ -55,7 +55,7 @@ export function useGameEngine() {
   useEffect(() => {
     if (result && showCelebration) {
       playComplete()
-      recordFinishedGame(gameState.level, result)
+      recordFinishedGame(gameState.level, result, gameState.practice !== undefined)
       if (gameState.gameMode === 'lesson') {
         useAccuracyGoalStore.getState().recordResult(gameState.lessonIndex, result)
       }
