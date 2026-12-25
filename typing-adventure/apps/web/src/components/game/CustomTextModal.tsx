@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useSettingsStore } from '@/stores/settings-store'
 import { getCustomTextInfo } from '@typing-adventure/game-engine'
-import { t } from '@typing-adventure/i18n'
+import { t, tReplace } from '@typing-adventure/i18n'
 
 interface CustomTextModalProps {
   onStart: (text: string) => void
@@ -31,7 +31,7 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
       >
         <div className="ta-modal-head">
           <h2 id="custom-title" className="ta-modal-title">
-            ✏️ {lang === 'vi' ? 'Nhập văn bản tùy chỉnh' : 'Custom Text'}
+            {t(lang, 'customTitle')}
           </h2>
           <button
             type="button"
@@ -45,29 +45,22 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
         </div>
         <div className="ta-modal-body">
           <label className="ui-label" htmlFor="custom-text">
-            {lang === 'vi'
-              ? 'Nhập đoạn văn bản bạn muốn luyện gõ:'
-              : 'Type any text you want to practice:'}
+            {t(lang, 'customDesc')}
           </label>
           <textarea
             id="custom-text"
             className="ui-input ta-textarea"
-            placeholder={
-              lang === 'vi'
-                ? 'Ví dụ: Con mèo ngồi trên mái nhà...'
-                : 'e.g. The quick brown fox jumps over the lazy dog...'
-            }
+            placeholder={t(lang, 'customPlaceholder')}
             value={text}
             onChange={(e) => setText(e.target.value)}
             autoFocus
           />
           <div className="ta-hint">
-            {info.wordCount} {lang === 'vi' ? 'từ' : 'words'} / {info.charCount}{' '}
-            {lang === 'vi' ? 'ký tự' : 'chars'}
+            {tReplace(lang, 'customCount', info.wordCount, info.charCount)}
           </div>
           <div className="ta-modal-actions">
             <button type="button" className="ui-btn" onClick={onClose}>
-              {lang === 'vi' ? 'Hủy' : 'Cancel'}
+              {t(lang, 'customCancel')}
             </button>
             <button
               type="button"
@@ -75,7 +68,7 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
               onClick={handleStart}
               disabled={!info.canStart}
             >
-              {lang === 'vi' ? 'Bắt đầu luyện' : 'Start Typing'}
+              {t(lang, 'customStart')}
             </button>
           </div>
         </div>
