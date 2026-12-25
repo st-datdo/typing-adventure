@@ -10,18 +10,26 @@ export async function saveRaceResult(
   if (results.length === 0) return
 
   const endedAt = new Date()
-  const existing = await prisma.raceRoom.findUnique({ where: { code: snapshot.code } })
+  const users = await prisma.user.findMany({
+    where: { id: { in: results.map((r) => r.userId) } },
+    select: { id: true },
+  })
+  const existingIds = new Set(users.map((u) => u.id))
+  const savable = results.filter((r) => existingIds.has(r.userId))
 
-  let raceRoomId: string
-  if (existing) {
-    await prisma.raceRoom.update({
-      where: { id: existing.id },
-      data: { status: 'FINISHED', endedAt },
-    })
-    raceRoomId = existing.id
-  } else {
-    const created = await prisma.raceRoom.create({
-      data: {
+  const skipped = results.length - savable.length
+  if (skipped > 0) {
+    console.warn(
+      `[multiplayer] race ${snapshot.code}: skipped ${skipped} result(s) of missing users`,
+    )
+  }
+  if (savable.length === 0) return
+
+  await prisma.$transaction(async (tx) => {
+    const { id: roomId } = await tx.raceRoom.upsert({
+      where: { code: snapshot.code },
+      update: { status: 'FINISHED', endedAt },
+      create: {
         code: snapshot.code,
         text: snapshot.text,
         level: snapshot.level,
@@ -29,21 +37,20 @@ export async function saveRaceResult(
         startedAt: snapshot.startedAt ? new Date(snapshot.startedAt) : null,
         endedAt,
       },
+      select: { id: true },
     })
-    raceRoomId = created.id
-  }
-
-  for (const r of results) {
-    const stats = {
-      wpm: r.wpm,
-      accuracy: r.accuracy,
-      position: r.position,
-      finishTime: r.finishTime,
-    }
-    await prisma.raceResult.upsert({
-      where: { roomId_userId: { roomId: raceRoomId, userId: r.userId } },
-      update: stats,
-      create: { roomId: raceRoomId, userId: r.userId, ...stats },
+    await tx.raceResult.deleteMany({
+      where: { roomId, userId: { in: savable.map((r) => r.userId) } },
     })
-  }
+    await tx.raceResult.createMany({
+      data: savable.map((r) => ({
+        roomId,
+        userId: r.userId,
+        wpm: r.wpm,
+        accuracy: r.accuracy,
+        position: r.position,
+        finishTime: r.finishTime,
+      })),
+    })
+  })
 }
