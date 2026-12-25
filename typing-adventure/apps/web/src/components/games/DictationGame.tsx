@@ -11,7 +11,6 @@ import {
   getDictationResult,
   getDictationSlots,
   getDictationWord,
-  parseDictationWords,
 } from '@typing-adventure/game-engine'
 import type {
   DictationAnswer,
@@ -25,7 +24,7 @@ import { useLetterKeys } from '@/hooks/useLetterKeys'
 import type { LittleVoice } from '@/hooks/useLittleVoice'
 import { BigKeyboard } from '@/components/little/BigKeyboard'
 import { Mascot } from '@/components/little/Mascot'
-import { CustomTextModal } from '@/components/game/CustomTextModal'
+import { DictationListModal } from './DictationListModal'
 import { DictationReview } from './DictationReview'
 import { Stars } from './Stars'
 
@@ -76,8 +75,7 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
   const start = () => {
     if (!soundEnabled) return
     voice.unlockAudio()
-    const words = customWords && customWords.length > 0 ? customWords : undefined
-    const fresh = createDictation(Math.random, words)
+    const fresh = createDictation(Math.random, customWords ?? undefined)
     busyRef.current = false
     update(fresh)
     setFeedback(null)
@@ -199,14 +197,11 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
               🔇 {t(lang, 'gameDictationSoundOff')}
             </p>
           )}
-          {customWords !== null &&
-            (customWords.length > 0 ? (
-              <p className="dictation-list-info">
-                📝 {tReplace(lang, 'gameDictationListCount', customWords.length)}
-              </p>
-            ) : (
-              <p className="dictation-warn">⚠️ {t(lang, 'gameDictationListEmpty')}</p>
-            ))}
+          {customWords !== null && (
+            <p className="dictation-list-info">
+              📝 {tReplace(lang, 'gameDictationListCount', customWords.length)}
+            </p>
+          )}
           <div className="little-home-actions">
             {soundEnabled ? (
               <button type="button" className="little-btn little-btn--go" onClick={start}>
@@ -339,9 +334,11 @@ export function DictationGame({ voice, onBack }: DictationGameProps) {
       )}
 
       {listOpen && (
-        <CustomTextModal
-          onStart={(text) => {
-            setCustomWords(parseDictationWords(text))
+        <DictationListModal
+          lang={lang}
+          initialText={customWords?.join(', ')}
+          onSave={(words) => {
+            setCustomWords(words)
             setListOpen(false)
           }}
           onClose={() => setListOpen(false)}
