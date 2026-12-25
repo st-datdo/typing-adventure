@@ -46,3 +46,4 @@ Trong `typing-adventure/`:
 
 ## Lịch sử
 - v1 2026-12-25 15:34: bản đầu.
+- v2 2026-12-25 15:39: thêm `typing-adventure/packages/game-engine/src/__tests__/engine-setup.test.ts` vì test cũ so khớp toàn bộ state của `createStateFromCustomText`.
