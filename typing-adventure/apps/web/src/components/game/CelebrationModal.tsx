@@ -35,6 +35,8 @@ export function CelebrationModal({
   const lang = useSettingsStore((s) => s.lang)
   const ageGroup = useSettingsStore((s) => s.ageGroup)
   const showSpeed = ageGroup === null || AGE_PROFILES[ageGroup].showSpeedStats
+  const isPassage =
+    gameState.gameMode === 'lesson' && LESSONS[gameState.lessonIndex]?.passages !== undefined
   const records = useRecordsStore((s) => s.records)
 
   const [prevBestWpm] = useState(
@@ -129,16 +131,16 @@ export function CelebrationModal({
             <span className="cstat-lbl">{t(lang, 'lblTimeStat')}</span>
           </div>
           {showSpeed && (
-            <>
-              <div className="cstat">
-                <span className="cstat-val">{result.cps}</span>
-                <span className="cstat-lbl">CPS</span>
-              </div>
-              <div className="cstat">
-                <span className="cstat-val">{result.wpm}</span>
-                <span className="cstat-lbl">WPM</span>
-              </div>
-            </>
+            <div className="cstat">
+              <span className="cstat-val">{result.cps}</span>
+              <span className="cstat-lbl">CPS</span>
+            </div>
+          )}
+          {(showSpeed || isPassage) && (
+            <div className="cstat">
+              <span className="cstat-val">{result.wpm}</span>
+              <span className="cstat-lbl">WPM</span>
+            </div>
           )}
           <div className="cstat">
             <span className="cstat-val">{result.accuracy}%</span>

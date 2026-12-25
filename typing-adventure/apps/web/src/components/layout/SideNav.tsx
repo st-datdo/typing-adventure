@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import {
-  LESSONS,
+  getLessonGroups,
   AGE_PROFILES,
   isDailyGoalMet,
   isLockedByGoal,
@@ -22,7 +22,8 @@ import type { IconName } from '@/components/ui/icons/icons'
 import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
-import { lessonLabel } from '@/lib/lesson-label'
+import { lessonGoal, lessonGroupLabel, lessonLabel } from '@/lib/lesson-label'
+import { WordPackField } from './WordPackField'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
   { value: 'classic', label: 'modeClassic', icon: 'keyCap' },
@@ -182,11 +183,15 @@ export function SideNav({
               onChange={(i) => {
                 if (i !== lessonIndex) onLessonChange(i)
               }}
-              options={LESSONS.map((lesson, i) => ({
-                value: i,
-                label: lessonLabel(lesson, lang),
-                icon: LESSON_ICONS[i] ?? 'book',
-              }))}
+              options={getLessonGroups().flatMap((group) =>
+                group.lessons.map(({ index, lesson }) => ({
+                  value: index,
+                  label: lessonLabel(lesson, lang),
+                  icon: LESSON_ICONS[index] ?? 'book',
+                  hint: lessonGoal(lesson, lang),
+                  group: lessonGroupLabel(group.id, lang),
+                })),
+              )}
             />
           </div>
         )}
@@ -227,26 +232,13 @@ export function SideNav({
           />
         </div>
 
-        {wordPacks.length > 0 && (
-          <div className="side-nav-field">
-            <label className="ui-label" htmlFor="nav-pack">
-              {t(lang, 'lblWordPack')}
-            </label>
-            <select
-              id="nav-pack"
-              className="ui-select"
-              value={selectedWordPackId ?? 'default'}
-              onChange={(e) => handleWordPackSelect(e.target.value)}
-            >
-              <option value="default">{lang === 'vi' ? '📦 Mặc định' : '📦 Default'}</option>
-              {wordPacks.map((pack) => (
-                <option key={pack.id} value={pack.id}>
-                  📦 {pack.name} ({pack.wordCount})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <WordPackField
+          gameMode={gameMode}
+          wordPacks={wordPacks}
+          selectedWordPackId={selectedWordPackId}
+          lang={lang}
+          onSelect={handleWordPackSelect}
+        />
 
         <div className="side-nav-field">
           <label className="ui-label" htmlFor="nav-sound">
