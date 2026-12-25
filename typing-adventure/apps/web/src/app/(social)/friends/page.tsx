@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import {
   getFriends,
@@ -9,7 +9,9 @@ import {
   acceptFriendRequest,
   removeFriend,
 } from '@/lib/api/friends'
-import type { Friend, FriendRequest } from '@/lib/api/friends'
+import type { Friend } from '@/lib/api/friends'
+import { withoutFriends, withoutRequests } from '@/lib/friend-lists'
+import type { RequestLists } from '@/lib/friend-lists'
 import { formatLastActive } from '@/lib/last-active'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
@@ -22,56 +24,58 @@ export default function FriendsPage() {
   const lang = useSettingsStore((s) => s.lang)
   const [tab, setTab] = useState<Tab>('friends')
   const [friends, setFriends] = useState<Friend[]>([])
-  const [requests, setRequests] = useState<{
-    received: FriendRequest[]
-    sent: FriendRequest[]
-  }>({ received: [], sent: [] })
+  const [requests, setRequests] = useState<RequestLists>({ received: [], sent: [] })
   const [loading, setLoading] = useState(true)
   const [searchEmail, setSearchEmail] = useState('')
   const [searchStatus, setSearchStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [searchError, setSearchError] = useState('')
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [friendsRes, reqRes] = await Promise.all([getFriends(), getFriendRequests()])
-      if (friendsRes.success && friendsRes.data) {
-        setFriends(friendsRes.data)
-      }
-      if (reqRes.success && reqRes.data) {
-        setRequests(reqRes.data)
-      }
-    } catch {
-      // ignore
-    } finally {
-      setLoading(false)
-    }
+  const friendsCall = useRef(0)
+  const requestsCall = useRef(0)
+  const removedFriendIds = useRef(new Set<string>())
+  const handledRequestIds = useRef(new Set<string>())
+
+  const refreshFriends = useCallback(async () => {
+    const call = ++friendsCall.current
+    const res = await getFriends()
+    if (call !== friendsCall.current || !res.success || !res.data) return
+    setFriends(withoutFriends(res.data, removedFriendIds.current))
+  }, [])
+
+  const refreshRequests = useCallback(async () => {
+    const call = ++requestsCall.current
+    const res = await getFriendRequests()
+    if (call !== requestsCall.current || !res.success || !res.data) return
+    setRequests(withoutRequests(res.data, handledRequestIds.current))
   }, [])
 
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    void Promise.all([refreshFriends(), refreshRequests()]).finally(() => setLoading(false))
+  }, [refreshFriends, refreshRequests])
+
+  function dropRequest(friendshipId: string) {
+    handledRequestIds.current.add(friendshipId)
+    setRequests((prev) => withoutRequests(prev, handledRequestIds.current))
+  }
 
   async function handleAccept(friendshipId: string) {
     const res = await acceptFriendRequest(friendshipId)
-    if (res.success) {
-      loadData()
-    }
+    if (!res.success) return
+    dropRequest(friendshipId)
+    void refreshFriends()
   }
 
   async function handleReject(friendshipId: string) {
     const res = await removeFriend(friendshipId)
-    if (res.success) {
-      loadData()
-    }
+    if (res.success) dropRequest(friendshipId)
   }
 
   async function handleRemoveFriend(friendshipId: string) {
     if (!confirm(t(lang, 'friendsRemoveConfirm'))) return
     const res = await removeFriend(friendshipId)
-    if (res.success) {
-      loadData()
-    }
+    if (!res.success) return
+    removedFriendIds.current.add(friendshipId)
+    setFriends((prev) => withoutFriends(prev, removedFriendIds.current))
   }
 
   async function handleSearch(e: React.FormEvent) {
@@ -83,7 +87,7 @@ export default function FriendsPage() {
     if (res.success) {
       setSearchStatus('sent')
       setSearchEmail('')
-      loadData()
+      void refreshRequests()
     } else {
       setSearchStatus('error')
       setSearchError(res.error ?? 'Error')
