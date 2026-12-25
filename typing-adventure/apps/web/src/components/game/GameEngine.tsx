@@ -32,6 +32,7 @@ import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
+import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
@@ -167,6 +168,7 @@ export function GameEngine() {
     if (!userId) return
     if (profileLoadedRef.current === userId) return
     profileLoadedRef.current = userId
+    void syncAchievementsOnLogin()
 
     // Load records + history from DB
     Promise.all([getStats(), getHistory(1, 100)]).then(([statsRes, historyRes]) => {
@@ -216,6 +218,7 @@ export function GameEngine() {
     })
       .then((res) => {
         setSyncStatus(res.success ? 'saved' : 'offline')
+        if (res.success) void syncAchievementsAfterGame()
       })
       .catch(() => {
         setSyncStatus('offline')
@@ -362,16 +365,9 @@ export function GameEngine() {
   const handleLevelChange = useCallback(
     (level: Level) => {
       settings.setLevel(level)
-      gameStore.startGame(
-        gameState.gameMode,
-        level,
-        settings.wordCount,
-        0,
-        gameState.timeAttackDuration,
-        selectedWordPackWords,
-      )
+      gameStore.changeLevel(level, settings.wordCount, selectedWordPackWords)
     },
-    [gameState.gameMode, settings.wordCount, gameState.timeAttackDuration, selectedWordPackWords],
+    [settings.wordCount, selectedWordPackWords],
   )
 
   const handleLessonChange = useCallback(
@@ -419,23 +415,10 @@ export function GameEngine() {
   const handleTryLevel = useCallback(
     (level: string) => {
       settings.setLevel(level as Level)
-      gameStore.startGame(
-        gameState.gameMode,
-        level as Level,
-        settings.wordCount,
-        0,
-        gameState.timeAttackDuration,
-        selectedWordPackWords,
-      )
+      gameStore.changeLevel(level as Level, settings.wordCount, selectedWordPackWords)
       focusInput()
     },
-    [
-      gameState.gameMode,
-      settings.wordCount,
-      gameState.timeAttackDuration,
-      selectedWordPackWords,
-      focusInput,
-    ],
+    [settings.wordCount, selectedWordPackWords, focusInput],
   )
 
   const handleWordPackChange = useCallback(
@@ -462,13 +445,10 @@ export function GameEngine() {
 
   const handlePracticeWeak = useCallback(
     (chars: string[]) => {
-      const allWords = ['cat', 'dog', 'sun', 'hat', 'big', 'run', 'fun', 'apple', 'happy', 'tiger']
-      const matching = allWords.filter((w) => chars.some((ch) => w.includes(ch)))
-      const text = (matching.length > 0 ? matching : allWords).slice(0, 10).join(' ')
-      gameStore.startCustomGame(text, settings.level)
+      gameStore.startWeakPractice(chars, settings.level, settings.wordCount)
       focusInput()
     },
-    [settings.level, focusInput],
+    [settings.level, settings.wordCount, focusInput],
   )
 
   const handleKeyClick = useCallback(

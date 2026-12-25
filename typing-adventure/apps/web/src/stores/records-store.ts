@@ -2,6 +2,7 @@
 
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { getDailyKey, nextDayStreak } from '@typing-adventure/game-engine'
 import type { Level, HistoryEntry, UserRecord } from '@typing-adventure/game-engine'
 
 const MAX_HISTORY = 100
@@ -36,6 +37,7 @@ interface RecordsActions {
     isNewBestScore: boolean
   }
   unlockAchievements: (ids: string[]) => void
+  setAchievements: (ids: string[]) => void
   loadFromServer: (records: ServerRecords, history: HistoryEntry[]) => void
   clearAll: () => void
 }
@@ -72,6 +74,7 @@ export const useRecordsStore = create<RecordsStore>()(
         const isNewBestAcc = accuracy > (records.bestAccuracy[level] ?? 0)
         const isNewBestScore = score > (records.bestScore[level] ?? 0)
 
+        const today = getDailyKey(new Date())
         const newRecords: UserRecord = {
           ...records,
           bestWpm: { ...records.bestWpm, ...(isNewBestWpm ? { [level]: wpm } : {}) },
@@ -79,15 +82,8 @@ export const useRecordsStore = create<RecordsStore>()(
           bestScore: { ...records.bestScore, ...(isNewBestScore ? { [level]: score } : {}) },
           totalGames: records.totalGames + 1,
           totalWords: records.totalWords + wordCount,
-          dayStreak: records.dayStreak,
-          lastPlayDate: records.lastPlayDate,
-        }
-
-        const today = new Date().toISOString().slice(0, 10)
-        if (newRecords.lastPlayDate !== today) {
-          const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
-          newRecords.dayStreak = newRecords.lastPlayDate === yesterday ? records.dayStreak + 1 : 1
-          newRecords.lastPlayDate = today
+          dayStreak: nextDayStreak(records.dayStreak, records.lastPlayDate, today),
+          lastPlayDate: today,
         }
 
         set({ records: newRecords })
@@ -99,9 +95,11 @@ export const useRecordsStore = create<RecordsStore>()(
         set({ unlockedAchievements: [...new Set([...unlockedAchievements, ...ids])] })
       },
 
+      setAchievements: (ids) => set({ unlockedAchievements: [...new Set(ids)] }),
+
       loadFromServer: (serverRecords, serverHistory) => {
         const lastPlayDate = serverRecords.lastPlayDate
-          ? serverRecords.lastPlayDate.slice(0, 10)
+          ? getDailyKey(new Date(serverRecords.lastPlayDate))
           : null
 
         set({

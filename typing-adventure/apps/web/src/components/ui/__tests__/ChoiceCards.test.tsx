@@ -65,3 +65,54 @@ describe('ChoiceCards columns and description', () => {
     expect(html).not.toContain('aria-describedby')
   })
 })
+
+describe('ChoiceCards hints and groups', () => {
+  const grouped = renderToStaticMarkup(
+    <ChoiceCards
+      labelId="lbl-lesson"
+      columns={1}
+      value={7}
+      onChange={() => {}}
+      options={[
+        { value: 0, label: 'Home', icon: 'home', group: 'Lớp 3', hint: 'Hàng cơ sở' },
+        { value: 1, label: 'Top', icon: 'arrowUp', group: 'Lớp 3', hint: 'Hàng trên' },
+        { value: 7, label: 'Số', icon: 'book', group: 'Lớp 4', hint: 'Hàng phím số' },
+      ]}
+    />,
+  )
+  const radios = grouped.match(/<button[^>]*role="radio"[^>]*>/g) ?? []
+  const textOf = (id: string) => grouped.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`))?.[1]
+  const attr = (tag: string, name: string) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? ''
+
+  it('AC-05 names each radio by its label and describes it by its hint', () => {
+    expect(radios.map((r) => textOf(attr(r, 'aria-labelledby')))).toEqual(['Home', 'Top', 'Số'])
+    expect(radios.map((r) => textOf(attr(r, 'aria-describedby')))).toEqual([
+      'Hàng cơ sở',
+      'Hàng trên',
+      'Hàng phím số',
+    ])
+  })
+
+  it('AC-05 stays one radiogroup with one checked radio and one tab stop', () => {
+    expect(grouped.match(/role="radiogroup"/g)).toHaveLength(1)
+    expect(radios.filter((r) => r.includes('aria-checked="true"'))).toHaveLength(1)
+    const stops = radios.filter((r) => r.includes('tabindex="0"'))
+    expect(stops).toHaveLength(1)
+    expect(textOf(attr(stops[0], 'aria-labelledby'))).toBe('Số')
+  })
+
+  it('AC-05 shows each group title once, before its first card', () => {
+    const titles = [...grouped.matchAll(/class="choice-group"[^>]*>([^<]*)</g)].map((m) => m[1])
+    expect(titles).toEqual(['Lớp 3', 'Lớp 4'])
+    expect(grouped.indexOf('Lớp 4')).toBeGreaterThan(grouped.indexOf('Hàng trên'))
+    expect(grouped.indexOf('Lớp 4')).toBeLessThan(grouped.indexOf('Hàng phím số'))
+  })
+
+  it('AC-05 without hint and group no extra markup is added', () => {
+    expect(html).not.toMatch(/choice-group|choice-hint|choice-text/)
+    for (const r of html.match(/<button[^>]*role="radio"[^>]*>/g) ?? []) {
+      expect(r).not.toMatch(/aria-labelledby|aria-describedby/)
+    }
+    expect(html).toContain('<span class="choice-label">Cổ điển</span>')
+  })
+})

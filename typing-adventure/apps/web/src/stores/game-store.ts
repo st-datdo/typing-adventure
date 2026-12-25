@@ -11,6 +11,7 @@ import type {
 import {
   createInitialState,
   createStateFromCustomText,
+  createWeakPracticeState,
   processKeypress,
   processBackspace,
   calculateResult,
@@ -36,7 +37,9 @@ interface GameStore {
     timeAttackDuration?: number,
     customWords?: string[],
   ) => void
+  changeLevel: (level: Level, wordCount: number, customWords?: string[]) => void
   startCustomGame: (text: string, level: Level) => void
+  startWeakPractice: (weakKeys: string[], level: Level, wordCount: number) => void
   handleKeypress: (char: string) => {
     isCorrect: boolean
     completedWord: string | null
@@ -90,9 +93,33 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     })
   },
 
+  changeLevel: (level, wordCount, customWords) => {
+    const { gameState, startGame } = get()
+    startGame(
+      gameState.gameMode,
+      level,
+      wordCount,
+      gameState.lessonIndex,
+      gameState.timeAttackDuration,
+      customWords,
+    )
+  },
+
   startCustomGame: (text, level) => {
     set({
       gameState: { ...createStateFromCustomText(text, level), errorMode: get().errorMode },
+      isPlaying: false,
+      result: null,
+      showCelebration: false,
+    })
+  },
+
+  startWeakPractice: (weakKeys, level, wordCount) => {
+    set({
+      gameState: {
+        ...createWeakPracticeState(weakKeys, level, wordCount, Math.random),
+        errorMode: get().errorMode,
+      },
       isPlaying: false,
       result: null,
       showCelebration: false,
