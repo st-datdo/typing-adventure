@@ -1,21 +1,12 @@
 'use client'
 
-import { useRef, useCallback, useEffect } from 'react'
-import { SoundEngine } from '@/lib/audio/sound-engine'
+import { useCallback, useEffect } from 'react'
+import { getSharedSound } from '@/lib/audio/shared-engines'
 import type { SoundType } from '@/lib/audio/sound-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 
 export function useSound() {
-  const engineRef = useRef<SoundEngine | null>(null)
   const soundEnabled = useSettingsStore((s) => s.soundEnabled)
-
-  const getEngine = useCallback(() => {
-    if (!engineRef.current) {
-      engineRef.current = new SoundEngine()
-    }
-    engineRef.current.enabled = soundEnabled
-    return engineRef.current
-  }, [soundEnabled])
 
   useEffect(() => {
     if (!soundEnabled) return
@@ -25,7 +16,7 @@ export function useSound() {
     }
     const warm = () => {
       try {
-        getEngine().prepare()
+        getSharedSound().prepare()
       } catch {}
     }
     if (w.requestIdleCallback) {
@@ -34,27 +25,21 @@ export function useSound() {
     }
     const id = window.setTimeout(warm, 300)
     return () => window.clearTimeout(id)
-  }, [soundEnabled, getEngine])
+  }, [soundEnabled])
 
-  const play = useCallback(
-    (type: SoundType) => {
-      const engine = getEngine()
-      if (!engine.enabled) return
-      engine.init()
-      engine.play(type)
-    },
-    [getEngine],
-  )
+  const play = useCallback((type: SoundType) => {
+    const engine = getSharedSound()
+    if (!engine.enabled) return
+    engine.init()
+    engine.play(type)
+  }, [])
 
-  const playStep = useCallback(
-    (step: number) => {
-      const engine = getEngine()
-      if (!engine.enabled) return
-      engine.init()
-      engine.playStep(step)
-    },
-    [getEngine],
-  )
+  const playStep = useCallback((step: number) => {
+    const engine = getSharedSound()
+    if (!engine.enabled) return
+    engine.init()
+    engine.playStep(step)
+  }, [])
 
   const playCorrect = useCallback(() => play('correct'), [play])
   const playWrong = useCallback(() => play('wrong'), [play])

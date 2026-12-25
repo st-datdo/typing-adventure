@@ -30,6 +30,7 @@ interface RecordsActions {
     accuracy: number,
     wordCount: number,
     score: number,
+    isPractice?: boolean,
   ) => {
     isNewBestWpm: boolean
     isNewBestAcc: boolean
@@ -67,11 +68,11 @@ export const useRecordsStore = create<RecordsStore>()(
         set({ history: updated })
       },
 
-      updateRecords: (level, wpm, accuracy, wordCount, score) => {
+      updateRecords: (level, wpm, accuracy, wordCount, score, isPractice = false) => {
         const { records } = get()
-        const isNewBestWpm = wpm > (records.bestWpm[level] ?? 0)
-        const isNewBestAcc = accuracy > (records.bestAccuracy[level] ?? 0)
-        const isNewBestScore = score > (records.bestScore[level] ?? 0)
+        const isNewBestWpm = !isPractice && wpm > (records.bestWpm[level] ?? 0)
+        const isNewBestAcc = !isPractice && accuracy > (records.bestAccuracy[level] ?? 0)
+        const isNewBestScore = !isPractice && score > (records.bestScore[level] ?? 0)
 
         const today = getDailyKey(new Date())
         const newRecords: UserRecord = {

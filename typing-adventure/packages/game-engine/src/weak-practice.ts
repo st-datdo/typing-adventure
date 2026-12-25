@@ -1,7 +1,7 @@
 import type { GameState, Level } from './types'
 import { LESSONS, WORDS, pickIndex } from './words'
 import { CAMPAIGN_WORDS } from './campaign'
-import { computeWordBoundaries, createStateFromCustomText } from './engine'
+import { computeWordBoundaries, createStateFromText } from './engine'
 
 function normalizeKeys(weakKeys: readonly string[]): string[] {
   return [...new Set(weakKeys.filter((key) => key.length === 1 && key.trim() !== ''))]
@@ -78,8 +78,9 @@ export function createWeakPracticeState(
   const count = Math.max(wordCount, normalizeKeys(weakKeys).length)
   const text = generateWeakKeyWords(weakKeys, count, level, rand).join(' ')
   return {
-    ...createStateFromCustomText('', level),
+    ...createStateFromText('', level),
     text,
     wordBoundaries: computeWordBoundaries(text),
+    practice: 'weak',
   }
 }

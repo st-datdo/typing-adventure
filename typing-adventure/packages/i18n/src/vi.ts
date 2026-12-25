@@ -219,6 +219,10 @@ export const vi = {
   readGuideDesc: 'Đọc thành tiếng tên phím và ngón cần dùng cho bé nghe.',
   readGuideMissing: 'Máy này chưa có giọng đọc tiếng Việt nên chưa đọc được hướng dẫn.',
   readGuideUnsupported: 'Trình duyệt này không đọc thành tiếng được.',
+  hideLeaderboardLabel: 'Ẩn khỏi bảng xếp hạng',
+  hideLeaderboardDesc:
+    'Người khác không thấy bạn ở bảng xếp hạng chung và thử thách ngày. Bạn bè vẫn thấy bạn.',
+  hideLeaderboardLogin: 'Đăng nhập để dùng cài đặt này.',
   sayKey: 'Phím {0}, {1}',
   sayNumpadKey: 'Bàn phím số, phím {0}, {1}',
   saySpace: 'Phím cách, {0}',

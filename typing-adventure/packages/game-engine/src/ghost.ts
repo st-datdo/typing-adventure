@@ -23,7 +23,7 @@ export function resolveGhostWpm(
     return best > 0 ? best : null
   }
   if (source === 'last' || source === 'average') {
-    const sameLevel = history.filter((h) => h.level === level)
+    const sameLevel = history.filter((h) => h.level === level && h.practice !== true)
     const window = sameLevel.slice(0, source === 'last' ? 1 : GHOST_AVERAGE_WINDOW)
     const speeds = window.map((h) => h.wpm).filter((w) => w > 0)
     if (speeds.length === 0) return null

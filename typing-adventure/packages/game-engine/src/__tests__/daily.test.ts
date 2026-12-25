@@ -122,6 +122,30 @@ describe('replayDailyRun', () => {
     expect(result?.mistakeMap).toEqual({ t: 2 })
   })
 
+  it('AC-07: a run with mistakes keeps its fixed numbers', () => {
+    const fixedText = 'cat dog sun moon tree'
+    const correct = typeAll(fixedText, 1000, 250)
+    const keys: KeyEvent[] = [
+      ...correct.slice(0, 5),
+      { k: 'x', t: correct[4].t + 50 },
+      { k: 'q', t: correct[4].t + 100 },
+      ...correct.slice(5, 12),
+      { k: 'z', t: correct[11].t + 50 },
+      ...correct.slice(12),
+    ]
+    expect(replayDailyRun(fixedText, keys)).toEqual({
+      wpm: 50,
+      cps: 4.2,
+      accuracy: 88,
+      score: 298,
+      stars: 2,
+      timeSeconds: 5,
+      wordCount: 5,
+      maxCombo: 9,
+      mistakeMap: { o: 2, m: 1 },
+    })
+  })
+
   it('DC-03: keys after the text is finished are ignored', () => {
     const keys = typeAll(text)
     const last = keys[keys.length - 1].t

@@ -31,8 +31,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const [sessions, total] = await Promise.all([
-      findBestSessions({ mode, level, periodStart, limit, offset }),
-      countRankedUsers({ mode, level, periodStart }),
+      findBestSessions({ mode, level, periodStart, limit, offset, excludeHidden: true }),
+      countRankedUsers({ mode, level, periodStart, excludeHidden: true }),
     ])
 
     const leaderboard = sessions.map((s, i) => ({
