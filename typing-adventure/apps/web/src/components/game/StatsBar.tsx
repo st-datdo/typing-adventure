@@ -5,8 +5,10 @@ import type { GameState } from '@typing-adventure/game-engine'
 import {
   AGE_PROFILES,
   calculateLiveStats,
+  currentDayStreak,
   formatTime,
   getClockSeconds,
+  getDailyKey,
 } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
@@ -47,6 +49,11 @@ export function StatsBar({ gameState }: StatsBarProps) {
   ])
 
   const bestWpm = records.bestWpm[gameState.level] ?? 0
+  const dayStreak = currentDayStreak(
+    records.dayStreak,
+    records.lastPlayDate,
+    getDailyKey(new Date()),
+  )
 
   const allStats = [
     {
@@ -95,7 +102,7 @@ export function StatsBar({ gameState }: StatsBarProps) {
       cls: 'stat-streak',
       icon: 'flame' as IconName,
       label: 'Streak',
-      value: `${records.dayStreak} ${t(lang, 'dayUnit')}`,
+      value: `${dayStreak} ${t(lang, 'dayUnit')}`,
       tip: t(lang, 'tipStreak'),
     },
   ]

@@ -46,6 +46,7 @@ interface SettingsState {
   lockGamesUntilGoal: boolean
   ghostSource: GhostSource
   errorMode: ErrorMode
+  readableFont: boolean
 }
 
 interface SettingsActions {
@@ -69,6 +70,7 @@ interface SettingsActions {
   setLockGamesUntilGoal: (value: boolean) => void
   setGhostSource: (value: GhostSource) => void
   setErrorMode: (value: ErrorMode) => void
+  setReadableFont: (value: boolean) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -100,6 +102,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   lockGamesUntilGoal: false,
   ghostSource: 'off',
   errorMode: 'block',
+  readableFont: false,
 }
 
 const settingsSync = createDebouncedPatch<Record<string, unknown>>((patch) => {
@@ -214,6 +217,11 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) settingsSync.push({ errorMode: value })
       },
 
+      setReadableFont: (value) => {
+        set({ readableFont: value })
+        if (get()._isLoggedIn) settingsSync.push({ readableFont: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
@@ -245,6 +253,7 @@ export const useSettingsStore = create<SettingsStore>()(
           }),
           ...(ghostSource && { ghostSource }),
           ...(errorMode && { errorMode }),
+          ...(typeof s.readableFont === 'boolean' && { readableFont: s.readableFont }),
         })
       },
 

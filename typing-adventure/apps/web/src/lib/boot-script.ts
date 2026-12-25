@@ -1,0 +1,1 @@
+export const BOOT_SCRIPT = `try{var j=JSON.parse(localStorage.getItem('typingAdventure_settings')||'{}')||{};var t=(j.state||{}).theme;if((j.version||0)<1||(t!=='dark'&&t!=='colorful'))t='light';document.documentElement.setAttribute('data-theme',t);if((j.state||{}).readableFont===true)document.documentElement.setAttribute('data-font','readable')}catch(e){}`

@@ -1,10 +1,11 @@
 'use client'
 
+import { memo } from 'react'
 import { KEYBOARD_ROWS } from '@typing-adventure/game-engine'
 
-const LETTER_ROWS: string[][] = KEYBOARD_ROWS
-  .map(row => row.map(k => k.key).filter(k => /^[a-z]$/.test(k)))
-  .filter(row => row.length > 0)
+const LETTER_ROWS: string[][] = KEYBOARD_ROWS.map((row) =>
+  row.map((k) => k.key).filter((k) => /^[a-z]$/.test(k)),
+).filter((row) => row.length > 0)
 
 interface BigKeyboardProps {
   target: string | null
@@ -14,17 +15,28 @@ interface BigKeyboardProps {
   onPress: (key: string) => void
 }
 
-export function BigKeyboard({ target, hintLevel, wrongKey, pressedKey, onPress }: BigKeyboardProps) {
+export const BigKeyboard = memo(function BigKeyboard({
+  target,
+  hintLevel,
+  wrongKey,
+  pressedKey,
+  onPress,
+}: BigKeyboardProps) {
   return (
     <div className={`little-kb little-kb--hint${hintLevel}`}>
       {LETTER_ROWS.map((row, ri) => (
         <div key={ri} className="little-kb-row">
-          {row.map(key => {
+          {row.map((key) => {
             let cls = 'little-key'
             if (key === target) cls += ' little-key--target'
             if (wrongKey?.key === key) cls += ' little-key--wrong'
             if (pressedKey?.key === key) cls += ' little-key--pressed'
-            const animKey = key === wrongKey?.key ? `w${wrongKey.id}` : key === pressedKey?.key ? `p${pressedKey.id}` : key
+            const animKey =
+              key === wrongKey?.key
+                ? `w${wrongKey.id}`
+                : key === pressedKey?.key
+                  ? `p${pressedKey.id}`
+                  : key
             return (
               <button
                 key={`${key}-${animKey}`}
@@ -37,7 +49,11 @@ export function BigKeyboard({ target, hintLevel, wrongKey, pressedKey, onPress }
                 }}
               >
                 {key.toUpperCase()}
-                {key === target && hintLevel === 2 && <span className="little-key-hand" aria-hidden>👇</span>}
+                {key === target && hintLevel === 2 && (
+                  <span className="little-key-hand" aria-hidden>
+                    👇
+                  </span>
+                )}
               </button>
             )
           })}
@@ -45,4 +61,4 @@ export function BigKeyboard({ target, hintLevel, wrongKey, pressedKey, onPress }
       ))}
     </div>
   )
-}
+})
