@@ -37,6 +37,7 @@ import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { isImeInput } from '@/lib/ime-detect'
 
 import { saveSession } from '@/lib/api/sessions'
+import { buildSessionPayload } from '@/lib/session-payload'
 import { syncAchievementsAfterGame } from '@/lib/achievement-sync'
 import { achievementsLoad, recordsLoad } from '@/lib/login-loads'
 import { useRecordsStore } from '@/stores/records-store'
@@ -48,7 +49,6 @@ import {
   isLockedByGoal,
   isModeAllowed,
   resolveGhostWpm,
-  sessionModeOf,
   supportsGhost,
 } from '@typing-adventure/game-engine'
 import { useAccuracyGoalStore } from '@/stores/accuracy-goal-store'
@@ -190,19 +190,7 @@ export function GameEngine() {
   useEffect(() => {
     if (!result || !showCelebration || !session) return
     setSyncStatus('syncing')
-    saveSession({
-      gameMode: sessionModeOf(gameState),
-      level: gameState.level,
-      wpm: result.wpm,
-      cps: result.cps,
-      accuracy: result.accuracy,
-      score: result.score,
-      stars: result.stars,
-      timeSeconds: result.timeSeconds,
-      wordCount: result.wordCount,
-      maxCombo: result.maxCombo,
-      mistakeMap: result.mistakeMap,
-    })
+    saveSession(buildSessionPayload(gameState, result))
       .then((res) => {
         setSyncStatus(res.success ? 'saved' : 'offline')
         if (res.success) void syncAchievementsAfterGame()

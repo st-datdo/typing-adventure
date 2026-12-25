@@ -1,8 +1,31 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { typeText } from './kr'
 
 export const FX_SELECTOR =
   '.fx-combo-label, .fx-p, .fx-word, .fx-runner, .fx-owl-bubble, canvas.fx-canvas, .fx-backdrop, .combo-meter'
+
+export async function waitForGameReady(page: Page) {
+  await page.locator('.word-display .char').first().waitFor()
+  await expect(page.locator('canvas.fx-canvas')).toHaveCount(2)
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    for (const animation of document.getAnimations()) {
+      const effect = animation.effect
+      if (effect instanceof KeyframeEffect && effect.target?.classList.contains('kr-enter')) {
+        animation.finish()
+      }
+    }
+  })
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .filter(
+        ({ effect }) =>
+          effect instanceof KeyframeEffect && effect.target?.classList.contains('kr-enter'),
+      )
+      .every((animation) => animation.playState === 'finished'),
+  )
+}
 
 export async function fxCounts(page: Page) {
   return page.evaluate(() => ({
