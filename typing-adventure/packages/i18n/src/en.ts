@@ -291,6 +291,7 @@ export const en = {
   profileAchievements: 'Achievements ({0}/{1})',
   profileNotFound: 'Player not found.',
   profilePlayer: 'Player',
+  profileLimitedNote: 'Become friends to see the full profile.',
   backLeaderboard: '← Leaderboard',
   // Friends
   friendsTitle: '👥 Friends',
@@ -353,6 +354,8 @@ export const en = {
   mpFinishSummary: 'Adding up the results...',
   mpResults: 'Results',
   mpNotFinished: 'DNF',
+  mpRoomClosedInactive:
+    'The room closed because no one was active for a while. Please create a new one!',
   syncSaved: 'Saved ☁️',
   syncSyncing: 'Syncing...',
   syncOffline: 'Offline 📴',

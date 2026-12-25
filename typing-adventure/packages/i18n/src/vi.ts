@@ -291,6 +291,7 @@ export const vi = {
   profileAchievements: 'Thành tựu ({0}/{1})',
   profileNotFound: 'Không tìm thấy người chơi này.',
   profilePlayer: 'Người chơi',
+  profileLimitedNote: 'Kết bạn để xem hồ sơ đầy đủ.',
   backLeaderboard: '← Bảng xếp hạng',
   // Friends
   friendsTitle: '👥 Bạn Bè',
@@ -353,6 +354,7 @@ export const vi = {
   mpFinishSummary: 'Đang tổng kết...',
   mpResults: 'Kết quả',
   mpNotFinished: 'Chưa xong',
+  mpRoomClosedInactive: 'Phòng đã đóng vì lâu không có ai hoạt động. Bạn hãy tạo phòng mới nhé!',
   syncSaved: 'Đã lưu ☁️',
   syncSyncing: 'Đang đồng bộ...',
   syncOffline: 'Mất mạng 📴',
