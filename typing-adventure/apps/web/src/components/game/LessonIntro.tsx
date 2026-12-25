@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { LESSONS, getLessonIntro } from '@typing-adventure/game-engine'
-import type { IntroStep, Lang } from '@typing-adventure/game-engine'
+import type { IntroStep, Lang, TelexRule } from '@typing-adventure/game-engine'
 import { t, tReplace } from '@typing-adventure/i18n'
 import { HandGuideView, FINGER_LABEL_KEYS } from './HandGuide'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
-import { lessonLabel } from '@/lib/lesson-label'
+import { lessonGuide, lessonLabel } from '@/lib/lesson-label'
 
 const STEP_MS = 900
 
@@ -15,6 +15,8 @@ interface LessonIntroViewProps {
   title: string
   newKeys: string[]
   step: IntroStep | null
+  telexGuide?: string
+  telexRules?: TelexRule[]
   minAccuracy?: number
   onStart?: () => void
 }
@@ -24,6 +26,8 @@ export function LessonIntroView({
   title,
   newKeys,
   step,
+  telexGuide,
+  telexRules,
   minAccuracy = 0,
   onStart,
 }: LessonIntroViewProps) {
@@ -50,7 +54,21 @@ export function LessonIntroView({
         </h2>
       </div>
       <div className="ta-modal-body">
-        {newKeys.length > 0 ? (
+        {telexGuide ? (
+          <>
+            <p className="telex-guide">{telexGuide}</p>
+            {telexRules && (
+              <ul className="telex-rules">
+                {telexRules.map(({ keys, result }) => (
+                  <li key={keys} className="telex-rule">
+                    <kbd>{keys}</kbd> → <span lang="vi">{result}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="telex-guide telex-guide--ime">{t(lang, 'telexTurnOffIme')}</p>
+          </>
+        ) : newKeys.length > 0 ? (
           <>
             <p className="ta-hint">{t(lang, 'introNewKeys')}</p>
             <div className="intro-keys">
@@ -100,6 +118,7 @@ interface LessonIntroProps {
 }
 
 export function LessonIntro({ lang, lessonIndex, minAccuracy, onStart }: LessonIntroProps) {
+  const lesson = LESSONS[lessonIndex] ?? LESSONS[0]
   const intro = useMemo(() => getLessonIntro(lessonIndex), [lessonIndex])
   const reducedMotion = usePrefersReducedMotion()
   const [stepIndex, setStepIndex] = useState(0)
@@ -117,9 +136,11 @@ export function LessonIntro({ lang, lessonIndex, minAccuracy, onStart }: LessonI
     <div className="ui-overlay">
       <LessonIntroView
         lang={lang}
-        title={lessonLabel(LESSONS[lessonIndex] ?? LESSONS[0], lang)}
+        title={lessonLabel(lesson, lang)}
         newKeys={intro.newKeys}
         step={intro.demo[stepIndex] ?? null}
+        telexGuide={lessonGuide(lesson, lang)}
+        telexRules={lesson.telexRules}
         minAccuracy={minAccuracy}
         onStart={onStart}
       />

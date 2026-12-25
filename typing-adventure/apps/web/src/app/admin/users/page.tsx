@@ -1,8 +1,12 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { apiClient } from '@/lib/api/client'
+import { startRequest } from '@/lib/latest-request'
+
+const limit = 20
+const SEARCH_DELAY_MS = 300
 
 interface AdminUser {
   id: string
@@ -20,24 +24,35 @@ interface AdminUser {
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [search, setSearch] = useState('')
-  const limit = 20
+  const [query, setQuery] = useState({ search: '', page: 1 })
+  const { page } = query
 
-  const fetchUsers = useCallback(async () => {
+  const applySearch = () => setQuery({ search, page: 1 })
+  const changePage = (step: number) => setQuery((q) => ({ ...q, page: q.page + step }))
+
+  useEffect(() => {
     setLoading(true)
-    const params = new URLSearchParams({ page: String(page), limit: String(limit) })
-    if (search) params.set('search', search)
-    const res = await apiClient<AdminUser[]>(`/api/admin/users?${params}`)
-    if (res.success && res.data) {
-      setUsers(res.data)
-      setTotal(res.meta?.total ?? 0)
-    }
-    setLoading(false)
-  }, [page, search])
+    const params = new URLSearchParams({ page: String(query.page), limit: String(limit) })
+    if (query.search) params.set('search', query.search)
+    return startRequest(
+      (signal) => apiClient<AdminUser[]>(`/api/admin/users?${params}`, { signal }),
+      (res) => {
+        if (res.success && res.data) {
+          setUsers(res.data)
+          setTotal(res.meta?.total ?? 0)
+        }
+        setLoading(false)
+      },
+    )
+  }, [query])
 
-  useEffect(() => { fetchUsers() }, [fetchUsers])
+  useEffect(() => {
+    if (search === query.search) return
+    const timer = setTimeout(() => setQuery({ search, page: 1 }), SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [search, query.search])
 
   const toggleRole = async (userId: string, currentRole: string) => {
     const newRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN'
@@ -46,7 +61,7 @@ export default function AdminUsersPage() {
       method: 'PUT',
       body: JSON.stringify({ role: newRole }),
     })
-    fetchUsers()
+    setQuery((q) => ({ ...q }))
   }
 
   const getBestWpm = (records: AdminUser['records']): number => {
@@ -69,16 +84,10 @@ export default function AdminUsersPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              setPage(1)
-              fetchUsers()
-            }
+            if (e.key === 'Enter') applySearch()
           }}
         />
-        <button
-          className="admin-btn admin-btn-primary"
-          onClick={() => { setPage(1); fetchUsers() }}
-        >
+        <button className="admin-btn admin-btn-primary" onClick={applySearch}>
           Search
         </button>
       </div>
@@ -114,7 +123,9 @@ export default function AdminUsersPage() {
                     {user.email}
                   </td>
                   <td>
-                    <span className={`admin-badge ${user.role === 'ADMIN' ? 'admin-badge-admin' : 'admin-badge-user'}`}>
+                    <span
+                      className={`admin-badge ${user.role === 'ADMIN' ? 'admin-badge-admin' : 'admin-badge-user'}`}
+                    >
                       {user.role}
                     </span>
                   </td>
@@ -125,10 +136,7 @@ export default function AdminUsersPage() {
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 6 }}>
-                      <Link
-                        href={`/profile/${user.id}`}
-                        className="admin-btn admin-btn-sm"
-                      >
+                      <Link href={`/profile/${user.id}`} className="admin-btn admin-btn-sm">
                         👁️
                       </Link>
                       <button
@@ -149,16 +157,18 @@ export default function AdminUsersPage() {
           <div className="admin-pagination">
             <button
               className="admin-btn admin-btn-sm"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
+              disabled={loading || page <= 1}
+              onClick={() => changePage(-1)}
             >
               ← Prev
             </button>
-            <span>Page {page}/{totalPages}</span>
+            <span>
+              Page {page}/{totalPages}
+            </span>
             <button
               className="admin-btn admin-btn-sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
+              disabled={loading || page >= totalPages}
+              onClick={() => changePage(1)}
             >
               Next →
             </button>

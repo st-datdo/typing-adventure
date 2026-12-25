@@ -25,7 +25,7 @@ describe('game store errorMode', () => {
     expect(store().gameState.errorMode).toBe('fix2')
     store().setErrorMode('free')
     store().setStartTime(Date.now())
-    store().resetGame()
+    store().resetGame('easy', 5)
     expect(store().gameState.errorMode).toBe('free')
   })
 

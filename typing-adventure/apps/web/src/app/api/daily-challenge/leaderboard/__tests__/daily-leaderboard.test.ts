@@ -1,64 +1,46 @@
 import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-interface Row {
+interface RankingRow {
+  rank: number
   userId: string
-  dayKey: string
-  ageGroup: string
+  name: string | null
+  avatar: string
   score: number
   wpm: number
-  accuracy: number
-  user: { name: string | null; avatar: string; settings: Record<string, unknown> }
-}
-
-const people = {
-  u1: { name: 'Minh Anh', avatar: '🐯', settings: { ageGroup: 'kid' } },
-  u2: { name: 'Bao Ngoc', avatar: '🐼', settings: { ageGroup: 'kid' } },
-  u3: { name: 'Chi', avatar: '🦊', settings: { ageGroup: 'big' } },
-  u4: { name: 'Duc Huy', avatar: '🐸', settings: { ageGroup: 'kid', hideFromLeaderboard: true } },
-  u5: { name: 'Em Be', avatar: '🐣', settings: { ageGroup: 'kid' } },
+  accuracySum: number
+  days: number
 }
 
 function row(
-  userId: keyof typeof people,
-  dayKey: string,
-  ageGroup: string,
-  score: number,
-  wpm = 20,
-  accuracy = 90,
-): Row {
-  return { userId, dayKey, ageGroup, score, wpm, accuracy, user: people[userId] }
+  rank: number,
+  userId: string,
+  name: string,
+  avatar: string,
+  stats: Pick<RankingRow, 'score' | 'wpm' | 'accuracySum' | 'days'>,
+): RankingRow {
+  return { rank, userId, name, avatar, ...stats }
 }
 
-const ROWS: Row[] = [
-  row('u1', '2026-12-11', 'kid', 500, 30, 95),
-  row('u1', '2026-12-08', 'kid', 300),
-  row('u2', '2026-12-11', 'kid', 800, 40, 98),
-  row('u3', '2026-12-11', 'big', 650),
-  row('u3', '2026-12-07', 'big', 100),
-  row('u4', '2026-12-11', 'kid', 900),
-  row('u5', '2026-12-03', 'kid', 5000),
+const ROWS: RankingRow[] = [
+  row(1, 'u2', 'Bao Ngoc', '🐼', { score: 800, wpm: 40, accuracySum: 98, days: 1 }),
+  row(2, 'u3', 'Chi', '🦊', { score: 750, wpm: 35, accuracySum: 185, days: 2 }),
+  row(7, 'u1', 'Minh Anh', '🐯', { score: 500, wpm: 30, accuracySum: 271, days: 3 }),
 ]
 
-const dailyFindMany = vi.fn(
-  async (args: { where?: { dayKey?: { in?: string[] }; ageGroup?: string } }) => {
-    const days = args?.where?.dayKey?.in
-    const age = args?.where?.ageGroup
-    return ROWS.filter((r) => (!days || days.includes(r.dayKey)) && (!age || r.ageGroup === age))
-  },
-)
-const friendshipFindMany = vi.fn(async () => [{ initiatorId: 'u1', receiverId: 'u4' }])
-let viewer: { id: string; email: string; name: string } | null = {
-  id: 'u1',
-  email: 'u1@x.io',
-  name: 'Minh Anh',
-}
+const ENTRY_KEYS = ['accuracy', 'avatar', 'days', 'isMe', 'name', 'rank', 'score', 'wpm']
+
+const findDailyRanking = vi.fn<(args: unknown) => Promise<RankingRow[]>>()
+const friendshipFindMany =
+  vi.fn<(args: unknown) => Promise<{ initiatorId: string; receiverId: string }[]>>()
+let viewer: { id: string; email: string; name: string } | null = null
+
+vi.mock('@/lib/daily-leaderboard-query', () => ({
+  findDailyRanking: (args: unknown) => findDailyRanking(args),
+}))
 
 vi.mock('@typing-adventure/db', () => ({
-  prisma: {
-    dailyChallengeResult: { findMany: (args: never) => dailyFindMany(args) },
-    friendship: { findMany: () => friendshipFindMany() },
-  },
+  prisma: { friendship: { findMany: (args: unknown) => friendshipFindMany(args) } },
 }))
 
 vi.mock('@/lib/auth', () => ({
@@ -89,8 +71,11 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-11T03:00:00Z'))
   vi.resetModules()
-  dailyFindMany.mockClear()
-  friendshipFindMany.mockClear()
+  findDailyRanking.mockReset().mockResolvedValue(ROWS)
+  friendshipFindMany.mockReset().mockResolvedValue([
+    { initiatorId: 'u1', receiverId: 'u4' },
+    { initiatorId: 'u5', receiverId: 'u1' },
+  ])
   viewer = { id: 'u1', email: 'u1@x.io', name: 'Minh Anh' }
   route = await import('../route')
 })
@@ -100,100 +85,105 @@ afterEach(() => {
 })
 
 describe('GET /api/daily-challenge/leaderboard', () => {
-  it('DC-06: day board ranks today results by score with my rank', async () => {
+  it('AC-02: day board asks for today only with the default limit', async () => {
     const data = await board()
-    expect(data.dayKey).toBe('2026-12-11')
-    expect(data.period).toBe('day')
-    expect(data.entries.map((e) => [e.rank, e.name, e.score])).toEqual([
-      [1, 'Bao***', 800],
-      [2, 'Chi', 650],
-      [3, 'Min***', 500],
-    ])
-    expect(data.entries[0]).toMatchObject({
-      avatar: '🐼',
-      wpm: 40,
-      accuracy: 98,
-      days: 1,
-      isMe: false,
-    })
-    expect(data.me).toMatchObject({ rank: 3, score: 500, isMe: true, name: 'Min***' })
+    expect(data).toMatchObject({ dayKey: '2026-12-11', period: 'day' })
+    expect(findDailyRanking).toHaveBeenCalledTimes(1)
+    const args = findDailyRanking.mock.calls[0][0] as Record<string, unknown>
+    expect(args).toMatchObject({ dayKeys: ['2026-12-11'], viewerId: 'u1', limit: 20 })
+    expect(args.ageGroup).toBeUndefined()
+    expect(args.userIds).toBeUndefined()
+    expect(friendshipFindMany).not.toHaveBeenCalled()
   })
 
-  it('DC-06: week board sums the Monday-Sunday scores and breaks ties by days played', async () => {
+  it('AC-02: week board asks for Monday to Sunday', async () => {
     const data = await board('?period=week')
-    expect(data.period).toBe('week')
-    expect(data.entries.map((e) => [e.rank, e.name, e.score, e.days])).toEqual([
-      [1, 'Min***', 800, 2],
-      [2, 'Bao***', 800, 1],
-      [3, 'Chi', 750, 2],
-    ])
-    expect(data.me).toMatchObject({ rank: 1, score: 800, days: 2 })
+    expect(data).toMatchObject({ dayKey: '2026-12-11', period: 'week' })
+    expect(findDailyRanking.mock.calls[0][0]).toMatchObject({
+      dayKeys: [
+        '2026-12-07',
+        '2026-12-08',
+        '2026-12-09',
+        '2026-12-10',
+        '2026-12-11',
+        '2026-12-12',
+        '2026-12-13',
+      ],
+    })
   })
 
-  it('DC-06: ageGroup filter keeps only that age group', async () => {
-    const data = await board('?ageGroup=kid')
-    expect(data.entries.map((e) => e.name)).toEqual(['Bao***', 'Min***'])
-    expect(data.me).toMatchObject({ rank: 2 })
+  it('AC-04: friends scope passes me and accepted friends, ageGroup is forwarded', async () => {
+    await board('?scope=friends&ageGroup=kid')
+    expect(friendshipFindMany.mock.calls[0][0]).toMatchObject({
+      where: { status: 'ACCEPTED', OR: [{ initiatorId: 'u1' }, { receiverId: 'u1' }] },
+    })
+    const args = findDailyRanking.mock.calls[0][0] as { userIds: string[]; ageGroup: string }
+    expect(args.ageGroup).toBe('kid')
+    expect([...args.userIds].sort()).toEqual(['u1', 'u4', 'u5'])
   })
 
-  it('DC-06: friends scope keeps accepted friends and me', async () => {
-    const data = await board('?scope=friends')
-    expect(data.entries.map((e) => [e.rank, e.name, e.score])).toEqual([
-      [1, 'Duc***', 900],
-      [2, 'Min***', 500],
-    ])
-    expect(data.me).toMatchObject({ rank: 2 })
+  it('AC-05: my row beyond the limit is me only, not an entry', async () => {
+    const data = await board('?limit=2')
+    expect(findDailyRanking.mock.calls[0][0]).toMatchObject({ limit: 2 })
+    const stats = { score: 800, wpm: 40, accuracy: 98, days: 1 }
+    expect(data.entries).toHaveLength(2)
+    expect(data.entries[0]).toEqual({
+      rank: 1,
+      name: 'Bao***',
+      avatar: '🐼',
+      isMe: false,
+      ...stats,
+    })
+    expect(data.entries[1]).toMatchObject({ rank: 2, name: 'Chi', accuracy: 93, isMe: false })
+    expect(data.me).toMatchObject({ rank: 7, name: 'Min***', accuracy: 90, days: 3, isMe: true })
   })
 
-  it('DC-06: limit cuts entries but keeps my rank', async () => {
-    const data = await board('?limit=1')
-    expect(data.entries).toHaveLength(1)
-    expect(data.entries[0]).toMatchObject({ rank: 1, name: 'Bao***' })
-    expect(data.me).toMatchObject({ rank: 3 })
+  it('AC-05: my row within the limit is both an entry and me', async () => {
+    const data = await board('?limit=7')
+    expect(data.entries).toHaveLength(3)
+    expect(data.entries[2]).toEqual(data.me)
   })
 
-  it('DC-06: me is null when I have not played', async () => {
+  it('AC-05: me is null when I have not played', async () => {
     viewer = { id: 'u9', email: 'u9@x.io', name: 'Nobody' }
     const data = await board()
     expect(data.me).toBeNull()
     expect(data.entries).toHaveLength(3)
   })
 
-  it('DC-06: invalid query -> 400, unauthenticated -> 401', async () => {
+  it('AC-06 DC-07: entries and me expose only masked name, avatar and stats', async () => {
+    findDailyRanking.mockResolvedValue(
+      ROWS.map((r) => ({
+        ...r,
+        email: `${r.userId}@x.io`,
+        settings: { hideFromLeaderboard: true },
+      })),
+    )
+    const data = await board()
+    for (const entry of [...data.entries, data.me]) {
+      expect(Object.keys(entry ?? {}).sort()).toEqual(ENTRY_KEYS)
+    }
+    const json = JSON.stringify(data)
+    expect(json).not.toMatch(/userId|email|settings|hideFromLeaderboard|accuracySum/)
+    expect(json).not.toMatch(/"u[0-9]"/)
+    expect(json).not.toContain('Minh Anh')
+  })
+
+  it('AC-06: invalid query -> 400, unauthenticated -> 401, no query is run', async () => {
     for (const q of ['?limit=51', '?limit=0', '?period=month', '?scope=world', '?ageGroup=adult']) {
       expect((await route.GET(get(q))).status).toBe(400)
     }
     viewer = null
     expect((await route.GET(get())).status).toBe(401)
+    expect(findDailyRanking).not.toHaveBeenCalled()
   })
 
-  it('DC-07: hidden user is left out of global board but sees self', async () => {
-    const asOther = await board()
-    expect(asOther.entries.map((e) => e.name)).not.toContain('Duc***')
-
-    viewer = { id: 'u4', email: 'u4@x.io', name: 'Duc Huy' }
-    const asSelf = await board()
-    expect(asSelf.entries[0]).toMatchObject({ rank: 1, name: 'Duc***', score: 900, isMe: true })
-    expect(asSelf.me).toMatchObject({ rank: 1 })
-  })
-
-  it('DC-07: entries expose only masked name, avatar and stats', async () => {
-    const data = await board('?scope=friends')
-    for (const entry of [...data.entries, data.me]) {
-      expect(Object.keys(entry ?? {}).sort()).toEqual([
-        'accuracy',
-        'avatar',
-        'days',
-        'isMe',
-        'name',
-        'rank',
-        'score',
-        'wpm',
-      ])
-    }
-    const json = JSON.stringify(data)
-    expect(json).not.toMatch(/userId|email|settings|hideFromLeaderboard/)
-    expect(json).not.toMatch(/"u[0-9]"/)
-    expect(json).not.toContain('Duc Huy')
+  it('AC-06: a failing query returns 500 with a generic message', async () => {
+    findDailyRanking.mockRejectedValue(new Error('relation "DailyChallengeResult" is broken'))
+    const res = await route.GET(get())
+    expect(res.status).toBe(500)
+    const text = await res.text()
+    expect(text).toContain('Failed to fetch daily leaderboard')
+    expect(text).not.toContain('relation')
   })
 })

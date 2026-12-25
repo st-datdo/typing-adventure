@@ -19,6 +19,8 @@ import { HistoryPanel } from '@/components/history/HistoryPanel'
 import { AchievementGrid } from '@/components/achievements/AchievementGrid'
 import { CustomTextModal } from './CustomTextModal'
 import { LessonIntro } from './LessonIntro'
+import { TelexPrompt } from './TelexPrompt'
+import { ImeNotice } from './ImeNotice'
 import { PostureGuideView } from './PostureGuide'
 import { BreakReminderView } from './BreakReminder'
 import { GuestBanner } from '@/components/auth/GuestBanner'
@@ -31,12 +33,14 @@ import { useFxStore } from '@/stores/fx-store'
 import { ComboLabel } from './fx/ComboLabel'
 import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
+import { isImeInput } from '@/lib/ime-detect'
 
 import { saveSession, getStats, getHistory } from '@/lib/api/sessions'
 import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
+  getTelexPrompt,
   isBreakDue,
   isDailyGoalMet,
   isLockedByGoal,
@@ -85,19 +89,13 @@ type Panel =
   | 'posture'
   | 'lessonIntro'
   | 'break'
+  | 'ime'
 
 const HIDDEN_INPUT_PAD = ' '
 
 export function GameEngine() {
-  const {
-    gameState,
-    result,
-    showCelebration,
-    handleKeypress,
-    handleBackspace,
-    resetGame,
-    hiddenInputRef,
-  } = useGameEngine()
+  const { gameState, result, showCelebration, handleKeypress, handleBackspace, hiddenInputRef } =
+    useGameEngine()
 
   const { data: session } = useSession()
   const gameStore = useGameStore()
@@ -111,6 +109,7 @@ export function GameEngine() {
   const minAccuracy = useAccuracyGoal(session?.user?.id ?? null, panel === 'lessonIntro')
   const missStreak = useAccuracyGoalStore((s) => s.missStreaks[gameState.lessonIndex] ?? 0)
   const [navOpen, setNavOpen] = useState(false)
+  const imeBlockedRef = useRef(false)
   const playedSecondsRef = useRef(0)
   const [breakPlayedMinutes, setBreakPlayedMinutes] = useState<number | null>(null)
   const [introPending, setIntroPending] = useState(false)
@@ -275,10 +274,17 @@ export function GameEngine() {
       el.setSelectionRange(HIDDEN_INPUT_PAD.length, HIDDEN_INPUT_PAD.length)
     }
 
+    const blockIme = () => {
+      if (panel !== 'none' || !getTelexPrompt(useGameStore.getState().gameState)) return
+      imeBlockedRef.current = true
+      setPanel('ime')
+    }
+
     const handleInput = (e: Event) => {
       const inputEvent = e as InputEvent
       const data = inputEvent.data
-      if (panel === 'none') {
+      if (isImeInput(inputEvent)) blockIme()
+      if (panel === 'none' && !imeBlockedRef.current) {
         if (inputEvent.inputType === 'deleteContentBackward') {
           handleBackspace()
         } else if (data && data.length === 1) {
@@ -295,7 +301,7 @@ export function GameEngine() {
       const target = e.target instanceof Element ? e.target : null
       const input = {
         key: e.key,
-        panelOpen: panel !== 'none',
+        panelOpen: panel !== 'none' || imeBlockedRef.current,
         navOpen,
         isFinished: gameState.isFinished,
         targetInSideNav: target?.closest('.side-nav') != null,
@@ -313,10 +319,12 @@ export function GameEngine() {
 
     const input = hiddenInputRef.current
     input?.addEventListener('input', handleInput)
+    input?.addEventListener('compositionstart', blockIme)
     document.addEventListener('keydown', handleKeydown)
 
     return () => {
       input?.removeEventListener('input', handleInput)
+      input?.removeEventListener('compositionstart', blockIme)
       document.removeEventListener('keydown', handleKeydown)
     }
   }, [handleKeypress, handleBackspace, gameState.isFinished, panel, navOpen, doFlash])
@@ -382,6 +390,12 @@ export function GameEngine() {
     [settings.level, settings.wordCount],
   )
 
+  const handleImeDone = useCallback(() => {
+    gameStore.startGame('lesson', settings.level, settings.wordCount, gameState.lessonIndex)
+    imeBlockedRef.current = false
+    setPanel('none')
+  }, [settings.level, settings.wordCount, gameState.lessonIndex])
+
   const handleTimeAttackChange = useCallback(
     (duration: number) => {
       gameStore.startGame(
@@ -397,24 +411,9 @@ export function GameEngine() {
   )
 
   const handlePlayAgain = useCallback(() => {
-    gameStore.startGame(
-      gameState.gameMode,
-      settings.level,
-      settings.wordCount,
-      gameState.lessonIndex,
-      gameState.timeAttackDuration,
-      selectedWordPackWords,
-    )
+    useGameStore.getState().resetGame(settings.level, settings.wordCount)
     focusInput()
-  }, [
-    gameState.gameMode,
-    settings.level,
-    settings.wordCount,
-    gameState.lessonIndex,
-    gameState.timeAttackDuration,
-    selectedWordPackWords,
-    focusInput,
-  ])
+  }, [settings.level, settings.wordCount, focusInput])
 
   const handleTryLevel = useCallback(
     (level: string) => {
@@ -606,6 +605,7 @@ export function GameEngine() {
           <StatsBar gameState={gameState} />
         </div>
         <div className="kr-enter word-stage" style={enter(2)}>
+          <TelexPrompt gameState={gameState} />
           <WordDisplay
             gameState={gameState}
             onCustomText={() => setPanel('customText')}
@@ -673,6 +673,8 @@ export function GameEngine() {
           onStart={() => setPanel('none')}
         />
       )}
+
+      {panel === 'ime' && <ImeNotice lang={lang} onDone={handleImeDone} />}
 
       {panel === 'break' && breakPlayedMinutes !== null && (
         <div className="ui-overlay">

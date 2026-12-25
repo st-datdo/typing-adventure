@@ -8,6 +8,8 @@ import { ACHIEVEMENTS } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
+import { LevelRecords } from '@/components/social/LevelRecords'
+import { RaceHistory } from '@/components/social/RaceHistory'
 import { TopBar } from '@/components/ui/TopBar'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 
@@ -56,7 +58,7 @@ interface RecentSession {
 export default function ProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const { data: session } = useSession()
-  const lang = useSettingsStore(s => s.lang)
+  const lang = useSettingsStore((s) => s.lang)
   const [profile, setProfile] = useState<ProfileData | null>(null)
   const [recentGames, setRecentGames] = useState<RecentSession[]>([])
   const [loading, setLoading] = useState(true)
@@ -76,9 +78,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         }
 
         // Fetch public recent sessions for this user
-        const gamesRes = await apiClient<RecentSession[]>(
-          `/api/users/${id}/sessions?limit=20`,
-        )
+        const gamesRes = await apiClient<RecentSession[]>(`/api/users/${id}/sessions?limit=20`)
         if (gamesRes.success && gamesRes.data) {
           setRecentGames(gamesRes.data)
         }
@@ -87,7 +87,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         if (currentUserId && currentUserId !== id) {
           const friendsRes = await getFriends()
           if (friendsRes.success && friendsRes.data) {
-            const isFriend = friendsRes.data.some(f => f.id === id)
+            const isFriend = friendsRes.data.some((f) => f.id === id)
             if (isFriend) {
               setFriendStatus('friends')
             } else {
@@ -98,8 +98,8 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
               }>('/api/friends/requests')
               if (reqRes.success && reqRes.data) {
                 const hasPending =
-                  reqRes.data.sent.some(r => r.user.id === id) ||
-                  reqRes.data.received.some(r => r.user.id === id)
+                  reqRes.data.sent.some((r) => r.user.id === id) ||
+                  reqRes.data.received.some((r) => r.user.id === id)
                 setFriendStatus(hasPending ? 'pending' : 'none')
               }
             }
@@ -132,9 +132,14 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   if (!profile) {
     return (
       <div className="ui-page social-page">
-        <TopBar back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }} title={t(lang, 'profileTitle')} />
+        <TopBar
+          back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }}
+          title={t(lang, 'profileTitle')}
+        />
         <div className="ui-card ui-empty">
-          <span className="ui-empty-icon" aria-hidden>🙅</span>
+          <span className="ui-empty-icon" aria-hidden>
+            🙅
+          </span>
           {t(lang, 'profileNotFound')}
         </div>
       </div>
@@ -142,21 +147,22 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   }
 
   const records = profile.records
-  const unlockedIds = new Set(profile.achievements.map(a => a.achievementId))
-  const unlockedAchievements = ACHIEVEMENTS.filter(a => unlockedIds.has(a.id))
-  const raceResults = profile.raceResults ?? []
-  const raceWins = raceResults.filter(r => r.position === 1).length
-  const raceLosses = raceResults.length - raceWins
+  const unlockedIds = new Set(profile.achievements.map((a) => a.achievementId))
+  const unlockedAchievements = ACHIEVEMENTS.filter((a) => unlockedIds.has(a.id))
 
   const maxWpm = records
     ? Math.max(records.bestWpm.easy ?? 0, records.bestWpm.medium ?? 0, records.bestWpm.hard ?? 0)
     : 0
 
   const maxAcc = records
-    ? Math.max(records.bestAccuracy.easy ?? 0, records.bestAccuracy.medium ?? 0, records.bestAccuracy.hard ?? 0)
+    ? Math.max(
+        records.bestAccuracy.easy ?? 0,
+        records.bestAccuracy.medium ?? 0,
+        records.bestAccuracy.hard ?? 0,
+      )
     : 0
 
-  const maxChartWpm = Math.max(1, ...recentGames.map(g => g.wpm))
+  const maxChartWpm = Math.max(1, ...recentGames.map((g) => g.wpm))
 
   return (
     <div className="ui-page social-page">
@@ -169,7 +175,11 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         <div className="profile-avatar-lg">{profile.avatar}</div>
         <div className="profile-name-lg">{profile.name ?? t(lang, 'profilePlayer')}</div>
         <div className="profile-joined">
-          {tReplace(lang, 'profileJoined', new Date(profile.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'))}
+          {tReplace(
+            lang,
+            'profileJoined',
+            new Date(profile.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'),
+          )}
         </div>
         {friendStatus === 'none' && currentUserId && (
           <button
@@ -220,36 +230,23 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
-      {records && (
-        <section className="ui-card profile-section">
-          <h2 className="ui-section-title">{t(lang, 'profileRecordByLevel')}</h2>
-          <div className="profile-stats">
-            {(['easy', 'medium', 'hard'] as const).map(lvl => (
-              <div key={lvl} className="ui-card ui-card--inset profile-stat">
-                <span className="profile-stat-value lb-wpm">
-                  {records.bestWpm[lvl] ?? 0}
-                </span>
-                <span className="profile-stat-label profile-label-cap">
-                  {lvl} WPM
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {records && <LevelRecords lang={lang} bestWpm={records.bestWpm} />}
 
       {recentGames.length > 0 && (
         <section className="ui-card profile-section">
           <h2 className="ui-section-title">{t(lang, 'profileRecentGames')}</h2>
           <div className="ui-card--inset profile-chart">
-            {recentGames.slice().reverse().map((g, i) => (
-              <div
-                key={i}
-                className="profile-chart-bar"
-                title={`WPM: ${g.wpm} | ${t(lang, 'lblAccuracy')}: ${g.accuracy}%`}
-                style={{ height: Math.max(4, (g.wpm / maxChartWpm) * 72) }}
-              />
-            ))}
+            {recentGames
+              .slice()
+              .reverse()
+              .map((g, i) => (
+                <div
+                  key={i}
+                  className="profile-chart-bar"
+                  title={`WPM: ${g.wpm} | ${t(lang, 'lblAccuracy')}: ${g.accuracy}%`}
+                  style={{ height: Math.max(4, (g.wpm / maxChartWpm) * 72) }}
+                />
+              ))}
           </div>
         </section>
       )}
@@ -257,10 +254,15 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
       {unlockedAchievements.length > 0 && (
         <section className="ui-card profile-section">
           <h2 className="ui-section-title">
-            {tReplace(lang, 'profileAchievements', unlockedAchievements.length, ACHIEVEMENTS.length)}
+            {tReplace(
+              lang,
+              'profileAchievements',
+              unlockedAchievements.length,
+              ACHIEVEMENTS.length,
+            )}
           </h2>
           <div className="profile-achievements">
-            {unlockedAchievements.map(a => (
+            {unlockedAchievements.map((a) => (
               <div key={a.id} className="profile-ach" title={t(lang, a.descKey as TranslationKey)}>
                 <span className="profile-ach-icon">{a.icon}</span>
                 <span>{t(lang, a.nameKey as TranslationKey)}</span>
@@ -270,44 +272,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         </section>
       )}
 
-      {raceResults.length > 0 && (
-        <section className="ui-card profile-section">
-          <h2 className="ui-section-title">
-            {lang === 'vi' ? 'Lich su dua' : 'Race History'}
-            <span>{raceWins}W / {raceLosses}L</span>
-          </h2>
-          <table className="social-table">
-            <thead>
-              <tr>
-                <th>{lang === 'vi' ? 'Thu hang' : 'Rank'}</th>
-                <th>WPM</th>
-                <th>Acc</th>
-                <th>Level</th>
-                <th>{lang === 'vi' ? 'Ngay' : 'Date'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {raceResults.map((r, i) => {
-                const medal = r.position === 1 ? '🥇' : r.position === 2 ? '🥈' : r.position === 3 ? '🥉' : `#${r.position}`
-                return (
-                  <tr key={i}>
-                    <td>
-                      {medal}
-                      <span className="social-table-of">/{r.room._count.results}</span>
-                    </td>
-                    <td className="lb-wpm">{r.wpm}</td>
-                    <td>{r.accuracy}%</td>
-                    <td className="profile-label-cap">{r.room.level}</td>
-                    <td className="social-table-dim">
-                      {new Date(r.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </section>
-      )}
+      <RaceHistory lang={lang} results={profile.raceResults ?? []} />
     </div>
   )
 }
