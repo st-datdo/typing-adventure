@@ -12,6 +12,7 @@ Lesson/PR: phiếu Hub, plan của PTL ở `docs/plans/20261225-bao-cao-tien-bo-
 ## File thay đổi
 - `docs/plans/20261225-bao-cao-tien-bo-mot-trang-cho.md`: plan của PTL
 - `docs/plans/20261225-bao-cao-phu-huynh.md`: plan này
+- `typing-adventure/.gitignore`: bỏ chặn thư mục `api/reports`
 - `typing-adventure/packages/game-engine/src/progress-report.ts`: luật kỳ và số liệu
 - `typing-adventure/packages/game-engine/src/index.ts`: export
 - `typing-adventure/packages/game-engine/src/__tests__/progress-report.test.ts`: test engine
@@ -46,3 +47,4 @@ Lesson/PR: phiếu Hub, plan của PTL ở `docs/plans/20261225-bao-cao-tien-bo-
 
 ## Lịch sử
 - v1 2026-12-25 14:45: bản đầu. Mục "Cách làm" của plan PTL bị cắt giữa bước 4; phần API còn lại, giao diện và CSS in lấy theo bảng Requirements và mục Rủi ro. Thêm `report-print.test.ts` vì sandbox không mở được trình duyệt.
+- v2 2026-12-25 14:50: `.gitignore` có mẫu `reports/` (báo cáo Stryker) chặn luôn `src/app/api/reports/`, nên thêm một dòng ngoại lệ.
