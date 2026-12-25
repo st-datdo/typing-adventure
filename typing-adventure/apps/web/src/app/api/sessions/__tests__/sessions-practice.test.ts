@@ -131,6 +131,6 @@ describe('GameEngine wiring', () => {
       fileURLToPath(new URL('../../../../components/game/GameEngine.tsx', import.meta.url)),
       'utf8',
     )
-    expect(source).toMatch(/saveSession\(\{\s*gameMode: sessionModeOf\(gameState\),/)
+    expect(source).toContain('saveSession(buildSessionPayload(gameState, result))')
   })
 })
