@@ -1,57 +1,37 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { apiClient } from '@/lib/api/client'
+import { deleteWordPack, listAdminWordPacks, type AdminWordPack } from '@/lib/api'
+import {
+  EMPTY_WORD_PACK_FORM,
+  saveWordPackForm,
+  splitWords,
+  type WordPackFormData,
+} from '@/lib/word-pack-form'
 
-interface WordPack {
-  id: string
-  name: string
-  description: string | null
-  language: string
-  level: string
-  category: string | null
-  isDefault: boolean
-  words: string[]
-  wordCount: number
-  createdAt: string
-}
-
-interface FormData {
-  name: string
-  description: string
-  language: string
-  level: string
-  category: string
-  words: string
-  isDefault: boolean
-}
-
-const EMPTY_FORM: FormData = {
-  name: '',
-  description: '',
-  language: 'en',
-  level: 'easy',
-  category: '',
-  words: '',
-  isDefault: false,
+interface SaveError {
+  message: string
+  rejectedWords: string | null
 }
 
 export default function AdminWordsPage() {
-  const [packs, setPacks] = useState<WordPack[]>([])
+  const [packs, setPacks] = useState<AdminWordPack[]>([])
   const [loading, setLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
   const [showModal, setShowModal] = useState(false)
   const [editId, setEditId] = useState<string | null>(null)
-  const [form, setForm] = useState<FormData>(EMPTY_FORM)
+  const [form, setForm] = useState<WordPackFormData>(EMPTY_WORD_PACK_FORM)
   const [saving, setSaving] = useState(false)
-  const [previewPack, setPreviewPack] = useState<WordPack | null>(null)
+  const [saveError, setSaveError] = useState<SaveError | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [previewPack, setPreviewPack] = useState<AdminWordPack | null>(null)
 
   const limit = 20
 
   const fetchPacks = useCallback(async () => {
     setLoading(true)
-    const res = await apiClient<WordPack[]>(`/api/wordpacks?page=${page}&limit=${limit}`)
+    const res = await listAdminWordPacks(page, limit)
     if (res.success && res.data) {
       setPacks(res.data)
       setTotal(res.meta?.total ?? 0)
@@ -59,15 +39,18 @@ export default function AdminWordsPage() {
     setLoading(false)
   }, [page])
 
-  useEffect(() => { fetchPacks() }, [fetchPacks])
+  useEffect(() => {
+    fetchPacks()
+  }, [fetchPacks])
 
   const openCreate = () => {
     setEditId(null)
-    setForm(EMPTY_FORM)
+    setForm(EMPTY_WORD_PACK_FORM)
+    setSaveError(null)
     setShowModal(true)
   }
 
-  const openEdit = (pack: WordPack) => {
+  const openEdit = (pack: AdminWordPack) => {
     setEditId(pack.id)
     setForm({
       name: pack.name,
@@ -78,46 +61,35 @@ export default function AdminWordsPage() {
       words: pack.words.join(', '),
       isDefault: pack.isDefault,
     })
+    setSaveError(null)
     setShowModal(true)
+  }
+
+  const closeModal = () => {
+    if (!saving) setShowModal(false)
   }
 
   const handleSave = async () => {
     setSaving(true)
-    const wordsArr = form.words
-      .split(/[,\n]+/)
-      .map((w) => w.trim().toLowerCase())
-      .filter(Boolean)
-
-    const body = {
-      name: form.name,
-      description: form.description || undefined,
-      language: form.language,
-      level: form.level,
-      category: form.category || undefined,
-      words: wordsArr,
-      isDefault: form.isDefault,
-    }
-
-    if (editId) {
-      await apiClient(`/api/wordpacks/${editId}`, {
-        method: 'PUT',
-        body: JSON.stringify(body),
-      })
-    } else {
-      await apiClient('/api/wordpacks', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      })
-    }
-
+    setSaveError(null)
+    const result = await saveWordPackForm(form, editId)
     setSaving(false)
+    if (!result.ok) {
+      setSaveError({ message: result.error, rejectedWords: result.rejectedWords })
+      return
+    }
     setShowModal(false)
     fetchPacks()
   }
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Delete word pack "${name}"?`)) return
-    await apiClient(`/api/wordpacks/${id}`, { method: 'DELETE' })
+    setDeleteError(null)
+    const res = await deleteWordPack(id)
+    if (!res.success) {
+      setDeleteError(`Could not delete "${name}": ${res.error ?? 'Failed to delete word pack'}`)
+      return
+    }
     fetchPacks()
   }
 
@@ -129,29 +101,30 @@ export default function AdminWordsPage() {
       const file = (e.target as HTMLInputElement).files?.[0]
       if (!file) return
       const text = await file.text()
-      const words = text
-        .split(/[,\n\r]+/)
-        .map((w) => w.trim().toLowerCase())
-        .filter(Boolean)
       setForm((prev) => ({
         ...prev,
-        words: words.join(', '),
+        words: splitWords(text).join(', '),
       }))
     }
     input.click()
   }
 
   const totalPages = Math.ceil(total / limit)
+  const formWords = splitWords(form.words)
 
   return (
     <div>
       <h1 className="admin-page-title">📝 Word Packs</h1>
 
+      {deleteError && (
+        <div className="admin-error" role="alert">
+          {deleteError}
+        </div>
+      )}
+
       <div className="admin-table-wrap">
         <div className="admin-table-header">
-          <span className="admin-table-title">
-            {total} word packs
-          </span>
+          <span className="admin-table-title">{total} word packs</span>
           <button className="admin-btn admin-btn-primary" onClick={openCreate}>
             + New Pack
           </button>
@@ -189,10 +162,7 @@ export default function AdminWordsPage() {
                       >
                         👁️
                       </button>
-                      <button
-                        className="admin-btn admin-btn-sm"
-                        onClick={() => openEdit(pack)}
-                      >
+                      <button className="admin-btn admin-btn-sm" onClick={() => openEdit(pack)}>
                         ✏️
                       </button>
                       <button
@@ -218,7 +188,9 @@ export default function AdminWordsPage() {
             >
               ← Prev
             </button>
-            <span>Page {page}/{totalPages}</span>
+            <span>
+              Page {page}/{totalPages}
+            </span>
             <button
               className="admin-btn admin-btn-sm"
               disabled={page >= totalPages}
@@ -239,7 +211,9 @@ export default function AdminWordsPage() {
             </div>
             <div className="word-preview">
               {previewPack.words.map((w, i) => (
-                <span key={i} className="word-chip">{w}</span>
+                <span key={i} className="word-chip">
+                  {w}
+                </span>
               ))}
             </div>
           </div>
@@ -248,7 +222,7 @@ export default function AdminWordsPage() {
 
       {/* Create/Edit Modal */}
       {showModal && (
-        <div className="admin-modal-overlay" onClick={() => setShowModal(false)}>
+        <div className="admin-modal-overlay" onClick={closeModal}>
           <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="admin-modal-title">
               {editId ? '✏️ Edit Word Pack' : '➕ New Word Pack'}
@@ -326,13 +300,11 @@ export default function AdminWordsPage() {
             </div>
 
             <div className="admin-form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <label className="admin-form-label">Words (comma or newline separated)</label>
-                <button
-                  className="admin-btn admin-btn-sm"
-                  onClick={handleCSVImport}
-                  type="button"
-                >
+                <button className="admin-btn admin-btn-sm" onClick={handleCSVImport} type="button">
                   📂 Import CSV
                 </button>
               </div>
@@ -344,31 +316,35 @@ export default function AdminWordsPage() {
                 rows={5}
               />
               <div style={{ fontSize: '0.75rem', color: 'var(--color-text-dim)', marginTop: 4 }}>
-                {form.words.split(/[,\n]+/).map((w) => w.trim()).filter(Boolean).length} words
+                {formWords.length} words
               </div>
             </div>
 
             {/* Preview */}
             {form.words && (
               <div className="word-preview" style={{ marginBottom: 16 }}>
-                {form.words
-                  .split(/[,\n]+/)
-                  .map((w) => w.trim().toLowerCase())
-                  .filter(Boolean)
-                  .slice(0, 30)
-                  .map((w, i) => (
-                    <span key={i} className="word-chip">{w}</span>
-                  ))}
-                {form.words.split(/[,\n]+/).filter((w) => w.trim()).length > 30 && (
+                {formWords.slice(0, 30).map((w, i) => (
+                  <span key={i} className="word-chip">
+                    {w}
+                  </span>
+                ))}
+                {formWords.length > 30 && (
                   <span className="word-chip" style={{ opacity: 0.6 }}>
-                    +{form.words.split(/[,\n]+/).filter((w) => w.trim()).length - 30} more
+                    +{formWords.length - 30} more
                   </span>
                 )}
               </div>
             )}
 
+            {saveError && (
+              <div className="admin-error" role="alert">
+                <div>{saveError.message}</div>
+                {saveError.rejectedWords && <div>Rejected words: {saveError.rejectedWords}</div>}
+              </div>
+            )}
+
             <div className="admin-modal-actions">
-              <button className="admin-btn" onClick={() => setShowModal(false)}>
+              <button className="admin-btn" onClick={closeModal} disabled={saving}>
                 Cancel
               </button>
               <button

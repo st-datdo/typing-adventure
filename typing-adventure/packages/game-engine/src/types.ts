@@ -262,6 +262,19 @@ export interface LessonDef {
   keypad?: 'numpad'
   drills?: string[]
   passages?: string[]
+  telexWords?: string[]
+  telexRules?: TelexRule[]
+}
+
+export interface TelexRule {
+  keys: string
+  result: string
+}
+
+export interface TelexPrompt {
+  word: string
+  keys: string
+  typed: number
 }
 
 export interface KeypressResult {

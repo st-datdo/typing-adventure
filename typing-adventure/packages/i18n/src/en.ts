@@ -17,6 +17,9 @@ export const en = {
   lessonNumpadDigits: '🧮 Numpad',
   lessonNumpadMath: '➕ Numpad Math',
   lessonPassage: '📖 Short Passage',
+  lessonTelexLetters: '🔤 Telex 1: Marked Letters',
+  lessonTelexTones: '🎵 Telex 2: Tone Marks',
+  lessonTelexWords: '📝 Telex 3: Vietnamese Words',
   lessonGroupGrade3: 'Grade 3',
   lessonGroupGrade4: 'Grade 4',
   lessonGroupExtra: 'Extra practice',
@@ -33,6 +36,23 @@ export const en = {
   lessonGoalNumpadDigits: 'Type numbers on the right-hand number pad',
   lessonGoalNumpadMath: 'Type sums on the right-hand number pad',
   lessonGoalPassage: 'Type a passage of about 50 words the right way',
+  lessonGoalTelexLetters: 'Type â, ă, ê, ô, ơ, ư, đ with two keys',
+  lessonGoalTelexTones: 'Add the five Vietnamese tones at the end of a word',
+  lessonGoalTelexWords: 'Type words with both marked letters and tones',
+  lessonGuideTelexLetters: 'Press two keys in a row to make one marked letter.',
+  lessonGuideTelexTones:
+    'Type all the letters of the word, then press the tone key last. For example, type meof for mèo.',
+  lessonGuideTelexWords:
+    'Type all the letters first; the tone key always comes last. For example, type tieengs for tiếng and dduwowngf for đường. Telex has other ways to type, but this lesson only accepts the one on screen.',
+  telexTurnOffIme:
+    'Before you start, turn off your Vietnamese keyboard (Unikey, EVKey or the built-in Telex).',
+  telexPromptLabel: 'Current word and its keys',
+  imeNoticeTitle: 'Your Vietnamese keyboard is on',
+  imeNoticeBody:
+    'The computer is changing the letters you type, so the lesson cannot read your keys. This does not count as a mistake! Turn it off, then play again.',
+  imeNoticeStepWindows: 'Windows: click the Unikey or EVKey icon so the V changes to an E.',
+  imeNoticeStepMac: 'Mac: click the keyboard icon in the menu bar and choose ABC.',
+  imeNoticeDone: 'It is off, start again',
   tipTimeAttack: 'Choose time limit',
   tipLevel: 'Choose difficulty level',
   lvEasy: '🐣 Easy',

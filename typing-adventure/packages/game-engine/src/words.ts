@@ -1,5 +1,6 @@
-import type { Level, LessonDef, GameMode, Keypad } from './types'
+import type { Level, LessonDef, GameMode, GameState, Keypad, TelexPrompt } from './types'
 import { LESSON_PASSAGES } from './passages'
+import { TELEX_LESSONS } from './telex'
 
 export const WORDS: Record<Level, string[]> = {
   easy: [
@@ -177,6 +178,7 @@ export const LESSONS: LessonDef[] = [
     chars: 'abcdefghijklmnopqrstuvwxyz,.',
     passages: LESSON_PASSAGES,
   },
+  ...TELEX_LESSONS,
 ]
 
 const LETTERS_ONLY = /^[a-z]+$/
@@ -214,6 +216,21 @@ export function generateLessonItems(
 export function getLessonKeypad(gameMode: GameMode, lessonIndex: number): Keypad {
   if (gameMode !== 'lesson') return 'main'
   return (LESSONS[lessonIndex] ?? LESSONS[0]).keypad ?? 'main'
+}
+
+export function getTelexPrompt(state: GameState): TelexPrompt | null {
+  if (state.gameMode !== 'lesson') return null
+  const { telexWords, drills } = LESSONS[state.lessonIndex] ?? LESSONS[0]
+  if (!telexWords || !drills) return null
+  if (!state.wordBoundaries.every((b) => drills.includes(b.word))) return null
+  if (state.currentIndex >= state.text.length) return null
+  const current = state.wordBoundaries.find((b) => state.currentIndex <= b.endIndex)
+  if (!current) return null
+  return {
+    word: telexWords[drills.indexOf(current.word)],
+    keys: current.word,
+    typed: state.currentIndex - current.startIndex,
+  }
 }
 
 export function pickWords(level: Level, count: number): string {
