@@ -199,8 +199,9 @@ export default function FriendsPage() {
                       <div key={r.friendshipId} className="ui-card friend-item">
                         <span className="friend-avatar">{r.user.avatar}</span>
                         <div className="friend-info">
-                          <div className="friend-name">{r.user.name ?? r.user.email}</div>
-                          <div className="friend-meta">{r.user.email}</div>
+                          <div className="friend-name">
+                            {r.user.name?.trim() || t(lang, 'profilePlayer')}
+                          </div>
                         </div>
                         <div className="friend-actions">
                           <button
@@ -234,7 +235,9 @@ export default function FriendsPage() {
                       <div key={r.friendshipId} className="ui-card friend-item">
                         <span className="friend-avatar">{r.user.avatar}</span>
                         <div className="friend-info">
-                          <div className="friend-name">{r.user.name ?? r.user.email}</div>
+                          <div className="friend-name">
+                            {r.user.name?.trim() || t(lang, 'profilePlayer')}
+                          </div>
                           <div className="friend-meta">{t(lang, 'friendsWaiting')}</div>
                         </div>
                         <div className="friend-actions">
