@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -17,7 +17,7 @@ import {
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { localToday } from '@/lib/little/today'
 import type { GameMode, Level, SoundMode, Lang } from '@typing-adventure/game-engine'
-import { getWordPacks, type WordPackSummary } from '@/lib/api/wordpacks'
+import { useWordPackMenu } from '@/hooks/useWordPackMenu'
 import { ChoiceCards } from '@/components/ui/ChoiceCards'
 import type { IconName } from '@/components/ui/icons/icons'
 import { Icon } from '@/components/ui/icons/Icon'
@@ -82,18 +82,16 @@ export function SideNav({
     (m) => !isLockedByGoal(m.value, settings.lockGamesUntilGoal, goalMet),
   )
   const someModesLocked = openModes.length < modeOptions.length
-  const [wordPacks, setWordPacks] = useState<WordPackSummary[]>([])
+  const { wordPacks, pendingPackId, loadFailed, selectPack } = useWordPackMenu({
+    open,
+    selectedWordPackId,
+    onWordPackChange,
+  })
   const closeRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (open) closeRef.current?.focus()
   }, [open])
-
-  useEffect(() => {
-    getWordPacks().then((res) => {
-      if (res.success && res.data) setWordPacks(res.data)
-    })
-  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -103,15 +101,6 @@ export function SideNav({
     document.addEventListener('keydown', handleKey)
     return () => document.removeEventListener('keydown', handleKey)
   }, [open, onClose])
-
-  const handleWordPackSelect = (packId: string) => {
-    if (packId === 'default') {
-      onWordPackChange(null, undefined)
-    } else {
-      const pack = wordPacks.find((p) => p.id === packId)
-      onWordPackChange(packId, pack?.words)
-    }
-  }
 
   return (
     <>
@@ -238,8 +227,10 @@ export function SideNav({
           gameMode={gameMode}
           wordPacks={wordPacks}
           selectedWordPackId={selectedWordPackId}
+          pendingPackId={pendingPackId}
+          loadFailed={loadFailed}
           lang={lang}
-          onSelect={handleWordPackSelect}
+          onSelect={selectPack}
         />
 
         <div className="side-nav-field">

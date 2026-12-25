@@ -10,6 +10,8 @@ const render = (lang: 'vi' | 'en', readableFont: boolean) =>
       lang={lang}
       readableFont={readableFont}
       onReadableFontChange={() => {}}
+      highContrast={false}
+      onHighContrastChange={() => {}}
     />,
   )
 

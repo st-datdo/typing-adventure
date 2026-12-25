@@ -50,6 +50,33 @@ describe('BOOT_SCRIPT readable font', () => {
   })
 })
 
+describe('BOOT_SCRIPT high contrast', () => {
+  it.each(['light', 'dark', 'colorful'])('AC-05 is set on the %s theme when saved', (theme) => {
+    expect(boot(saved({ theme, highContrast: true }))).toEqual({
+      'data-theme': theme,
+      'data-high-contrast': 'true',
+    })
+  })
+
+  it('AC-05 works together with the readable font', () => {
+    expect(boot(saved({ highContrast: true, readableFont: true }))).toEqual({
+      'data-theme': 'light',
+      'data-font': 'readable',
+      'data-high-contrast': 'true',
+    })
+  })
+
+  it.each([
+    ['false', { highContrast: false }],
+    ['the string true', { highContrast: 'true' }],
+    ['the number 1', { highContrast: 1 }],
+    ['null', { highContrast: null }],
+    ['missing', {}],
+  ])('AC-05 stays unset when highContrast is %s', (_name, state) => {
+    expect(boot(saved(state))).toEqual({ 'data-theme': 'light' })
+  })
+})
+
 describe('BOOT_SCRIPT theme', () => {
   it.each([
     ['dark', 'dark'],

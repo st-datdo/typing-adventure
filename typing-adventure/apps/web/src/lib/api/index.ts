@@ -10,8 +10,8 @@ export {
   removeFriend,
   getFriendRequests,
 } from './friends'
-export { getWordPacks } from './wordpacks'
-export type { WordPackSummary } from './wordpacks'
+export { getWordPack, getWordPacks } from './wordpacks'
+export type { WordPackDetail, WordPackSummary } from './wordpacks'
 export { getChildProgress, saveChildProgress } from './progress'
 export { getChildren, createChild, resetChildPin } from './children'
 export type { ChildSummary } from './children'

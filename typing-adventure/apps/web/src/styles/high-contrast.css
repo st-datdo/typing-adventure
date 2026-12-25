@@ -1,0 +1,106 @@
+[data-theme='light'][data-high-contrast='true'],
+[data-theme='colorful'][data-high-contrast='true'] {
+  --kr-fg: #000000;
+  --kr-fg-muted: #1e293b;
+  --kr-play: #fbbf24;
+  --kr-play-deep: #78350f;
+  --kr-on-play: #000000;
+  --kr-success: #14532d;
+  --kr-success-deep: #052e16;
+  --kr-danger: #991b1b;
+  --kr-danger-deep: #450a0a;
+  --ocean: #075985;
+}
+
+[data-theme='light'][data-high-contrast='true'] {
+  --kr-primary: #1e40af;
+  --kr-primary-deep: #172554;
+  --kr-edge: #475569;
+  --kr-drop: #64748b;
+  --kr-ring: #1e40af;
+}
+
+[data-theme='colorful'][data-high-contrast='true'] {
+  --kr-primary: #5b21b6;
+  --kr-primary-deep: #2e1065;
+  --kr-edge: #86198f;
+  --kr-drop: #a21caf;
+  --kr-ring: #5b21b6;
+}
+
+[data-theme='dark'][data-high-contrast='true'] {
+  --kr-bg: #000000;
+  --kr-card: #0f172a;
+  --kr-card-soft: #1e293b;
+  --kr-fg: #ffffff;
+  --kr-fg-muted: #e2e8f0;
+  --kr-play-deep: #f59e0b;
+  --kr-on-play: #000000;
+  --kr-on-success: #000000;
+  --kr-on-danger: #000000;
+  --kr-edge: #94a3b8;
+  --kr-drop: #475569;
+  --ocean: #7dd3fc;
+}
+
+[data-high-contrast='true'] .fx-backdrop {
+  display: none;
+}
+
+[data-high-contrast='true'] .char--pending {
+  opacity: 1;
+}
+
+[data-high-contrast='true'] .char--active {
+  outline: 3px solid var(--kr-fg);
+}
+
+[data-high-contrast='true'] .char--correct,
+[data-high-contrast='true'] .word-display[data-fx-super] .char--correct {
+  background-image: none;
+  text-decoration: underline 3px solid currentColor;
+}
+
+[data-high-contrast='true'] .char--wrong {
+  outline: 2px solid var(--kr-danger);
+  text-decoration: underline wavy 2px currentColor;
+  text-underline-offset: 4px;
+}
+
+[data-high-contrast='true'] .char[data-wfx='rainbow-wave'] {
+  --fx-hue: var(--kr-success) !important;
+}
+
+[data-high-contrast='true'] .key {
+  outline: 2px solid var(--kr-edge);
+}
+
+[data-high-contrast='true'] .key--highlight {
+  outline: 3px solid var(--kr-fg);
+  color: var(--kr-on-play);
+}
+
+[data-high-contrast='true'] .key--correct {
+  color: var(--kr-on-success) !important;
+}
+
+[data-high-contrast='true'] .key--wrong {
+  color: var(--kr-on-danger) !important;
+}
+
+[data-high-contrast='true'] .numpad-toggle[aria-pressed='true'] {
+  color: var(--kr-on-play);
+}
+
+[data-high-contrast='true'] .combo-meter[data-level='hot'] .combo-meter-flame,
+[data-high-contrast='true'] .combo-meter[data-level='super'] .combo-meter-flame {
+  color: var(--kr-on-play);
+}
+
+[data-high-contrast='true'] .mistake-char {
+  color: var(--kr-on-danger);
+}
+
+[data-high-contrast='true'] .mistake-char small {
+  opacity: 1;
+}

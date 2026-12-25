@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef } from 'react'
+import { getTelexPrompt } from '@typing-adventure/game-engine'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
@@ -104,7 +105,9 @@ export function useGameEngine() {
         if (settings.soundMode === 'character' && char !== ' ') {
           speakLetter(char)
         } else if (settings.soundMode === 'word' && completedWord && char !== ' ') {
-          speakWord(completedWord)
+          const telexWord = getTelexPrompt(before)?.word
+          if (telexWord) speakWord(telexWord, 'vi')
+          else speakWord(completedWord)
         }
       } else {
         playWrong()

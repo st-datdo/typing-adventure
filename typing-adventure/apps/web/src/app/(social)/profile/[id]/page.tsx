@@ -8,6 +8,7 @@ import { ACHIEVEMENTS } from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
+import { LevelRecords } from '@/components/social/LevelRecords'
 import { RaceHistory } from '@/components/social/RaceHistory'
 import { TopBar } from '@/components/ui/TopBar'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
@@ -229,19 +230,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
-      {records && (
-        <section className="ui-card profile-section">
-          <h2 className="ui-section-title">{t(lang, 'profileRecordByLevel')}</h2>
-          <div className="profile-stats">
-            {(['easy', 'medium', 'hard'] as const).map((lvl) => (
-              <div key={lvl} className="ui-card ui-card--inset profile-stat">
-                <span className="profile-stat-value lb-wpm">{records.bestWpm[lvl] ?? 0}</span>
-                <span className="profile-stat-label profile-label-cap">{lvl} WPM</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {records && <LevelRecords lang={lang} bestWpm={records.bestWpm} />}
 
       {recentGames.length > 0 && (
         <section className="ui-card profile-section">
