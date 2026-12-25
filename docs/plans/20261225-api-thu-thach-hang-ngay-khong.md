@@ -81,3 +81,7 @@ Nếu không có DB thì ghi rõ bước 5 chưa chạy.
 - Phiếu c7fb6135 sửa route leaderboard; giao diện dựa vào dạng phản hồi { dayKey, period, entries, me } hiện có.
 - Bộ gõ tiếng Việt đang bật có thể biến phím thành ký tự có dấu và tính là phím sai, giống các màn gõ hiện tại.
 - Công tắc ẩn khỏi bảng toàn cầu trong Cài đặt chưa có; không làm ở phiếu này. Tên trên bảng vẫn được API che.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/components/daily/__tests__/daily-views.test.tsx`
