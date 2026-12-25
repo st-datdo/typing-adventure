@@ -15,6 +15,7 @@ import { shouldCaptureSpace } from '@/lib/game-input'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useTypingTestStore } from '@/stores/typing-test-store'
 import { LEVEL_LABEL, TIER_LABEL } from './Certificate'
+import { TypingTestClock } from './TypingTestClock'
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard']
 
@@ -26,7 +27,6 @@ export function TypingTest() {
   const start = useTypingTestStore((s) => s.start)
   const [level, setLevel] = useState<Level>('easy')
   const [running, setRunning] = useState(false)
-  const [remaining, setRemaining] = useState(TYPING_TEST_SECONDS)
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -66,21 +66,9 @@ export function TypingTest() {
     }
   }, [running, result])
 
-  useEffect(() => {
-    if (!running || result || gameState.startTime === null) return
-    const startTime = gameState.startTime
-    const id = setInterval(() => {
-      const left = Math.max(0, TYPING_TEST_SECONDS - (Date.now() - startTime) / 1000)
-      setRemaining(left)
-      if (left <= 0) useTypingTestStore.getState().finish(Date.now())
-    }, 200)
-    return () => clearInterval(id)
-  }, [running, result, gameState.startTime])
-
   const begin = (lv: Level) => {
     setLevel(lv)
     start(lv)
-    setRemaining(TYPING_TEST_SECONDS)
     setRunning(true)
   }
 
@@ -170,11 +158,7 @@ export function TypingTest() {
   return (
     <div className="typing-test" onClick={() => inputRef.current?.focus()}>
       {header}
-      <div className="typing-test__timer" aria-live="polite">
-        {gameState.startTime === null
-          ? t(lang, 'ttPressToStart')
-          : tReplace(lang, 'ttTimeLeft', Math.ceil(remaining))}
-      </div>
+      <TypingTestClock startTime={gameState.startTime} />
       <WordDisplay gameState={gameState} />
       <input
         ref={inputRef}
