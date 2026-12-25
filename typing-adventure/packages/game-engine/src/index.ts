@@ -50,6 +50,8 @@ export type {
   CampaignStageView,
   GhostSource,
   ErrorMode,
+  TelexRule,
+  TelexPrompt,
 } from './types'
 
 export {
@@ -215,8 +217,10 @@ export {
   generateLessonWords,
   generateLessonItems,
   getLessonKeypad,
+  getTelexPrompt,
   generateChallengeWords,
 } from './words'
+export { TELEX_LESSONS, toTelexKeys } from './telex'
 export { LESSON_PASSAGES } from './passages'
 export type { LessonGroup, LessonGroupId } from './curriculum'
 export { getLessonGroups } from './curriculum'
@@ -244,6 +248,7 @@ export {
   replayDailyRun,
 } from './daily'
 export type { DailyKeyEvent } from './daily'
+export { getDayKeyStart, getDayStart, getWeekStart, getRecentDayKeys } from './day-range'
 
 export { MAX_WPM, checkSessionPlausibility } from './plausibility'
 

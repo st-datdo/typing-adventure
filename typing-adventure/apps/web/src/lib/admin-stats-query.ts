@@ -1,4 +1,5 @@
 import { prisma, Prisma } from '@typing-adventure/db'
+import { DAILY_TZ_OFFSET_MINUTES, getDayKeyStart } from '@typing-adventure/game-engine'
 
 interface DayRange {
   rangeStart: Date
@@ -20,8 +21,10 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const utcTimestamp = (date: Date) => Prisma.sql`CAST(${date.toISOString()}::text AS timestamp)`
 
+const vietnamDay = Prisma.sql`to_char("createdAt" + make_interval(mins => ${DAILY_TZ_OFFSET_MINUTES}::int), 'YYYY-MM-DD')`
+
 function inRange({ rangeStart, lastDay }: DayRange): Prisma.Sql {
-  const end = new Date(Date.parse(`${lastDay}T00:00:00.000Z`) + DAY_MS)
+  const end = new Date(getDayKeyStart(lastDay).getTime() + DAY_MS)
   return Prisma.sql`"createdAt" >= ${utcTimestamp(rangeStart)} AND "createdAt" < ${utcTimestamp(end)}`
 }
 
@@ -29,7 +32,7 @@ export async function findDailySessionStats(
   range: DayRange,
 ): Promise<(DailyCount & { wpmTotal: number })[]> {
   return prisma.$queryRaw<(DailyCount & { wpmTotal: number })[]>`
-    SELECT to_char("createdAt", 'YYYY-MM-DD') AS "date",
+    SELECT ${vietnamDay} AS "date",
       COUNT(*)::int AS "count",
       SUM("wpm")::float8 AS "wpmTotal"
     FROM "GameSession"
@@ -40,7 +43,7 @@ export async function findDailySessionStats(
 
 export async function countDailyNewUsers(range: DayRange): Promise<DailyCount[]> {
   return prisma.$queryRaw<DailyCount[]>`
-    SELECT to_char("createdAt", 'YYYY-MM-DD') AS "date", COUNT(*)::int AS "count"
+    SELECT ${vietnamDay} AS "date", COUNT(*)::int AS "count"
     FROM "User"
     WHERE ${inRange(range)}
     GROUP BY 1

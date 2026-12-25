@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef } from 'react'
+import { getTelexPrompt } from '@typing-adventure/game-engine'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
@@ -20,7 +21,7 @@ export function useGameEngine() {
   const settings = useSettingsStore()
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
   const reducedMotion = usePrefersReducedMotion()
-  const { speakLetter, speakWord } = useSpeech()
+  const { speakLetter, speakWord, cancel: cancelSpeech } = useSpeech()
   const hiddenInputRef = useRef<HTMLInputElement | null>(null)
 
   const { gameState, result, showCelebration } = gameStore
@@ -104,7 +105,9 @@ export function useGameEngine() {
         if (settings.soundMode === 'character' && char !== ' ') {
           speakLetter(char)
         } else if (settings.soundMode === 'word' && completedWord && char !== ' ') {
-          speakWord(completedWord)
+          const telexWord = getTelexPrompt(before)?.word
+          if (telexWord) speakWord(telexWord, 'vi')
+          else speakWord(completedWord)
         }
       } else {
         playWrong()
@@ -119,9 +122,11 @@ export function useGameEngine() {
     if (useGameStore.getState().gameState !== before) playClick()
   }, [playClick])
 
-  const focusInput = useCallback(() => {
-    hiddenInputRef.current?.focus()
-  }, [])
+  const playAgain = useCallback(() => {
+    cancelSpeech()
+    const { level, wordCount } = useSettingsStore.getState()
+    useGameStore.getState().resetGame(level, wordCount)
+  }, [cancelSpeech])
 
   return {
     gameState,
@@ -129,7 +134,7 @@ export function useGameEngine() {
     showCelebration,
     handleKeypress,
     handleBackspace,
-    focusInput,
+    playAgain,
     hiddenInputRef,
   }
 }

@@ -14,7 +14,19 @@ describe('getLessonGroups', () => {
     expect(getLessonGroups().map((g) => [g.id, g.lessons.map((l) => l.lesson.id)])).toEqual([
       ['grade3', ['home', 'top', 'bottom', 'home-top', 'all']],
       ['grade4', ['numbers-mid', 'numbers-edge', 'passage']],
-      ['extra', ['symbols-basic', 'symbols-shift', 'numbers-real', 'numpad-digits', 'numpad-math']],
+      [
+        'extra',
+        [
+          'symbols-basic',
+          'symbols-shift',
+          'numbers-real',
+          'numpad-digits',
+          'numpad-math',
+          'telex-letters',
+          'telex-tones',
+          'telex-words',
+        ],
+      ],
     ])
   })
 
