@@ -1,11 +1,13 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ACHIEVEMENTS } from '@typing-adventure/game-engine'
 
 type Row = Record<string, unknown>
 type Dir = 'asc' | 'desc'
 interface FindFirstArgs {
   where: Row
   orderBy: Record<string, Dir> | Record<string, Dir>[]
+  select?: Record<string, boolean>
 }
 interface CreateManyArgs {
   data: { userId: string; achievementId: string }[]
@@ -26,7 +28,7 @@ const createMany = vi.fn(async ({ data }: CreateManyArgs) => {
   return { count: data.length }
 })
 
-const findFirst = async ({ where, orderBy }: FindFirstArgs) => {
+const findFirst = vi.fn(async ({ where, orderBy }: FindFirstArgs) => {
   const orders = [orderBy].flat().flatMap((o) => Object.entries(o))
   const rows = db.sessions.filter((s) => matches(s, where))
   rows.sort((a, b) => {
@@ -37,7 +39,7 @@ const findFirst = async ({ where, orderBy }: FindFirstArgs) => {
     return 0
   })
   return rows[0] ?? null
-}
+})
 
 vi.mock('@typing-adventure/db', () => ({
   prisma: {
@@ -118,6 +120,7 @@ beforeEach(async () => {
   db.sessions.length = 0
   db.achievements.length = 0
   createMany.mockClear()
+  findFirst.mockClear()
   getSessionUser.mockReset()
   getSessionUser.mockResolvedValue({ id: 'u1', email: 'u1@x.io', name: 'U1' })
   route = await import('../check/route')
@@ -258,5 +261,108 @@ describe('POST /api/achievements/check', () => {
 
     expect(ids).toContain('streak_7')
     expect(ids.filter((id) => id.startsWith('goal_'))).toEqual([])
+  })
+})
+
+describe('POST /api/achievements/check session queries', () => {
+  const HISTORY_IDS = ['perfect', 'combo_50', 'cps_5', 'three_star_all']
+
+  const unlock = (ids: string[]) =>
+    db.achievements.push(...ids.map((achievementId) => ({ userId: 'u1', achievementId })))
+
+  const queries = () => findFirst.mock.calls.map(([{ where, orderBy }]) => ({ where, orderBy }))
+
+  const byStars = ['easy', 'medium', 'hard'].map((level) => ({
+    where: { userId: 'u1', level },
+    orderBy: { stars: 'desc' },
+  }))
+
+  it('AC-01 runs no session query once every history achievement is unlocked', async () => {
+    unlock(HISTORY_IDS)
+    addRecord({ totalGames: 1 })
+    addSession({ accuracy: 100, maxCombo: 50, cps: 5, stars: 3 })
+
+    expect(await unlocks({ goalStreak: 0 })).toEqual(['first_game'])
+    expect(findFirst).not.toHaveBeenCalled()
+  })
+
+  it('AC-02 runs exactly 6 session queries when nothing is unlocked', async () => {
+    await unlocks({ goalStreak: 0 })
+
+    expect(findFirst).toHaveBeenCalledTimes(6)
+    expect(queries()).toEqual(
+      expect.arrayContaining([
+        { where: { userId: 'u1' }, orderBy: { accuracy: 'desc' } },
+        { where: { userId: 'u1' }, orderBy: { maxCombo: 'desc' } },
+        { where: { userId: 'u1' }, orderBy: { cps: 'desc' } },
+        ...byStars,
+      ]),
+    )
+  })
+
+  it.each([
+    {
+      id: 'perfect',
+      games: [{ accuracy: 100 }],
+      expected: [{ where: { userId: 'u1' }, orderBy: { accuracy: 'desc' } }],
+    },
+    {
+      id: 'combo_50',
+      games: [{ maxCombo: 50 }],
+      expected: [{ where: { userId: 'u1' }, orderBy: { maxCombo: 'desc' } }],
+    },
+    {
+      id: 'cps_5',
+      games: [{ cps: 5 }],
+      expected: [{ where: { userId: 'u1' }, orderBy: { cps: 'desc' } }],
+    },
+    {
+      id: 'three_star_all',
+      games: [
+        { level: 'easy', stars: 3 },
+        { level: 'medium', stars: 3 },
+        { level: 'hard', stars: 3 },
+      ],
+      expected: byStars,
+    },
+  ])(
+    'AC-03 only queries for $id when it is the last one locked',
+    async ({ id, games, expected }) => {
+      unlock(HISTORY_IDS.filter((other) => other !== id))
+      addSession()
+      games.forEach((game) => addSession(game))
+
+      expect(await unlocks({ goalStreak: 0 })).toEqual([id])
+      expect(queries()).toEqual(expected)
+    },
+  )
+
+  it('AC-04 selects only the mapped columns in every session query', async () => {
+    await unlocks({ goalStreak: 0 })
+
+    expect(findFirst).toHaveBeenCalled()
+    for (const [{ select }] of findFirst.mock.calls) {
+      expect(select).toEqual({
+        createdAt: true,
+        level: true,
+        wpm: true,
+        cps: true,
+        accuracy: true,
+        timeSeconds: true,
+        wordCount: true,
+        score: true,
+        stars: true,
+        maxCombo: true,
+      })
+      expect(select).not.toHaveProperty('mistakeMap')
+      expect(select).not.toHaveProperty('textContent')
+    }
+  })
+
+  it('AC-05 has a session query for every achievement that reads the history', async () => {
+    const { SESSION_EVIDENCE_QUERIES } = await import('@/lib/achievement-evidence')
+    const historyIds = ACHIEVEMENTS.filter((a) => a.check.length >= 2).map((a) => a.id)
+
+    expect(Object.keys(SESSION_EVIDENCE_QUERIES).sort()).toEqual(historyIds.sort())
   })
 })
