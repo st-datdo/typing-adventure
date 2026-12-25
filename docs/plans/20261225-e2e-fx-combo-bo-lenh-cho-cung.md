@@ -1,6 +1,6 @@
 # E2E fx-combo: bỏ lệnh chờ cứng 900ms trong setup, riêng file này tốn khoảng 24 giây mỗi lần chạy
 
-Trạng thái: approved
+Trạng thái: approved (chỉ duyệt hướng làm; AC-03 và AC-04 chưa đạt, chờ đo bằng config gốc, chưa merge)
 
 ## File thay đổi
 
@@ -86,3 +86,4 @@ AC-03 và AC-04 CHƯA được xác nhận: chưa có lần chạy đạt nào b
 
 - 2026-12-25 05:21: sửa tên file plan trong mục File thay đổi cho khớp file Hub tạo; thêm trạng thái và kết quả đo. Hướng làm không đổi.
 - 2026-12-25 11:05: theo nhận xét PR, sửa tên file plan ở bước 1, bỏ chữ thừa ở câu cụt trong mục Ngoài phạm vi, ghi rõ AC-03 và AC-04 còn chờ đo bằng config gốc. Hướng làm không đổi.
+- 2026-12-25 11:12: theo nhận xét PR, ghi rõ ở dòng Trạng thái rằng AC-03 và AC-04 chưa đạt. Chưa có số đo mới. Hướng làm không đổi.
