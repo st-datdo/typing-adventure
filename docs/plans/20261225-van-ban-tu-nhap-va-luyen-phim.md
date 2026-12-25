@@ -81,3 +81,7 @@ Kiểm tay: đăng nhập, nhập đoạn "aaaa aaaa aaaa" ở mức khó rồi 
 - Ván classic dùng gói từ tự chọn vẫn lên bảng xếp hạng; ngoài phạm vi phiếu này.
 - Trùng file với nhiều phiếu đang chạy: 6e192684 (route sessions, mapping lịch sử, GameEngine) nên làm sau phiếu đó. 7a74aec6, d1bcddb9, 3af7c674 cùng sửa engine.ts; 2712f854, 84760bba, c300e66a cùng sửa useGameEngine.ts và GameEngine.tsx. Giữ diff nhỏ ở các file này và đọc lại code mới nhất trước khi sửa.
 - Nếu session-history.ts cắt mất cột gameMode, lịch sử nạp từ server sẽ mất dấu hiệu practice và bóng ma sai mà không báo lỗi; test mapping phải bắt được ca này.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/app/api/sessions/__tests__/sessions-history.test.ts`, `typing-adventure/packages/game-engine/src/__tests__/engine-setup.test.ts`
