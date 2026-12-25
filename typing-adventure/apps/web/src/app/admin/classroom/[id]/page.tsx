@@ -8,11 +8,12 @@ import { AssignmentForm } from '@/components/admin/AssignmentForm'
 import { MinAccuracyField } from '@/components/admin/MinAccuracyField'
 import { lessonLabel } from '@/lib/lesson-label'
 import { useSettingsStore } from '@/stores/settings-store'
+import { studentLabel } from '@/lib/student-label'
 
 interface StudentInfo {
   userId: string
   name: string | null
-  email: string
+  email: string | null
   avatar: string
   joinedAt: string
   totalGames: number
@@ -245,8 +246,8 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
                       <div className="student-row">
                         <span className="student-avatar">{s.avatar}</span>
                         <div className="student-info">
-                          <span className="student-name">{s.name ?? 'Unknown'}</span>
-                          <span className="student-email">{s.email}</span>
+                          <span className="student-name">{studentLabel(s)}</span>
+                          {s.email && <span className="student-email">{s.email}</span>}
                         </div>
                       </div>
                     </td>
@@ -280,7 +281,7 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
                 {data.students.length === 0 && (
                   <tr>
                     <td colSpan={6} className="empty-state">
-                      No students yet. Add by email above.
+                      No students yet. Share the invite link or add by email above.
                     </td>
                   </tr>
                 )}
@@ -396,7 +397,7 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
                         <div key={s.userId} className="top-pack-row">
                           <span className="top-pack-rank">#{i + 1}</span>
                           <span className="top-pack-name">
-                            {s.avatar} {s.name ?? s.email.split('@')[0]}
+                            {s.avatar} {studentLabel(s)}
                           </span>
                           <div className="top-pack-bar-bg">
                             <div
