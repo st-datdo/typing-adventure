@@ -89,7 +89,7 @@ export function createInitialState(
   }
 }
 
-export function createStateFromCustomText(text: string, level: Level): GameState {
+export function createStateFromText(text: string, level: Level): GameState {
   const cleaned = text
     .trim()
     .toLowerCase()
@@ -117,6 +117,10 @@ export function createStateFromCustomText(text: string, level: Level): GameState
     timeRemaining: 0,
     lessonIndex: 0,
   }
+}
+
+export function createStateFromCustomText(text: string, level: Level): GameState {
+  return { ...createStateFromText(text, level), practice: 'custom' }
 }
 
 export function computeWordBoundaries(text: string): WordBoundary[] {

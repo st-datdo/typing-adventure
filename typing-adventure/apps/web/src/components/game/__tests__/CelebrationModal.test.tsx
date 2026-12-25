@@ -187,12 +187,12 @@ describe('CelebrationModal', () => {
     beforeEach(() => useRecordsStore.getState().clearAll())
     afterEach(() => useRecordsStore.getState().clearAll())
 
-    const renderRecord = (best: number, wpm: number) => {
+    const renderRecord = (best: number, wpm: number, extra: Record<string, unknown> = {}) => {
       const { records } = useRecordsStore.getState()
       useRecordsStore.setState({
         records: { ...records, bestWpm: { ...records.bestWpm, easy: best } },
       })
-      return render('classic', {}, { wpm })
+      return render('classic', extra, { wpm })
     }
 
     it('AC-01 equalling the record shows neither the new-record nor the almost line', () => {
@@ -216,6 +216,18 @@ describe('CelebrationModal', () => {
         `<span class="record-close">${tReplace('vi', 'celAlmostRecord', 3)}</span>`,
       )
       expect(html).not.toContain('new-record')
+    })
+
+    it.each(['custom', 'weak'])('AC-06 %s practice shows no record line', (practice) => {
+      for (const [best, wpm] of [
+        [0, 12],
+        [30, 31],
+        [30, 27],
+      ]) {
+        const html = renderRecord(best, wpm, { practice })
+        expect(html).not.toContain('new-record')
+        expect(html).not.toContain('record-close')
+      }
     })
   })
 })
