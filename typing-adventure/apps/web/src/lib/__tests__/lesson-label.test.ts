@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { LESSONS } from '@typing-adventure/game-engine'
+import { LESSONS, getLessonGroups } from '@typing-adventure/game-engine'
 import { vi as viDict, en as enDict } from '@typing-adventure/i18n'
-import { lessonLabel } from '../lesson-label'
+import { lessonGoal, lessonGroupLabel, lessonLabel } from '../lesson-label'
 import { plainLabel } from '../kr/plain-label'
 
 const dicts: Record<'vi' | 'en', Record<string, string>> = { vi: viDict, en: enDict }
@@ -14,6 +14,7 @@ const NEW_LESSON_KEYS: [string, string][] = [
   ['numbers-real', 'lessonNumbersReal'],
   ['numpad-digits', 'lessonNumpadDigits'],
   ['numpad-math', 'lessonNumpadMath'],
+  ['passage', 'lessonPassage'],
 ]
 
 describe('lessonLabel', () => {
@@ -46,5 +47,46 @@ describe('lessonLabel', () => {
     }
     expect(lessonLabel(LESSONS[4], 'vi')).toBe(plainLabel(viDict.lessonAll))
     expect(lessonLabel(LESSONS[4], 'en')).toBe(plainLabel(enDict.lessonAll))
+  })
+})
+
+const GOAL_KEYS: Record<string, string> = {
+  home: 'lessonGoalHome',
+  top: 'lessonGoalTop',
+  bottom: 'lessonGoalBottom',
+  'home-top': 'lessonGoalHomeTop',
+  all: 'lessonGoalAll',
+  'numbers-mid': 'lessonGoalNumbersMid',
+  'numbers-edge': 'lessonGoalNumbersEdge',
+  'symbols-basic': 'lessonGoalSymbolsBasic',
+  'symbols-shift': 'lessonGoalSymbolsShift',
+  'numbers-real': 'lessonGoalNumbersReal',
+  'numpad-digits': 'lessonGoalNumpadDigits',
+  'numpad-math': 'lessonGoalNumpadMath',
+  passage: 'lessonGoalPassage',
+}
+
+describe('lesson goals and groups', () => {
+  it('AC-04 every lesson has its own goal sentence in both languages', () => {
+    expect(Object.keys(GOAL_KEYS).sort()).toEqual(LESSONS.map((l) => l.id).sort())
+    for (const lang of ['vi', 'en'] as const) {
+      const goals = LESSONS.map((lesson) => {
+        const goal = lessonGoal(lesson, lang)
+        expect(goal, `${lang} ${lesson.id}`).toBeTruthy()
+        expect(goal, `${lang} ${lesson.id}`).toBe(dicts[lang][GOAL_KEYS[lesson.id]])
+        return goal
+      })
+      expect(new Set(goals).size).toBe(LESSONS.length)
+    }
+  })
+
+  it('AC-04 group titles follow the school grades', () => {
+    const ids = getLessonGroups().map((g) => g.id)
+    expect(ids.map((id) => lessonGroupLabel(id, 'vi'))).toEqual(['Lớp 3', 'Lớp 4', 'Luyện thêm'])
+    expect(ids.map((id) => lessonGroupLabel(id, 'en'))).toEqual([
+      'Grade 3',
+      'Grade 4',
+      'Extra practice',
+    ])
   })
 })

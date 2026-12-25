@@ -27,11 +27,17 @@ const FLASH_MS = 400
 const END_DELAY_MS = 700
 const TRAVEL_PAD_PX = 70
 
-const KEY_GROUPS: { label: TranslationKey; chars: string }[] = [
-  { label: 'gameMeteorKeysHome', chars: LESSONS[0].chars },
-  { label: 'gameMeteorKeysTop', chars: LESSONS[1].chars },
-  { label: 'gameMeteorKeysBottom', chars: LESSONS[2].chars },
-  { label: 'gameMeteorKeysAll', chars: LESSONS[LESSONS.length - 1].chars },
+function lessonChars(id: string): string {
+  const lesson = LESSONS.find((l) => l.id === id)
+  if (!lesson) throw new Error(`Unknown lesson: ${id}`)
+  return lesson.chars
+}
+
+export const METEOR_KEY_GROUPS: { label: TranslationKey; chars: string }[] = [
+  { label: 'gameMeteorKeysHome', chars: lessonChars('home') },
+  { label: 'gameMeteorKeysTop', chars: lessonChars('top') },
+  { label: 'gameMeteorKeysBottom', chars: lessonChars('bottom') },
+  { label: 'gameMeteorKeysAll', chars: lessonChars('all') },
 ]
 
 function skyTop(y: number): string {
@@ -54,7 +60,7 @@ type Phase = 'intro' | 'play' | 'end'
 export function MeteorGame({ voice, onBack }: MeteorGameProps) {
   const lang = useSettingsStore((s) => s.lang)
   const [phase, setPhase] = useState<Phase>('intro')
-  const [group, setGroup] = useState(KEY_GROUPS.length - 1)
+  const [group, setGroup] = useState(METEOR_KEY_GROUPS.length - 1)
   const [game, setGame] = useState<MeteorGameState>(() => createMeteorGame())
   const [blasts, setBlasts] = useState<BlastEffect[]>([])
   const [pressed, setPressed] = useState<{ key: string; id: number } | null>(null)
@@ -118,7 +124,7 @@ export function MeteorGame({ voice, onBack }: MeteorGameProps) {
   const start = () => {
     voice.unlockAudio()
     voice.stop()
-    const fresh = createMeteorGame(KEY_GROUPS[group].chars.split(''))
+    const fresh = createMeteorGame(METEOR_KEY_GROUPS[group].chars.split(''))
     gameRef.current = fresh
     endedRef.current = false
     setGame(fresh)
@@ -188,7 +194,7 @@ export function MeteorGame({ voice, onBack }: MeteorGameProps) {
             role="radiogroup"
             aria-label={t(lang, 'gameMeteorKeys')}
           >
-            {KEY_GROUPS.map((g, i) => (
+            {METEOR_KEY_GROUPS.map((g, i) => (
               <button
                 key={g.label}
                 type="button"

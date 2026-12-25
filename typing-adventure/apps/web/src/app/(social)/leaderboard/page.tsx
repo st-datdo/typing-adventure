@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { getLeaderboard, getFriendsLeaderboard } from '@/lib/api/leaderboard'
+import { startRequest } from '@/lib/latest-request'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t, tReplace } from '@typing-adventure/i18n'
 import { TopBar } from '@/components/ui/TopBar'
@@ -23,59 +24,60 @@ interface LeaderboardEntry {
 type Tab = 'global' | 'friends'
 type Period = 'all' | 'weekly' | 'daily'
 
+interface Filters {
+  tab: Tab
+  mode: string
+  level: string
+  period: Period
+}
+
+interface Query extends Filters {
+  page: number
+}
+
+const limit = 20
+
 export default function LeaderboardPage() {
   const { data: session } = useSession()
-  const lang = useSettingsStore(s => s.lang)
-  const [tab, setTab] = useState<Tab>('global')
-  const [mode, setMode] = useState('classic')
-  const [level, setLevel] = useState('medium')
-  const [period, setPeriod] = useState<Period>('all')
+  const lang = useSettingsStore((s) => s.lang)
+  const [query, setQuery] = useState<Query>({
+    tab: 'global',
+    mode: 'classic',
+    level: 'medium',
+    period: 'all',
+    page: 1,
+  })
+  const { tab, mode, level, period, page } = query
   const [entries, setEntries] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
-  const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
-  const limit = 20
 
   const currentUserId = session?.user ? (session.user as { id: string }).id : null
 
-  const fetchData = useCallback(async () => {
+  function changeFilter<K extends keyof Filters>(key: K, value: Filters[K]) {
+    setQuery((q) => (q[key] === value ? q : { ...q, [key]: value, page: 1 }))
+  }
+
+  function changePage(step: number) {
+    setQuery((q) => ({ ...q, page: q.page + step }))
+  }
+
+  useEffect(() => {
+    const { tab, mode, level, period, page } = query
     setLoading(true)
-    try {
-      if (tab === 'friends') {
-        const res = await getFriendsLeaderboard({ mode, level })
-        if (res.success && res.data) {
-          setEntries(res.data)
-          setTotal(res.data.length)
-        } else {
-          setEntries([])
-          setTotal(0)
-        }
-      } else {
-        const offset = (page - 1) * limit
-        const res = await getLeaderboard({ mode, level, period, limit, offset })
-        if (res.success && res.data) {
-          setEntries(res.data)
-          setTotal(res.meta?.total ?? res.data.length)
-        } else {
-          setEntries([])
-          setTotal(0)
-        }
-      }
-    } catch {
-      setEntries([])
-      setTotal(0)
-    } finally {
-      setLoading(false)
-    }
-  }, [tab, mode, level, period, page])
-
-  useEffect(() => {
-    fetchData()
-  }, [fetchData])
-
-  useEffect(() => {
-    setPage(1)
-  }, [tab, mode, level, period])
+    return startRequest(
+      (signal) =>
+        tab === 'friends'
+          ? getFriendsLeaderboard({ mode, level }, { signal })
+          : getLeaderboard({ mode, level, period, limit, offset: (page - 1) * limit }, { signal }),
+      (res) => {
+        const rows = (res.success && res.data) || []
+        setEntries(rows)
+        setTotal(res.meta?.total ?? rows.length)
+        setLoading(false)
+      },
+    )
+  }, [query])
 
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
@@ -108,7 +110,10 @@ export default function LeaderboardPage() {
 
   return (
     <div className="ui-page social-page">
-      <TopBar back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }} title={t(lang, 'lbTitle')} />
+      <TopBar
+        back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }}
+        title={t(lang, 'lbTitle')}
+      />
 
       <div className="ui-tabs" role="tablist">
         <button
@@ -116,7 +121,7 @@ export default function LeaderboardPage() {
           role="tab"
           aria-selected={tab === 'global'}
           className={`ui-tab ${tab === 'global' ? 'ui-tab--active' : ''}`}
-          onClick={() => setTab('global')}
+          onClick={() => changeFilter('tab', 'global')}
         >
           {t(lang, 'lbTabGlobal')}
         </button>
@@ -125,7 +130,7 @@ export default function LeaderboardPage() {
           role="tab"
           aria-selected={tab === 'friends'}
           className={`ui-tab ${tab === 'friends' ? 'ui-tab--active' : ''}`}
-          onClick={() => setTab('friends')}
+          onClick={() => changeFilter('tab', 'friends')}
           disabled={!session}
           title={!session ? t(lang, 'lbLoginRequired') : undefined}
         >
@@ -137,33 +142,37 @@ export default function LeaderboardPage() {
         <select
           className="ui-select"
           value={mode}
-          onChange={e => setMode(e.target.value)}
+          onChange={(e) => changeFilter('mode', e.target.value)}
         >
           {Object.entries(modeLabels).map(([val, label]) => (
-            <option key={val} value={val}>{label}</option>
+            <option key={val} value={val}>
+              {label}
+            </option>
           ))}
         </select>
 
         <select
           className="ui-select"
           value={level}
-          onChange={e => setLevel(e.target.value)}
+          onChange={(e) => changeFilter('level', e.target.value)}
         >
           {Object.entries(levelLabels).map(([val, label]) => (
-            <option key={val} value={val}>{label}</option>
+            <option key={val} value={val}>
+              {label}
+            </option>
           ))}
         </select>
 
         {tab === 'global' && (
           <div className="ui-tabs" role="tablist">
-            {(['all', 'weekly', 'daily'] as Period[]).map(p => (
+            {(['all', 'weekly', 'daily'] as Period[]).map((p) => (
               <button
                 key={p}
                 type="button"
                 role="tab"
                 aria-selected={period === p}
                 className={`ui-tab ${period === p ? 'ui-tab--active' : ''}`}
-                onClick={() => setPeriod(p)}
+                onClick={() => changeFilter('period', p)}
               >
                 {p === 'all'
                   ? t(lang, 'lbPeriodAll')
@@ -182,10 +191,10 @@ export default function LeaderboardPage() {
         </div>
       ) : entries.length === 0 ? (
         <div className="ui-card ui-empty">
-          <span className="ui-empty-icon" aria-hidden>💭</span>
-          {tab === 'friends'
-            ? t(lang, 'lbEmptyFriends')
-            : t(lang, 'lbEmptyGlobal')}
+          <span className="ui-empty-icon" aria-hidden>
+            💭
+          </span>
+          {tab === 'friends' ? t(lang, 'lbEmptyFriends') : t(lang, 'lbEmptyGlobal')}
         </div>
       ) : (
         <>
@@ -197,7 +206,7 @@ export default function LeaderboardPage() {
             <span>{t(lang, 'lbColScore')}</span>
           </div>
           <ol className="lb-list">
-            {entries.map(entry => {
+            {entries.map((entry) => {
               const isMe = entry.isMe || entry.userId === currentUserId
               return (
                 <li
@@ -212,9 +221,15 @@ export default function LeaderboardPage() {
                       {isMe && <span className="lb-you">{` ${t(lang, 'lbYou')}`}</span>}
                     </span>
                   </Link>
-                  <span className="lb-wpm" title={t(lang, 'lbColWpm')}>{entry.wpm}</span>
-                  <span className="lb-accuracy" title={t(lang, 'lbColAccuracy')}>{entry.accuracy}%</span>
-                  <span className="lb-score" title={t(lang, 'lbColScore')}>{entry.score.toLocaleString()}</span>
+                  <span className="lb-wpm" title={t(lang, 'lbColWpm')}>
+                    {entry.wpm}
+                  </span>
+                  <span className="lb-accuracy" title={t(lang, 'lbColAccuracy')}>
+                    {entry.accuracy}%
+                  </span>
+                  <span className="lb-score" title={t(lang, 'lbColScore')}>
+                    {entry.score.toLocaleString()}
+                  </span>
                 </li>
               )
             })}
@@ -226,7 +241,7 @@ export default function LeaderboardPage() {
                 type="button"
                 className="ui-btn ui-btn--sm"
                 disabled={page <= 1}
-                onClick={() => setPage(p => p - 1)}
+                onClick={() => changePage(-1)}
               >
                 {t(lang, 'lbPrevPage')}
               </button>
@@ -237,7 +252,7 @@ export default function LeaderboardPage() {
                 type="button"
                 className="ui-btn ui-btn--sm"
                 disabled={page >= totalPages}
-                onClick={() => setPage(p => p + 1)}
+                onClick={() => changePage(1)}
               >
                 {t(lang, 'lbNextPage')}
               </button>
