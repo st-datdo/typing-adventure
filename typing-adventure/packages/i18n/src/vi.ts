@@ -519,6 +519,11 @@ export const vi = {
   gameDictationSoundOn: 'Bật âm thanh',
   authRateLimited: 'Con thử hơi nhiều lần rồi, nghỉ một chút rồi thử lại nhé!',
   authConnectionError: 'Lỗi kết nối, con thử lại nhé!',
+  authGoogleEmailTaken:
+    'Email này đã có tài khoản. Hãy đăng nhập bằng email và mật khẩu ở bên dưới nhé!',
+  authGoogleEmailUnverified:
+    'Google chưa xác minh email này. Hãy xác minh email với Google rồi thử lại nhé!',
+  authGoogleFailed: 'Chưa đăng nhập được bằng Google. Hãy thử lại nhé!',
   comboPraise5: 'Giỏi lắm!',
   comboPraise10: 'Siêu quá!',
   comboPraise20: 'Cực đỉnh luôn!',
