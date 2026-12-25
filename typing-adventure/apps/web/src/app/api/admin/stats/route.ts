@@ -1,4 +1,5 @@
 import { prisma } from '@typing-adventure/db'
+import { getDayStart, getRecentDayKeys } from '@typing-adventure/game-engine'
 import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
 import {
@@ -8,23 +9,12 @@ import {
 } from '@/lib/admin-stats-query'
 import { readActiveRooms } from '@/lib/multiplayer/active-rooms'
 
-function daysAgo(n: number): Date {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - n)
-  return d
-}
-
-/** Build a complete date range with labels, filling gaps with zeros */
+/** Label every day key, filling gaps with zeros */
 function fillDateRange(
-  days: number,
+  dayKeys: string[],
   dataMap: Map<string, number>,
 ): { date: string; count: number }[] {
-  return Array.from({ length: days }, (_, i) => {
-    const d = daysAgo(days - 1 - i)
-    const label = d.toISOString().slice(0, 10)
-    return { date: label, count: dataMap.get(label) ?? 0 }
-  })
+  return dayKeys.map((date) => ({ date, count: dataMap.get(date) ?? 0 }))
 }
 
 export async function GET(request: Request) {
@@ -36,11 +26,13 @@ export async function GET(request: Request) {
   const days = Math.min(Math.max(period, 7), 90)
 
   try {
-    const todayStart = daysAgo(0)
-    const weekAgo = daysAgo(7)
-    const monthAgo = daysAgo(30)
-    const rangeStart = daysAgo(days - 1)
-    const lastDay = todayStart.toISOString().slice(0, 10)
+    const now = new Date()
+    const todayStart = getDayStart(now)
+    const weekAgo = getDayStart(now, 7)
+    const monthAgo = getDayStart(now, 30)
+    const rangeStart = getDayStart(now, days - 1)
+    const dayKeys = getRecentDayKeys(now, days)
+    const lastDay = dayKeys[dayKeys.length - 1]
 
     // Core counts + DAU/WAU/MAU + trend data — all in parallel
     const [
@@ -75,12 +67,10 @@ export async function GET(request: Request) {
     const userCountMap = new Map(dailyNewUsers.map((d) => [d.date, d.count]))
 
     // Build WPM trend
-    const wpmTrend = Array.from({ length: days }, (_, i) => {
-      const d = daysAgo(days - 1 - i)
-      const label = d.toISOString().slice(0, 10)
-      const entry = wpmSumMap.get(label)
+    const wpmTrend = dayKeys.map((date) => {
+      const entry = wpmSumMap.get(date)
       return {
-        date: label,
+        date,
         avgWpm: entry ? Math.round(entry.wpmTotal / entry.count) : 0,
       }
     })
@@ -93,8 +83,8 @@ export async function GET(request: Request) {
       dau: activeUsers.dau,
       wau: activeUsers.wau,
       mau: activeUsers.mau,
-      dailySessions: fillDateRange(days, sessionCountMap),
-      userGrowth: fillDateRange(days, userCountMap),
+      dailySessions: fillDateRange(dayKeys, sessionCountMap),
+      userGrowth: fillDateRange(dayKeys, userCountMap),
       wpmTrend,
       topWordPacks: topWordPacks.map((wp) => ({
         gameMode: wp.gameMode,
