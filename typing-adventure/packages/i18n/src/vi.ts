@@ -56,6 +56,7 @@ export const vi = {
   lblLessonPick: '🎒 Bài học',
   lblDuration: '⏱️ Thời gian',
   lblWordPack: '📦 Bộ từ',
+  wordPackLoadFailed: 'Không tải được bộ từ này. Bé thử lại nhé!',
   lblSoundMode: '🔈 Phát âm',
   btnSignOut: 'Đăng xuất',
   greetHi: 'Chào',

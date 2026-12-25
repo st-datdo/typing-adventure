@@ -56,6 +56,7 @@ export const en = {
   lblLessonPick: '🎒 Lesson',
   lblDuration: '⏱️ Time limit',
   lblWordPack: '📦 Word pack',
+  wordPackLoadFailed: 'Could not load this word pack. Please try again!',
   lblSoundMode: '🔈 Pronunciation',
   btnSignOut: 'Sign out',
   greetHi: 'Hi',
