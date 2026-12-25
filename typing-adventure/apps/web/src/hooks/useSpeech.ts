@@ -1,29 +1,21 @@
 'use client'
 
-import { useRef, useCallback, useEffect, useMemo } from 'react'
-import { SpeechEngine } from '@/lib/audio/speech-engine'
+import { useEffect, useMemo } from 'react'
+import { getSharedSpeech } from '@/lib/audio/shared-engines'
 import { createSpeechGate } from '@/lib/audio/speech-gate'
 import { useSettingsStore } from '@/stores/settings-store'
 
 export function useSpeech() {
-  const engineRef = useRef<SpeechEngine | null>(null)
   const speechRate = useSettingsStore((s) => s.speechRate)
   const soundEnabled = useSettingsStore((s) => s.soundEnabled)
 
-  const getEngine = useCallback(() => {
-    if (!engineRef.current) {
-      engineRef.current = new SpeechEngine()
-    }
-    return engineRef.current
-  }, [])
-
   useEffect(() => {
-    getEngine().setRate(speechRate)
-  }, [speechRate, getEngine])
+    getSharedSpeech().setRate(speechRate)
+  }, [speechRate])
 
   const gate = useMemo(
-    () => createSpeechGate(getEngine, () => useSettingsStore.getState().soundEnabled),
-    [getEngine],
+    () => createSpeechGate(getSharedSpeech, () => useSettingsStore.getState().soundEnabled),
+    [],
   )
 
   useEffect(() => {

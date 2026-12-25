@@ -9,7 +9,6 @@ const PLAYBACK_RATES: Record<SpeechRate, number> = { slow: 0.85, normal: 1, fast
 export type VoiceManifest = Partial<Record<SpeechLang, string[]>>
 
 export class VoiceEngine {
-  private speech = new SpeechEngine()
   private clips: Record<SpeechLang, Set<string>> = { vi: new Set(), en: new Set() }
   private failed = new Set<string>()
   private gen = 0
@@ -18,21 +17,22 @@ export class VoiceEngine {
   private playbackRate = 1
   private ready: Promise<void>
 
-  constructor() {
+  constructor(private speech: SpeechEngine = new SpeechEngine()) {
     this.ready = typeof window === 'undefined' ? Promise.resolve() : this.loadManifest()
   }
 
   private async loadManifest(): Promise<void> {
     const load = fetch(MANIFEST_URL, { cache: 'no-cache' })
-      .then(res => (res.ok ? (res.json() as Promise<VoiceManifest>) : ({} as VoiceManifest)))
+      .then((res) => (res.ok ? (res.json() as Promise<VoiceManifest>) : ({} as VoiceManifest)))
       .then((manifest: VoiceManifest) => {
         for (const lang of ['vi', 'en'] as const) {
           const ids = manifest[lang]
-          if (Array.isArray(ids)) this.clips[lang] = new Set(ids.filter(id => typeof id === 'string'))
+          if (Array.isArray(ids))
+            this.clips[lang] = new Set(ids.filter((id) => typeof id === 'string'))
         }
       })
       .catch(() => {})
-    const timeout = new Promise<void>(resolve => setTimeout(resolve, MANIFEST_WAIT_MS))
+    const timeout = new Promise<void>((resolve) => setTimeout(resolve, MANIFEST_WAIT_MS))
     await Promise.race([load, timeout])
   }
 
@@ -54,7 +54,7 @@ export class VoiceEngine {
   }
 
   countClips(wanted: { lang: SpeechLang; id: string }[]): number {
-    return wanted.filter(c => this.hasClip(c.lang, c.id)).length
+    return wanted.filter((c) => this.hasClip(c.lang, c.id)).length
   }
 
   speak(parts: SpeechPart[], interrupt = true): void {
@@ -87,7 +87,7 @@ export class VoiceEngine {
   }
 
   private playClip(lang: SpeechLang, id: string): Promise<boolean> {
-    return new Promise(resolve => {
+    return new Promise((resolve) => {
       const audio = new Audio(`/voice/${lang}/${encodeURIComponent(id)}.mp3`)
       audio.playbackRate = this.playbackRate
       let settled = false

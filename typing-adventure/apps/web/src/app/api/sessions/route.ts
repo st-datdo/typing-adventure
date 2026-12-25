@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@typing-adventure/db'
 import {
+  LESSONS,
   SESSION_MODES,
   checkSessionPlausibility,
   getDailyKey,
@@ -24,7 +25,12 @@ const createSessionSchema = z
   .object({
     gameMode: z.enum(SESSION_MODES),
     level: z.enum(['easy', 'medium', 'hard']),
-    lessonIndex: z.number().int().optional(),
+    lessonIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(LESSONS.length - 1)
+      .optional(),
     wpm: z.number().int().min(0),
     cps: z.number().min(0),
     accuracy: z.number().int().min(0).max(100),
