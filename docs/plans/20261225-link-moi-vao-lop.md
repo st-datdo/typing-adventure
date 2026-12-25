@@ -38,4 +38,4 @@ Lesson/PR: phiếu Hub, plan của PTL ở `docs/plans/20261225-link-moi-vao-lop
 - `pnpm --filter @typing-adventure/web test:e2e classroom-join.spec.ts auth-guard.spec.ts` đạt.
 
 ## Lịch sử
-- v1 2026-12-25 15:35: bản đầu. Mục "Cách làm" của plan PTL bị cắt giữa bước 3; phần còn lại lấy theo danh sách file, bảng Requirements và mục Rủi ro. Thêm `auth-callback.test.tsx` vì sandbox không mở được trình duyệt.
+- v1 2026-12-25 15:31: bản đầu. Mục "Cách làm" của plan PTL bị cắt giữa bước 3; phần còn lại lấy theo danh sách file, bảng Requirements và mục Rủi ro. Thêm `auth-callback.test.tsx` vì sandbox không mở được trình duyệt.

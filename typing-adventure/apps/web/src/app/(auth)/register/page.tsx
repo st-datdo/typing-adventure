@@ -1,17 +1,37 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { signIn } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { t } from '@typing-adventure/i18n'
+import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { TopBar } from '@/components/ui/TopBar'
+import { safeCallbackPath, withCallback } from '@/lib/callback-path'
 import { useSettingsStore } from '@/stores/settings-store'
 
-const AVATARS = ['🧒', '👦', '👧', '🧒🏻', '👦🏻', '👧🏻', '🦸', '🧙', '🧚', '🤖', '👽', '🐱', '🐶', '🦊', '🐼', '🐸']
+const AVATARS = [
+  '🧒',
+  '👦',
+  '👧',
+  '🧒🏻',
+  '👦🏻',
+  '👧🏻',
+  '🦸',
+  '🧙',
+  '🧚',
+  '🤖',
+  '👽',
+  '🐱',
+  '🐶',
+  '🦊',
+  '🐼',
+  '🐸',
+]
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter()
-  const lang = useSettingsStore(s => s.lang)
+  const callbackPath = safeCallbackPath(useSearchParams().get('callbackUrl'))
+  const lang = useSettingsStore((s) => s.lang)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -55,7 +75,7 @@ export default function RegisterPage() {
       } else if (result?.error) {
         setError('Đăng ký thành công nhưng không thể đăng nhập tự động')
       } else {
-        router.push('/')
+        router.push(callbackPath)
         router.refresh()
       }
     } catch {
@@ -69,7 +89,9 @@ export default function RegisterPage() {
     <div className="ui-page ui-page--narrow auth-page">
       <TopBar back={{ href: '/', label: t(lang, 'backHome').replace('← ', '') }} />
       <div className="ui-card auth-card">
-        <div className="auth-mascot" aria-hidden>🦉</div>
+        <div className="auth-mascot" aria-hidden>
+          🦉
+        </div>
         <h1 className="ui-title">Đăng ký</h1>
         <p className="ui-subtitle">Tạo tài khoản để lưu tiến bộ!</p>
 
@@ -143,16 +165,23 @@ export default function RegisterPage() {
         <button
           type="button"
           className="ui-btn ui-btn--block"
-          onClick={() => signIn('google', { callbackUrl: '/' })}
+          onClick={() => signIn('google', { callbackUrl: callbackPath })}
         >
           🌐 Đăng ký với Google
         </button>
 
         <p className="auth-link">
-          Đã có tài khoản?{' '}
-          <a href="/login">Đăng nhập</a>
+          Đã có tài khoản? <a href={withCallback('/login', callbackPath)}>Đăng nhập</a>
         </p>
       </div>
     </div>
+  )
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <RegisterForm />
+    </Suspense>
   )
 }
