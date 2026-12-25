@@ -3,7 +3,11 @@
 import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import { apiClient } from '@/lib/api/client'
+import { LESSONS } from '@typing-adventure/game-engine'
+import { AssignmentForm } from '@/components/admin/AssignmentForm'
 import { MinAccuracyField } from '@/components/admin/MinAccuracyField'
+import { lessonLabel } from '@/lib/lesson-label'
+import { useSettingsStore } from '@/stores/settings-store'
 import { studentLabel } from '@/lib/student-label'
 
 interface StudentInfo {
@@ -23,6 +27,7 @@ interface AssignmentInfo {
   title: string
   gameMode: string
   level: string
+  lessonIndex: number | null
   deadline: string | null
   createdAt: string
 }
@@ -73,12 +78,7 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
   const [addEmail, setAddEmail] = useState('')
   const [addError, setAddError] = useState('')
   const [showAssignForm, setShowAssignForm] = useState(false)
-  const [assignForm, setAssignForm] = useState({
-    title: '',
-    gameMode: 'words',
-    level: 'easy',
-    deadline: '',
-  })
+  const lang = useSettingsStore((s) => s.lang)
 
   const fetchData = () => {
     apiClient<ClassroomDetail>(`/api/admin/classrooms/${id}`).then((res) => {
@@ -111,22 +111,6 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
       method: 'DELETE',
     })
     fetchData()
-  }
-
-  const createAssignment = async () => {
-    if (!assignForm.title.trim()) return
-    const res = await apiClient(`/api/admin/classrooms/${id}/assignments`, {
-      method: 'POST',
-      body: JSON.stringify({
-        ...assignForm,
-        deadline: assignForm.deadline || undefined,
-      }),
-    })
-    if (res.success) {
-      setAssignForm({ title: '', gameMode: 'words', level: 'easy', deadline: '' })
-      setShowAssignForm(false)
-      fetchData()
-    }
   }
 
   const exportCsv = () => {
@@ -319,63 +303,14 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
           </button>
 
           {showAssignForm && (
-            <div className="chart-card" style={{ marginBottom: 20, padding: 20 }}>
-              <div className="admin-form-group">
-                <label className="admin-form-label">Title</label>
-                <input
-                  className="admin-input"
-                  style={{ width: '100%' }}
-                  placeholder="e.g., Practice Home Row Keys"
-                  value={assignForm.title}
-                  onChange={(e) => setAssignForm({ ...assignForm, title: e.target.value })}
-                />
-              </div>
-              <div className="admin-form-row">
-                <div className="admin-form-group">
-                  <label className="admin-form-label">Game Mode</label>
-                  <select
-                    className="admin-select"
-                    style={{ width: '100%' }}
-                    value={assignForm.gameMode}
-                    onChange={(e) => setAssignForm({ ...assignForm, gameMode: e.target.value })}
-                  >
-                    <option value="words">Words</option>
-                    <option value="sentences">Sentences</option>
-                    <option value="lesson">Lesson</option>
-                  </select>
-                </div>
-                <div className="admin-form-group">
-                  <label className="admin-form-label">Level</label>
-                  <select
-                    className="admin-select"
-                    style={{ width: '100%' }}
-                    value={assignForm.level}
-                    onChange={(e) => setAssignForm({ ...assignForm, level: e.target.value })}
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
-                </div>
-                <div className="admin-form-group">
-                  <label className="admin-form-label">Deadline (optional)</label>
-                  <input
-                    type="date"
-                    className="admin-input"
-                    style={{ width: '100%' }}
-                    value={assignForm.deadline}
-                    onChange={(e) => setAssignForm({ ...assignForm, deadline: e.target.value })}
-                  />
-                </div>
-              </div>
-              <button
-                className="admin-btn admin-btn-primary"
-                onClick={createAssignment}
-                disabled={!assignForm.title.trim()}
-              >
-                Create Assignment
-              </button>
-            </div>
+            <AssignmentForm
+              classroomId={id}
+              lang={lang}
+              onCreated={() => {
+                setShowAssignForm(false)
+                fetchData()
+              }}
+            />
           )}
 
           <div className="admin-table-wrap">
@@ -393,7 +328,12 @@ export default function ClassroomDetailPage({ params }: { params: Promise<{ id: 
                 {data.assignments.map((a) => (
                   <tr key={a.id}>
                     <td style={{ fontWeight: 600 }}>{a.title}</td>
-                    <td>{a.gameMode}</td>
+                    <td>
+                      {a.gameMode}
+                      {a.lessonIndex !== null &&
+                        LESSONS[a.lessonIndex] &&
+                        `: ${lessonLabel(LESSONS[a.lessonIndex], lang)}`}
+                    </td>
                     <td>
                       <span className="admin-badge admin-badge-user">{a.level}</span>
                     </td>

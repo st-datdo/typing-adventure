@@ -36,6 +36,7 @@ import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { isImeInput } from '@/lib/ime-detect'
 
+import type { StudentAssignment } from '@/lib/api/assignments'
 import { saveSession } from '@/lib/api/sessions'
 import { buildSessionPayload } from '@/lib/session-payload'
 import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
@@ -372,6 +373,15 @@ export function GameEngine() {
     [settings.level, settings.wordCount],
   )
 
+  const handleStartAssignment = useCallback(
+    ({ gameMode, level, lessonIndex }: StudentAssignment) => {
+      settings.setLevel(level)
+      gameStore.startGame(gameMode, level, settings.wordCount, lessonIndex ?? 0)
+      setIntroPending(gameMode === 'lesson')
+    },
+    [settings.wordCount],
+  )
+
   const handleImeDone = useCallback(() => {
     gameStore.startGame('lesson', settings.level, settings.wordCount, gameState.lessonIndex)
     imeBlockedRef.current = false
@@ -504,6 +514,8 @@ export function GameEngine() {
         onWordPackChange={handleWordPackChange}
         onOpenSettings={openSettings}
         onOpenHistory={openHistory}
+        userId={session?.user?.id ?? null}
+        onStartAssignment={handleStartAssignment}
       />
 
       <FxBackdrop suppressed={fxSuppressed} />
