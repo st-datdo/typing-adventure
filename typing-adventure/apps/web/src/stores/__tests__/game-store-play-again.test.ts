@@ -8,7 +8,7 @@ beforeEach(async () => {
   mod = await import('../game-store')
 })
 
-const PACK = ['zebra', 'koala', 'llama']
+const PACK = ['zebra', 'koala', 'llama', 'panda', 'tiger', 'otter']
 const WEAK = ['7', ';', 'q']
 const store = () => mod.useGameStore.getState()
 const words = () => store().gameState.text.split(' ')
