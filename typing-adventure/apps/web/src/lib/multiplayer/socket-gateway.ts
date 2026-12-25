@@ -20,7 +20,11 @@ const disconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
 
 export function setupSocketGateway(io: TypedServer): void {
   publishActiveRooms(RaceRoom.listActiveRooms)
-  setInterval(() => RaceRoom.cleanupStaleRooms(), CLEANUP_INTERVAL_MS)
+  setInterval(() => {
+    for (const roomId of RaceRoom.cleanupStaleRooms()) {
+      io.to(roomId).emit('room_closed', { roomId, reason: 'inactive' })
+    }
+  }, CLEANUP_INTERVAL_MS)
 
   io.on('connection', (socket: TypedSocket) => {
     const userId = (socket.handshake.auth as { userId?: string }).userId
@@ -118,11 +122,13 @@ export function setupSocketGateway(io: TypedServer): void {
       if (result.allReady) {
         RaceRoom.runCountdown(roomId, {
           onTick: (seconds) => io.to(roomId).emit('countdown', { seconds }),
-          onStart: (room) =>
+          onStart: (room) => {
             io.to(roomId).emit('race_start', {
               text: room.text,
               startTime: room.startedAt ?? Date.now(),
-            }),
+            })
+            RaceRoom.startRaceDeadline(roomId, () => finishRace(io, roomId))
+          },
         })
       }
     })
@@ -167,12 +173,7 @@ export function setupSocketGateway(io: TypedServer): void {
       if (result.allFinished) {
         finishRace(io, roomId)
       } else {
-        setTimeout(() => {
-          const room = RaceRoom.getRoom(roomId)
-          if (room && room.status === 'RACING') {
-            finishRace(io, roomId)
-          }
-        }, RaceRoom.RACE_TIMEOUT_MS)
+        RaceRoom.startFinishDeadline(roomId, () => finishRace(io, roomId))
       }
     })
 

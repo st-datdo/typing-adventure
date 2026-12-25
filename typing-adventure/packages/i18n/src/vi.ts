@@ -330,6 +330,7 @@ export const vi = {
   mpFinishSummary: 'Đang tổng kết...',
   mpResults: 'Kết quả',
   mpNotFinished: 'Chưa xong',
+  mpRoomClosedInactive: 'Phòng đã đóng vì lâu không có ai hoạt động. Bạn hãy tạo phòng mới nhé!',
   syncSaved: 'Đã lưu ☁️',
   syncSyncing: 'Đang đồng bộ...',
   syncOffline: 'Mất mạng 📴',

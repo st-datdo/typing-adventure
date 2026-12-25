@@ -330,6 +330,8 @@ export const en = {
   mpFinishSummary: 'Adding up the results...',
   mpResults: 'Results',
   mpNotFinished: 'DNF',
+  mpRoomClosedInactive:
+    'The room closed because no one was active for a while. Please create a new one!',
   syncSaved: 'Saved ☁️',
   syncSyncing: 'Syncing...',
   syncOffline: 'Offline 📴',
