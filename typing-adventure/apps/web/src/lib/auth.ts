@@ -2,10 +2,11 @@ import NextAuth, * as nextAuthExports from 'next-auth'
 import type { Session } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import Google from 'next-auth/providers/google'
-import { PrismaAdapter } from '@auth/prisma-adapter'
 import { prisma } from '@typing-adventure/db'
 import bcrypt from 'bcryptjs'
 import { authorizeChildPin, householdIdOf, type ChildPinCode } from '@/lib/child-auth'
+import { findGoogleUser, resolveGoogleUser } from '@/lib/google-account'
+import { googleErrorPath } from '@/lib/google-error'
 
 function childPinSignInError(code: ChildPinCode) {
   const error = new nextAuthExports.CredentialsSignin()
@@ -16,7 +17,6 @@ function childPinSignInError(code: ChildPinCode) {
 let currentSession: () => Promise<Session | null> = async () => null
 
 const nextAuth = NextAuth({
-  adapter: PrismaAdapter(prisma),
   session: { strategy: 'jwt' },
   pages: {
     signIn: '/login',
@@ -76,8 +76,27 @@ const nextAuth = NextAuth({
     authorized({ auth }) {
       return !!auth?.user
     },
-    async jwt({ token, user }) {
-      if (user) {
+    async signIn({ account, profile }) {
+      if (account?.provider !== 'google') return true
+      const result = await resolveGoogleUser({
+        providerAccountId: account.providerAccountId,
+        email: profile?.email,
+        emailVerified: profile?.email_verified,
+        name: profile?.name,
+      })
+      return result.ok || googleErrorPath(result.code)
+    },
+    async jwt({ token, user, account }) {
+      if (account?.provider === 'google') {
+        const googleUser = await findGoogleUser(account.providerAccountId)
+        if (!googleUser) throw new Error('Google user not found after sign-in')
+        token.id = googleUser.id
+        token.sub = googleUser.id
+        token.name = googleUser.name
+        token.email = googleUser.email
+        token.picture = googleUser.avatar
+        token.parentId = googleUser.parentId
+      } else if (user) {
         token.id = user.id
         token.parentId = user.parentId ?? null
       }
@@ -89,17 +108,6 @@ const nextAuth = NextAuth({
         session.user.parentId = typeof token.parentId === 'string' ? token.parentId : null
       }
       return session
-    },
-  },
-  events: {
-    async createUser({ user }) {
-      if (user.id) {
-        await prisma.userRecord.upsert({
-          where: { userId: user.id },
-          update: {},
-          create: { userId: user.id },
-        })
-      }
     },
   },
 })

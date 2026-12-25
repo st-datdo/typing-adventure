@@ -524,6 +524,11 @@ export const en = {
   gameDictationSoundOn: 'Turn sound on',
   authRateLimited: 'Too many tries. Take a short break and try again!',
   authConnectionError: 'Connection error, please try again!',
+  authGoogleEmailTaken:
+    'This email already has an account. Please sign in below with your email and password!',
+  authGoogleEmailUnverified:
+    'Google has not verified this email yet. Verify it with Google, then try again!',
+  authGoogleFailed: 'Google sign-in did not work. Please try again!',
   comboPraise5: 'Nice job!',
   comboPraise10: 'Super!',
   comboPraise20: 'Amazing!',
