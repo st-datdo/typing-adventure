@@ -15,11 +15,14 @@ import { t, tReplace } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useGamesStore } from '@/stores/games-store'
+import { useKeyFlash } from '@/hooks/useKeyFlash'
 import { useLetterKeys } from '@/hooks/useLetterKeys'
 import type { LittleVoice } from '@/hooks/useLittleVoice'
+import { useTimers } from '@/hooks/useTimers'
 import { BigKeyboard } from '@/components/little/BigKeyboard'
 import { Mascot } from '@/components/little/Mascot'
-import { Stars } from './Stars'
+import { GameEnd } from './GameEnd'
+import { GameHeader } from './GameHeader'
 
 const MAX_FRAME_MS = 100
 const BLAST_EFFECT_MS = 500
@@ -59,28 +62,19 @@ type Phase = 'intro' | 'play' | 'end'
 
 export function MeteorGame({ voice, onBack }: MeteorGameProps) {
   const lang = useSettingsStore((s) => s.lang)
+  const later = useTimers()
+  const [pressed, showPressed] = useKeyFlash(later, FLASH_MS)
+  const [missed, showMissed] = useKeyFlash(later, FLASH_MS)
   const [phase, setPhase] = useState<Phase>('intro')
   const [group, setGroup] = useState(METEOR_KEY_GROUPS.length - 1)
   const [game, setGame] = useState<MeteorGameState>(() => createMeteorGame())
   const [blasts, setBlasts] = useState<BlastEffect[]>([])
-  const [pressed, setPressed] = useState<{ key: string; id: number } | null>(null)
-  const [missed, setMissed] = useState<{ key: string; id: number } | null>(null)
   const [result, setResult] = useState<{ stars: number; newBest: boolean } | null>(null)
   const gameRef = useRef(game)
-  const flashRef = useRef(0)
   const endedRef = useRef(false)
-  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
-
-  const later = useCallback((fn: () => void, ms: number) => {
-    timersRef.current.push(setTimeout(fn, ms))
-  }, [])
 
   useEffect(() => {
     voice.say([{ text: t(lang, 'gameMeteorIntro'), lang }])
-    return () => {
-      timersRef.current.forEach(clearTimeout)
-      timersRef.current = []
-    }
   }, [voice, lang])
 
   const finish = useCallback(
@@ -140,18 +134,14 @@ export function MeteorGame({ voice, onBack }: MeteorGameProps) {
       if (before.finished) return
       const { state, result: hit, meteor } = typeMeteor(before, key)
       if (!hit) return
-      flashRef.current += 1
-      const id = flashRef.current
       gameRef.current = state
       setGame(state)
       if (hit === 'miss') {
         voice.sound('boing')
-        setMissed({ key, id })
-        later(() => setMissed((m) => (m?.id === id ? null : m)), FLASH_MS)
+        showMissed(key)
         return
       }
-      setPressed({ key, id })
-      later(() => setPressed((p) => (p?.id === id ? null : p)), FLASH_MS)
+      const id = showPressed(key)
       if (hit === 'lock' && meteor) voice.word(meteor.word)
       if (hit === 'destroy' && meteor) {
         voice.sound('pop')
@@ -162,29 +152,20 @@ export function MeteorGame({ voice, onBack }: MeteorGameProps) {
       }
       if (state.finished) finish(state)
     },
-    [phase, voice, later, finish],
+    [phase, voice, later, finish, showPressed, showMissed],
   )
 
   useLetterKeys(handleKey, phase === 'play')
 
   return (
     <div className="little-screen games-play games-meteor">
-      <header className="little-top">
-        <button
-          type="button"
-          className="little-chip"
-          aria-label={t(lang, 'gameMenu')}
-          onClick={onBack}
-        >
-          ⬅️
-        </button>
-        <h1 className="little-title">☄️ {t(lang, 'gameMeteor')}</h1>
+      <GameHeader icon="☄️" title={t(lang, 'gameMeteor')} onBack={onBack}>
         {phase === 'play' && (
           <span className="games-counter">
             {tReplace(lang, 'gameMeteorWave', game.wave, METEOR_WAVES)}
           </span>
         )}
-      </header>
+      </GameHeader>
 
       {phase === 'intro' && (
         <div className="games-intro">
@@ -257,28 +238,13 @@ export function MeteorGame({ voice, onBack }: MeteorGameProps) {
       )}
 
       {phase === 'end' && result && (
-        <div className="games-end">
-          <Mascot mood="happy">
-            {tReplace(lang, 'gameMeteorResult', game.destroyed)}
-            {result.newBest && (
-              <>
-                <br />
-                🏆 {t(lang, 'gameNewBest')}
-              </>
-            )}
-          </Mascot>
-          <div className="games-end-stars">
-            <Stars n={result.stars} />
-          </div>
-          <div className="little-home-actions">
-            <button type="button" className="little-btn little-btn--go" onClick={start}>
-              🔁 {t(lang, 'gameAgain')}
-            </button>
-            <button type="button" className="little-btn little-btn--soft" onClick={onBack}>
-              🎮 {t(lang, 'gameMenu')}
-            </button>
-          </div>
-        </div>
+        <GameEnd
+          message={tReplace(lang, 'gameMeteorResult', game.destroyed)}
+          stars={result.stars}
+          newBest={result.newBest}
+          onAgain={start}
+          onBack={onBack}
+        />
       )}
     </div>
   )
