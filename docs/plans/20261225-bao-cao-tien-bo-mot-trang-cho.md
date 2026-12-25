@@ -78,3 +78,7 @@ Trong typing-adventure/, nạp ../.wt-env và chạy Postgres local:
 - Lỗ có sẵn, ngoài phạm vi: GET /api/users/[id] và /api/users/[id]/sessions đang trả thành tích và ván gần đây cho bất kỳ ai có id; giáo viên có thể tự thêm người dùng vào lớp bằng email. Nên mở phiếu riêng.
 - Số liệu chỉ gồm GameSession; ván chơi khi chưa đăng nhập, chế độ bé nhỏ và mini game không được tính. Trang có ghi chú điều này.
 - Dễ xung đột với phiếu đang chạy: classroom/[id]/page.tsx (84760bba, đã đặt after), HistoryPanel.tsx (fe6c50fb), globals.css (6031b12f), index.ts của engine, vi.ts và en.ts (nhiều phiếu). Chỉ thêm dòng, không sắp xếp lại; rebase trước khi mở PR.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/.gitignore`, `typing-adventure/apps/web/src/styles/__tests__/report-print.test.ts`
