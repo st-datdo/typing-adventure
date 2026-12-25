@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -67,7 +67,7 @@ interface LoadedAssignments {
   failed: boolean
 }
 
-export function SideNav({
+export const SideNav = memo(function SideNav({
   open,
   onClose,
   gameMode,
@@ -365,4 +365,4 @@ export function SideNav({
       </nav>
     </>
   )
-}
+})
