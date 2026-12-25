@@ -439,6 +439,16 @@
     grid-template-columns: 1fr;
   }
 
+  .daily-board .lb-head > :nth-child(4),
+  .daily-board .lb-row > :nth-child(4) {
+    display: none;
+  }
+
+  .daily-board .lb-head > :nth-child(5),
+  .daily-board .lb-row > :nth-child(5) {
+    display: block;
+  }
+
   .social-filters {
     grid-template-columns: 1fr 1fr;
   }
