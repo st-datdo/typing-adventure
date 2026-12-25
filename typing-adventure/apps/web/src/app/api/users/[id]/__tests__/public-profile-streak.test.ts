@@ -8,6 +8,10 @@ vi.mock('@typing-adventure/db', () => ({
   prisma: { user: { findUnique: (args: unknown) => findUnique(args) } },
 }))
 
+vi.mock('@/lib/auth', () => ({
+  getSessionUser: async () => ({ id: 'u1', parentId: null }),
+}))
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-23T23:00:00.000Z'))

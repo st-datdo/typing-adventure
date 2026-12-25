@@ -10,8 +10,11 @@ import {
   type ReactNode,
 } from 'react'
 import { useSession } from 'next-auth/react'
+import { t } from '@typing-adventure/i18n'
 import { getSocket, disconnectSocket, type GameSocket } from '@/lib/multiplayer/socket-client'
 import { applyPlayerFinished, applyProgressUpdate } from '@/lib/multiplayer/player-updates'
+import { applyRoomClosed } from '@/lib/multiplayer/room-closed'
+import { useSettingsStore } from '@/stores/settings-store'
 import type { RoomStatus, RoomPlayerDTO, RaceResultData } from '@/lib/multiplayer/types'
 
 export interface MultiplayerState {
@@ -210,6 +213,11 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
             isHost: p.userId === newHostId,
           })),
         }))
+      })
+
+      socket.on('room_closed', ({ roomId }) => {
+        const message = t(useSettingsStore.getState().lang, 'mpRoomClosedInactive')
+        setState((s) => applyRoomClosed(s, roomId, INITIAL_STATE, message))
       })
 
       socket.on('error', ({ code, message }) => {

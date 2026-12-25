@@ -3,6 +3,7 @@
 import { useEffect, useCallback, useState, useRef, type CSSProperties } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import dynamic from 'next/dynamic'
+import { useAccuracyGoal } from '@/hooks/useAccuracyGoal'
 import { useGameEngine } from '@/hooks/useGameEngine'
 import { useReadGuide } from '@/hooks/useReadGuide'
 import { useGameStore } from '@/stores/game-store'
@@ -48,6 +49,7 @@ import {
   resolveGhostWpm,
   supportsGhost,
 } from '@typing-adventure/game-engine'
+import { useAccuracyGoalStore } from '@/stores/accuracy-goal-store'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { clearUserLocalStores } from '@/stores/clear-user-stores'
 import Link from 'next/link'
@@ -112,6 +114,8 @@ export function GameEngine() {
   const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, today))
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
+  const minAccuracy = useAccuracyGoal(session?.user?.id ?? null, panel === 'lessonIntro')
+  const missStreak = useAccuracyGoalStore((s) => s.missStreaks[gameState.lessonIndex] ?? 0)
   const [navOpen, setNavOpen] = useState(false)
   const imeBlockedRef = useRef(false)
   const playedSecondsRef = useRef(0)
@@ -371,6 +375,9 @@ export function GameEngine() {
     return () => window.clearTimeout(id)
   }, [goalCelebratedAt])
 
+  const openSettings = useCallback(() => setPanel('settings'), [])
+  const openHistory = useCallback(() => setPanel('history'), [])
+
   const handleModeChange = useCallback(
     (mode: GameMode) => {
       gameStore.startGame(mode, settings.level, settings.wordCount, 0, 60, selectedWordPackWords)
@@ -525,8 +532,8 @@ export function GameEngine() {
         onLessonChange={handleLessonChange}
         onTimeAttackChange={handleTimeAttackChange}
         onWordPackChange={handleWordPackChange}
-        onOpenSettings={() => setPanel('settings')}
-        onOpenHistory={() => setPanel('history')}
+        onOpenSettings={openSettings}
+        onOpenHistory={openHistory}
       />
 
       <FxBackdrop suppressed={fxSuppressed} />
@@ -648,6 +655,9 @@ export function GameEngine() {
           onTryLevel={handleTryLevel}
           onPracticeWeak={handlePracticeWeak}
           ghostWpm={ghostWpm}
+          minAccuracy={minAccuracy}
+          missStreak={missStreak}
+          onChooseLesson={handleLessonChange}
         />
       )}
 
@@ -678,6 +688,7 @@ export function GameEngine() {
         <LessonIntro
           lang={lang}
           lessonIndex={gameState.lessonIndex}
+          minAccuracy={minAccuracy}
           onStart={() => setPanel('none')}
         />
       )}
