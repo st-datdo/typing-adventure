@@ -28,3 +28,13 @@ export { getClassroomInvite, joinClassroom } from './classroom-join'
 export type { ClassroomInvite, InviteProfile } from './classroom-join'
 export { getProgressReport } from './reports'
 export type { ProgressReportData } from './reports'
+export { startDailyChallenge, submitDailyChallenge, getDailyLeaderboard } from './daily-challenge'
+export type {
+  DailyLeaderboardData,
+  DailyLeaderboardEntry,
+  DailyPeriod,
+  DailyResult,
+  DailyRunInput,
+  DailyScope,
+  DailyTicketData,
+} from './daily-challenge'
