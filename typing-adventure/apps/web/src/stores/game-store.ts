@@ -18,8 +18,14 @@ import {
   isComboMilestone,
 } from '@typing-adventure/game-engine'
 
+export type GameSource =
+  | { kind: 'normal' }
+  | { kind: 'custom'; text: string }
+  | { kind: 'weak'; keys: string[] }
+
 interface GameStore {
   gameState: GameState
+  source: GameSource
   isPlaying: boolean
   result: GameResult | null
   showCelebration: boolean
@@ -46,13 +52,14 @@ interface GameStore {
     isMilestone: boolean
   }
   finishGame: () => void
-  resetGame: () => void
+  resetGame: (level: Level, wordCount: number) => void
   dismissCelebration: () => void
   setStartTime: (time: number) => void
 }
 
 export const useGameStore = create<GameStore>()((set, get) => ({
   gameState: createInitialState('classic', 'easy', 10),
+  source: { kind: 'normal' },
   isPlaying: false,
   result: null,
   showCelebration: false,
@@ -86,6 +93,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         ...createInitialState(mode, level, wordCount, lessonIndex, timeAttackDuration, customWords),
         errorMode: get().errorMode,
       },
+      source: { kind: 'normal' },
       isPlaying: false,
       result: null,
       showCelebration: false,
@@ -108,6 +116,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
   startCustomGame: (text, level) => {
     set({
       gameState: { ...createStateFromCustomText(text, level), errorMode: get().errorMode },
+      source: { kind: 'custom', text },
       isPlaying: false,
       result: null,
       showCelebration: false,
@@ -120,6 +129,7 @@ export const useGameStore = create<GameStore>()((set, get) => ({
         ...createWeakPracticeState(weakKeys, level, wordCount, Math.random),
         errorMode: get().errorMode,
       },
+      source: { kind: 'weak', keys: [...weakKeys] },
       isPlaying: false,
       result: null,
       showCelebration: false,
@@ -157,24 +167,18 @@ export const useGameStore = create<GameStore>()((set, get) => ({
     })
   },
 
-  resetGame: () => {
-    const { gameState, customWords, errorMode } = get()
-    set({
-      gameState: {
-        ...createInitialState(
-          gameState.gameMode,
-          gameState.level,
-          gameState.wordBoundaries.length || 10,
-          gameState.lessonIndex,
-          gameState.timeAttackDuration,
-          customWords,
-        ),
-        errorMode,
-      },
-      isPlaying: false,
-      result: null,
-      showCelebration: false,
-    })
+  resetGame: (level, wordCount) => {
+    const { source, gameState, customWords, startGame, startCustomGame, startWeakPractice } = get()
+    if (source.kind === 'custom') return startCustomGame(source.text, level)
+    if (source.kind === 'weak') return startWeakPractice(source.keys, level, wordCount)
+    startGame(
+      gameState.gameMode,
+      level,
+      wordCount,
+      gameState.lessonIndex,
+      gameState.timeAttackDuration,
+      customWords,
+    )
   },
 
   dismissCelebration: () => set({ showCelebration: false }),

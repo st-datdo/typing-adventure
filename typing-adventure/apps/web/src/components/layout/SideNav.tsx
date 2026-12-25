@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { t } from '@typing-adventure/i18n'
 import type { TranslationKey } from '@typing-adventure/i18n'
@@ -73,6 +74,7 @@ export function SideNav({
 }: SideNavProps) {
   const settings = useSettingsStore()
   const lang = settings.lang
+  const isPracticeText = useGameStore((s) => s.source.kind !== 'normal')
   const showSocial = settings.ageGroup === null || AGE_PROFILES[settings.ageGroup].social
   const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, localToday()))
   const modeOptions = MODE_OPTIONS.filter((m) => isModeAllowed(settings.ageGroup, m.value))
@@ -149,7 +151,7 @@ export function SideNav({
             labelId="nav-mode-label"
             value={gameMode}
             onChange={(m) => {
-              if (m !== gameMode) onModeChange(m)
+              if (m !== gameMode || isPracticeText) onModeChange(m)
             }}
             options={openModes.map((m) => ({
               value: m.value,
