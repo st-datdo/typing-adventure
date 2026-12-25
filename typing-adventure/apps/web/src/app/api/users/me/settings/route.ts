@@ -35,6 +35,7 @@ const settingsSchema = z
     errorMode: z.enum(ERROR_MODES).optional(),
     readableFont: z.boolean().optional(),
     highContrast: z.boolean().optional(),
+    readGuide: z.boolean().optional(),
   })
   .passthrough()
 
