@@ -18,9 +18,9 @@ Lesson/PR: chưa có
 - `typing-adventure/apps/web/e2e/mute-speech.spec.ts`: AC-01..AC-05
 
 ## Interface chạm tới
-- Mới: `createSpeechGate(getEngine, isEnabled)` trả `{ speakLetter, speakWord, cancel, sync }`.
+- Mới: `createSpeechGate(getEngine, isEnabled)` trả `{ speakLetter, speakWord, speakGuide, cancel, sync }`.
 - `speakWord(word, lang = 'en')` của gate gọi `engine.speakSequence`, vì `SpeechEngine.speakWord` không nhận `lang` mà bài Telex cần giọng Việt.
-- `useSpeech` giữ nguyên API; `speakGuide` không qua gate. Phòng đua cũng dùng `useSpeech` nên giọng ở đó cũng theo `soundEnabled`, giống hiệu ứng của nó.
+- `useSpeech` giữ nguyên API; `speakGuide` qua gate để ghi nhận nguồn câu đang đọc, không bị chặn theo `soundEnabled`; `sync` chỉ chừa câu hướng dẫn. Phòng đua cũng dùng `useSpeech` nên giọng ở đó cũng theo `soundEnabled`, giống hiệu ứng của nó.
 
 ## Cách kiểm
 - `pnpm --filter @typing-adventure/web exec vitest run speech-gate`, `pnpm test`, `pnpm typecheck`, `pnpm lint`, `pnpm build`: qua, không có lỗi mới.
@@ -28,3 +28,4 @@ Lesson/PR: chưa có
 
 ## Lịch sử
 - v1 2026-12-25 14:56: bản đầu.
+- v2 2026-12-25 15:07: theo review PR, `sync` xét câu đang đọc là hướng dẫn hay chữ/từ, không xét cài đặt `readGuide`; bật hướng dẫn thì chữ/từ đang đọc dở vẫn bị huỷ khi tắt tiếng.
