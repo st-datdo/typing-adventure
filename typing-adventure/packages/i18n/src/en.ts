@@ -192,6 +192,8 @@ export const en = {
   a11yLabel: 'Accessibility',
   readableFontLabel: 'Easy-to-read font',
   readableFontDesc: 'Roomier letters that are easier to tell apart.',
+  highContrastLabel: 'High contrast',
+  highContrastDesc: 'Stronger colors so letters stand out from the background.',
   celAlmostRecord: '{0} more WPM to break your record!',
   celRecord: 'Record: {0} WPM',
   celConsecutive: 'consecutive days',

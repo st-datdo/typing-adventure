@@ -192,6 +192,8 @@ export const vi = {
   a11yLabel: 'Trợ năng',
   readableFontLabel: 'Phông chữ dễ đọc',
   readableFontDesc: 'Chữ thoáng và dễ phân biệt hơn, dành cho bé khó đọc.',
+  highContrastLabel: 'Tương phản cao',
+  highContrastDesc: 'Chữ đậm màu, nổi rõ trên nền, dành cho bé khó nhìn.',
   celAlmostRecord: 'Còn {0} WPM nữa là phá kỷ lục!',
   celRecord: 'Kỷ lục: {0} WPM',
   celConsecutive: 'ngày liên tiếp',

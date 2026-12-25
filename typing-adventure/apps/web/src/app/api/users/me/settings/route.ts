@@ -34,6 +34,7 @@ const settingsSchema = z
     lockGamesUntilGoal: z.boolean().optional(),
     errorMode: z.enum(ERROR_MODES).optional(),
     readableFont: z.boolean().optional(),
+    highContrast: z.boolean().optional(),
   })
   .passthrough()
 
