@@ -10,6 +10,7 @@ const querySchema = z.object({
   language: z.string().optional(),
   level: z.enum(['easy', 'medium', 'hard']).optional(),
   category: z.string().optional(),
+  view: z.enum(['full', 'summary']).default('full'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(50),
 })
@@ -24,6 +25,16 @@ const createSchema = z.object({
   isDefault: z.boolean().default(false),
 })
 
+async function countWords(ids: string[]): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map()
+  const rows = await prisma.$queryRaw<{ id: string; wordCount: number }[]>`
+    SELECT "id", cardinality("words") AS "wordCount"
+    FROM "WordPack"
+    WHERE "id" IN (${Prisma.join(ids)})
+  `
+  return new Map(rows.map((r) => [r.id, r.wordCount]))
+}
+
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const raw = Object.fromEntries(url.searchParams)
@@ -32,7 +43,7 @@ export async function GET(req: NextRequest) {
     return err(parsed.error.errors[0].message)
   }
 
-  const { language, level, category, page, limit } = parsed.data
+  const { language, level, category, view, page, limit } = parsed.data
   const offset = (page - 1) * limit
 
   const where: Prisma.WordPackWhereInput = {}
@@ -40,13 +51,30 @@ export async function GET(req: NextRequest) {
   if (level) where.level = level
   if (category) where.category = category
 
+  const pageArgs = {
+    where,
+    orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+    skip: offset,
+    take: limit,
+  } satisfies Prisma.WordPackFindManyArgs
+
   try {
+    if (view === 'summary') {
+      const [packs, total] = await Promise.all([
+        prisma.wordPack.findMany({
+          ...pageArgs,
+          select: { id: true, name: true, level: true, category: true, isDefault: true },
+        }),
+        prisma.wordPack.count({ where }),
+      ])
+      const counts = await countWords(packs.map((p) => p.id))
+      const data = packs.map((p) => ({ ...p, wordCount: counts.get(p.id) ?? 0 }))
+      return ok(data, { total, page, limit })
+    }
+
     const [packs, total] = await Promise.all([
       prisma.wordPack.findMany({
-        where,
-        orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
-        skip: offset,
-        take: limit,
+        ...pageArgs,
         select: {
           id: true,
           name: true,
