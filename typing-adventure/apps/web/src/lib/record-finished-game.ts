@@ -3,7 +3,7 @@ import type { GameResult, Level } from '@typing-adventure/game-engine'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { useRecordsStore } from '@/stores/records-store'
 
-export function recordFinishedGame(level: Level, result: GameResult): string[] {
+export function recordFinishedGame(level: Level, result: GameResult, isPractice = false): string[] {
   const { addHistory, updateRecords, unlockAchievements } = useRecordsStore.getState()
 
   addHistory({
@@ -17,8 +17,9 @@ export function recordFinishedGame(level: Level, result: GameResult): string[] {
     score: result.score,
     stars: result.stars,
     maxCombo: result.maxCombo,
+    ...(isPractice && { practice: true }),
   })
-  updateRecords(level, result.wpm, result.accuracy, result.wordCount, result.score)
+  updateRecords(level, result.wpm, result.accuracy, result.wordCount, result.score, isPractice)
 
   const { records, history, unlockedAchievements } = useRecordsStore.getState()
   const { goalStreak } = useDailyGoalStore.getState().progress

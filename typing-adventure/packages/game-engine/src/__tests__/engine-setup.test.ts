@@ -177,6 +177,7 @@ describe('createStateFromCustomText', () => {
       timeAttackDuration: 0,
       timeRemaining: 0,
       lessonIndex: 0,
+      practice: 'custom',
     })
   })
 })

@@ -56,6 +56,7 @@ export function CelebrationModal({
   const [prevBestWpm] = useState(
     () => useRecordsStore.getState().records.bestWpm[gameState.level] ?? 0,
   )
+  const showRecord = showSpeed && gameState.practice === undefined
   const isNewRecord = result.wpm > 0 && result.wpm > prevBestWpm
   const beatOwnGhost = beatGhost(gameState, result, ghostWpm)
   const missedGoal =
@@ -136,10 +137,10 @@ export function CelebrationModal({
           {beatOwnGhost && (
             <span className="beat-ghost record-shine">{t(lang, 'celBeatGhost')}</span>
           )}
-          {showSpeed && isNewRecord && (
+          {showRecord && isNewRecord && (
             <span className="new-record record-shine">{t(lang, 'celNewRecord')}</span>
           )}
-          {showSpeed &&
+          {showRecord &&
             !isNewRecord &&
             prevBestWpm > 0 &&
             prevBestWpm - result.wpm <= 5 &&

@@ -7,7 +7,7 @@ import type {
   GameState,
 } from './types'
 import { WORDS } from './words'
-import { computeWordBoundaries, createStateFromCustomText } from './engine'
+import { computeWordBoundaries, createStateFromText } from './engine'
 
 export const CAMPAIGN_UNLOCK_STARS = 2
 
@@ -330,7 +330,7 @@ export function createCampaignState(
   const stage = getStage(stageId)
   const text = stage.story ?? generateCampaignWords(stage, wordCount, random).join(' ')
   return {
-    ...createStateFromCustomText('', 'easy'),
+    ...createStateFromText('', 'easy'),
     gameMode: 'lesson',
     text,
     wordBoundaries: computeWordBoundaries(text),
