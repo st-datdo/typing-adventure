@@ -77,10 +77,12 @@ beforeEach(() => {
   statsBody = { success: true, data: STATS }
   urls = []
   const items = new Map<string, string>()
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: (key: string, value: string) => void items.set(key, value),
-    removeItem: (key: string) => void items.delete(key),
+  vi.stubGlobal('window', {
+    localStorage: {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+    },
   })
   vi.stubGlobal('fetch', async (url: string) => {
     urls.push(url)
