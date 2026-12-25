@@ -5,6 +5,7 @@ interface RankedFilter {
   level: string
   periodStart?: Date | null
   userIds?: string[]
+  excludeHidden?: boolean
 }
 
 export interface BestSession {
@@ -16,7 +17,13 @@ export interface BestSession {
   score: number
 }
 
-function buildWhere({ mode, level, periodStart, userIds }: RankedFilter): Prisma.Sql {
+function buildWhere({
+  mode,
+  level,
+  periodStart,
+  userIds,
+  excludeHidden,
+}: RankedFilter): Prisma.Sql {
   const conditions = [Prisma.sql`"gameMode" = ${mode}`, Prisma.sql`"level" = ${level}`]
   if (periodStart) {
     conditions.push(
@@ -25,6 +32,13 @@ function buildWhere({ mode, level, periodStart, userIds }: RankedFilter): Prisma
   }
   if (userIds) {
     conditions.push(Prisma.sql`"userId" IN (${Prisma.join(userIds)})`)
+  }
+  if (excludeHidden) {
+    conditions.push(Prisma.sql`NOT EXISTS (
+      SELECT 1 FROM "User" h
+      WHERE h."id" = "GameSession"."userId"
+        AND h."settings" @> '{"hideFromLeaderboard": true}'::jsonb
+    )`)
   }
   return Prisma.join(conditions, ' AND ')
 }
@@ -56,7 +70,7 @@ export async function findBestSessions({
 }
 
 export async function countRankedUsers(
-  filter: Pick<RankedFilter, 'mode' | 'level' | 'periodStart'>,
+  filter: Pick<RankedFilter, 'mode' | 'level' | 'periodStart' | 'excludeHidden'>,
 ): Promise<number> {
   const [row] = await prisma.$queryRaw<{ total: number }[]>`
     SELECT COUNT(DISTINCT "userId")::int AS total

@@ -219,6 +219,10 @@ export const en = {
   readGuideDesc: 'Says the key and the finger to use.',
   readGuideMissing: 'This device has no English voice, so hints cannot be read aloud yet.',
   readGuideUnsupported: 'This browser cannot read aloud.',
+  hideLeaderboardLabel: 'Hide from leaderboards',
+  hideLeaderboardDesc:
+    'Other players will not see you on the main and daily challenge leaderboards. Friends still can.',
+  hideLeaderboardLogin: 'Log in to use this setting.',
   sayKey: '{0} key, {1}',
   sayNumpadKey: 'Number pad, {0} key, {1}',
   saySpace: 'Space bar, {0}',

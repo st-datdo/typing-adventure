@@ -43,7 +43,7 @@ export const userSettingsSchema = z.object({
   hideFromLeaderboard: z.boolean().optional(),
 })
 
-export const SERVER_ONLY_SETTING_KEYS = ['hideFromLeaderboard'] as const
+export const SERVER_ONLY_SETTING_KEYS: readonly string[] = []
 
 export function pickKnownSettings(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return {}
