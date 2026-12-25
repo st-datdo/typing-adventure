@@ -17,6 +17,7 @@ interface LessonIntroViewProps {
   step: IntroStep | null
   telexGuide?: string
   telexRules?: TelexRule[]
+  minAccuracy?: number
   onStart?: () => void
 }
 
@@ -27,6 +28,7 @@ export function LessonIntroView({
   step,
   telexGuide,
   telexRules,
+  minAccuracy = 0,
   onStart,
 }: LessonIntroViewProps) {
   const caption =
@@ -88,6 +90,9 @@ export function LessonIntroView({
         ) : (
           <p className="intro-review">{t(lang, 'introReview')}</p>
         )}
+        {minAccuracy > 0 && (
+          <p className="intro-goal">{tReplace(lang, 'introAccuracyGoal', minAccuracy)}</p>
+        )}
         {onStart && (
           <div className="ta-modal-actions">
             <button
@@ -108,10 +113,11 @@ export function LessonIntroView({
 interface LessonIntroProps {
   lang: Lang
   lessonIndex: number
+  minAccuracy?: number
   onStart: () => void
 }
 
-export function LessonIntro({ lang, lessonIndex, onStart }: LessonIntroProps) {
+export function LessonIntro({ lang, lessonIndex, minAccuracy, onStart }: LessonIntroProps) {
   const lesson = LESSONS[lessonIndex] ?? LESSONS[0]
   const intro = useMemo(() => getLessonIntro(lessonIndex), [lessonIndex])
   const reducedMotion = usePrefersReducedMotion()
@@ -135,6 +141,7 @@ export function LessonIntro({ lang, lessonIndex, onStart }: LessonIntroProps) {
         step={intro.demo[stepIndex] ?? null}
         telexGuide={lessonGuide(lesson, lang)}
         telexRules={lesson.telexRules}
+        minAccuracy={minAccuracy}
         onStart={onStart}
       />
     </div>

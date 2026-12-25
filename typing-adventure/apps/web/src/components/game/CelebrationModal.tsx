@@ -1,7 +1,15 @@
 'use client'
 
 import type { GameState, GameResult } from '@typing-adventure/game-engine'
-import { formatTime, LESSONS, AGE_PROFILES, beatGhost } from '@typing-adventure/game-engine'
+import {
+  formatTime,
+  LESSONS,
+  AGE_PROFILES,
+  beatGhost,
+  easierLessonIndex,
+  meetsAccuracyGoal,
+  shouldSuggestEasier,
+} from '@typing-adventure/game-engine'
 import { useSettingsStore } from '@/stores/settings-store'
 import { useRecordsStore } from '@/stores/records-store'
 import { t, tReplace } from '@typing-adventure/i18n'
@@ -22,6 +30,9 @@ interface CelebrationModalProps {
   onTryLevel: (level: string) => void
   onPracticeWeak: (chars: string[]) => void
   ghostWpm?: number | null
+  minAccuracy?: number
+  missStreak?: number
+  onChooseLesson?: (index: number) => void
 }
 
 export function CelebrationModal({
@@ -31,6 +42,9 @@ export function CelebrationModal({
   onTryLevel,
   onPracticeWeak,
   ghostWpm = null,
+  minAccuracy = 0,
+  missStreak = 0,
+  onChooseLesson,
 }: CelebrationModalProps) {
   const lang = useSettingsStore((s) => s.lang)
   const ageGroup = useSettingsStore((s) => s.ageGroup)
@@ -44,6 +58,10 @@ export function CelebrationModal({
   )
   const isNewRecord = result.wpm > 0 && result.wpm > prevBestWpm
   const beatOwnGhost = beatGhost(gameState, result, ghostWpm)
+  const missedGoal =
+    gameState.gameMode === 'lesson' && !meetsAccuracyGoal(result.accuracy, minAccuracy)
+  const suggestEasier = missedGoal && shouldSuggestEasier(missStreak)
+  const easierIndex = suggestEasier ? easierLessonIndex(gameState.lessonIndex) : null
 
   const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -55,6 +73,8 @@ export function CelebrationModal({
     title = t(lang, 'celOutOfLives')
   } else if (gameState.gameMode === 'timeAttack') {
     title = t(lang, 'celTimeUp')
+  } else if (missedGoal) {
+    title = t(lang, 'goalAlmost')
   }
 
   const fx = resultCelebration({
@@ -102,6 +122,15 @@ export function CelebrationModal({
         <div className="celebration-score kr-enter" style={enter(3)}>
           {result.score.toLocaleString()} {t(lang, 'celPoints')}
         </div>
+
+        {missedGoal && (
+          <div className="celebration-goal">
+            <p>{tReplace(lang, 'goalMissed', result.accuracy, minAccuracy)}</p>
+            {suggestEasier && (
+              <p>{t(lang, easierIndex === null ? 'goalFirstLessonCheer' : 'goalEasierHint')}</p>
+            )}
+          </div>
+        )}
 
         <div className="celebration-record">
           {beatOwnGhost && (
@@ -206,8 +235,17 @@ export function CelebrationModal({
 
         <div className="celebration-actions kr-enter" style={enter(5)}>
           <button type="button" className="ui-btn ui-btn--go" onClick={onPlayAgain}>
-            {t(lang, 'btnPlayAgain')}
+            {t(lang, missedGoal ? 'btnRetryLesson' : 'btnPlayAgain')}
           </button>
+          {easierIndex !== null && onChooseLesson && (
+            <button
+              type="button"
+              className="ui-btn btn-easier-lesson"
+              onClick={() => onChooseLesson(easierIndex)}
+            >
+              {tReplace(lang, 'btnEasierLesson', lessonLabel(LESSONS[easierIndex], lang))}
+            </button>
+          )}
           {showLevelUp && (
             <button
               type="button"
