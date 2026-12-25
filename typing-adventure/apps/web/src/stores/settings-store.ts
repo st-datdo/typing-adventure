@@ -47,6 +47,7 @@ interface SettingsState {
   ghostSource: GhostSource
   errorMode: ErrorMode
   readableFont: boolean
+  highContrast: boolean
 }
 
 interface SettingsActions {
@@ -71,6 +72,7 @@ interface SettingsActions {
   setGhostSource: (value: GhostSource) => void
   setErrorMode: (value: ErrorMode) => void
   setReadableFont: (value: boolean) => void
+  setHighContrast: (value: boolean) => void
   loadFromServer: (profile: {
     name?: string | null
     avatar?: string
@@ -103,6 +105,7 @@ const DEFAULTS: Omit<SettingsState, '_isLoggedIn'> = {
   ghostSource: 'off',
   errorMode: 'block',
   readableFont: false,
+  highContrast: false,
 }
 
 const settingsSync = createDebouncedPatch<Record<string, unknown>>((patch) => {
@@ -222,6 +225,11 @@ export const useSettingsStore = create<SettingsStore>()(
         if (get()._isLoggedIn) settingsSync.push({ readableFont: value })
       },
 
+      setHighContrast: (value) => {
+        set({ highContrast: value })
+        if (get()._isLoggedIn) settingsSync.push({ highContrast: value })
+      },
+
       loadFromServer: (profile) => {
         const s = (profile.settings ?? {}) as Record<string, unknown>
         const effectsLevel = parseEffectsLevel(s.effectsLevel)
@@ -254,6 +262,7 @@ export const useSettingsStore = create<SettingsStore>()(
           ...(ghostSource && { ghostSource }),
           ...(errorMode && { errorMode }),
           ...(typeof s.readableFont === 'boolean' && { readableFont: s.readableFont }),
+          ...(typeof s.highContrast === 'boolean' && { highContrast: s.highContrast }),
         })
       },
 
@@ -278,6 +287,7 @@ export const useSettingsStore = create<SettingsStore>()(
           ...current,
           ...saved,
           postureSeen: saved.postureSeen ?? true,
+          highContrast: saved.highContrast === true,
         }
       },
       partialize: (state) => {

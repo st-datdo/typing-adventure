@@ -33,7 +33,7 @@ describe('game store lesson with a word pack selected', () => {
 
   it('AC-03 resetGame keeps the lesson and its text', () => {
     store().startGame('lesson', 'easy', 5, 1, 60, PACK)
-    store().resetGame()
+    store().resetGame('easy', 5)
     expectLessonText(1)
   })
 
