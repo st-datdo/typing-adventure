@@ -13,6 +13,9 @@ const LESSON_NAME_KEYS: Record<string, TranslationKey> = {
   'numpad-digits': 'lessonNumpadDigits',
   'numpad-math': 'lessonNumpadMath',
   passage: 'lessonPassage',
+  'telex-letters': 'lessonTelexLetters',
+  'telex-tones': 'lessonTelexTones',
+  'telex-words': 'lessonTelexWords',
 }
 
 const LESSON_GOAL_KEYS: Record<string, TranslationKey> = {
@@ -29,6 +32,15 @@ const LESSON_GOAL_KEYS: Record<string, TranslationKey> = {
   'numpad-digits': 'lessonGoalNumpadDigits',
   'numpad-math': 'lessonGoalNumpadMath',
   passage: 'lessonGoalPassage',
+  'telex-letters': 'lessonGoalTelexLetters',
+  'telex-tones': 'lessonGoalTelexTones',
+  'telex-words': 'lessonGoalTelexWords',
+}
+
+const LESSON_GUIDE_KEYS: Record<string, TranslationKey> = {
+  'telex-letters': 'lessonGuideTelexLetters',
+  'telex-tones': 'lessonGuideTelexTones',
+  'telex-words': 'lessonGuideTelexWords',
 }
 
 const LESSON_GROUP_KEYS: Record<LessonGroupId, TranslationKey> = {
@@ -44,6 +56,11 @@ export function lessonLabel(lesson: LessonDef, lang: Lang): string {
 
 export function lessonGoal(lesson: LessonDef, lang: Lang): string | undefined {
   const key = LESSON_GOAL_KEYS[lesson.id]
+  return key && t(lang, key)
+}
+
+export function lessonGuide(lesson: LessonDef, lang: Lang): string | undefined {
+  const key = LESSON_GUIDE_KEYS[lesson.id]
   return key && t(lang, key)
 }
 
