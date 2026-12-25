@@ -36,6 +36,18 @@ describe('game store lesson with a word pack selected', () => {
     store().resetGame()
     expectLessonText(1)
   })
+
+  it.each(['classic', 'timeAttack'] as const)(
+    'AC-05 going back to %s uses the word pack again',
+    (mode) => {
+      store().startGame(mode, 'easy', 3, 0, 60, PACK)
+      store().startGame('lesson', 'easy', 3, 1, 60, PACK)
+      expectLessonText(1)
+      store().startGame(mode, 'easy', 3, 0, 60, PACK)
+      expect(store().gameState.gameMode).toBe(mode)
+      for (const w of words()) expect(PACK).toContain(w)
+    },
+  )
 })
 
 describe('game store changeLevel', () => {
