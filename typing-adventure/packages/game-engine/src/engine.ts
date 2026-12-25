@@ -21,6 +21,7 @@ import {
   generateLessonItems,
   generateChallengeWords,
 } from './words'
+import { cleanCustomText } from './custom-text'
 
 const CHALLENGE_LIVES = 3
 const CHALLENGE_MISTAKES_PER_LIFE = 3
@@ -89,12 +90,8 @@ export function createInitialState(
   }
 }
 
-export function createStateFromCustomText(text: string, level: Level): GameState {
-  const cleaned = text
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, '')
-    .replace(/\s+/g, ' ')
+export function createStateFromText(text: string, level: Level): GameState {
+  const cleaned = cleanCustomText(text)
   return {
     text: cleaned,
     currentIndex: 0,
@@ -117,6 +114,10 @@ export function createStateFromCustomText(text: string, level: Level): GameState
     timeRemaining: 0,
     lessonIndex: 0,
   }
+}
+
+export function createStateFromCustomText(text: string, level: Level): GameState {
+  return { ...createStateFromText(text, level), practice: 'custom' }
 }
 
 export function computeWordBoundaries(text: string): WordBoundary[] {

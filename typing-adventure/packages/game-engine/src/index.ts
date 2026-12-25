@@ -3,6 +3,8 @@ export type {
   Level,
   SoundMode,
   GameMode,
+  PracticeKind,
+  SessionMode,
   KeyboardCase,
   Theme,
   SpeechRate,
@@ -234,6 +236,7 @@ export {
   easierLessonIndex,
 } from './accuracy-goal'
 export { LEVELS, isLevel } from './levels'
+export { SESSION_MODES, sessionModeOf, isPracticeSession } from './session-mode'
 export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
 // Scoring
@@ -317,6 +320,8 @@ export {
   isBreakDue,
   normalizeBreakMinutes,
 } from './ergonomics'
+
+export { cleanCustomText, getCustomTextInfo } from './custom-text'
 
 // Engine
 export {

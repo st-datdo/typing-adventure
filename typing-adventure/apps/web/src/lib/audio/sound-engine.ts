@@ -26,7 +26,7 @@ export class SoundEngine {
   private ctx: AudioContext | null = null
 
   prepare(): AudioContext {
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       this.ctx = new (
         window.AudioContext ||
         (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -36,10 +36,9 @@ export class SoundEngine {
   }
 
   init(): void {
-    this.prepare()
-    if (!this.ctx) return
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {})
+    const ctx = this.prepare()
+    if (ctx.state !== 'running') {
+      ctx.resume().catch(() => {})
     }
   }
 

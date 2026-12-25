@@ -146,9 +146,9 @@ describe('createInitialState word source', () => {
 })
 
 describe('createStateFromCustomText', () => {
-  it('lowercases, drops non-letters and collapses spaces', () => {
+  it('lowercases, keeps digits and punctuation and collapses spaces', () => {
     const state = createStateFromCustomText('  Hello,   World 42\tBye!  ', 'hard')
-    expect(state.text).toBe('hello world bye')
+    expect(state.text).toBe('hello, world 42 bye!')
   })
 
   it('builds a classic state around the cleaned text', () => {
@@ -177,6 +177,7 @@ describe('createStateFromCustomText', () => {
       timeAttackDuration: 0,
       timeRemaining: 0,
       lessonIndex: 0,
+      practice: 'custom',
     })
   })
 })

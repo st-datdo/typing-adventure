@@ -160,6 +160,41 @@ describe('recordFinishedGame', () => {
     expect(entry.wordCount).toBeGreaterThanOrEqual(45)
     expect(entry.wordCount).toBeLessThanOrEqual(55)
   })
+
+  it('AC-04 AC-05 a practice game counts but leaves the bests at zero', () => {
+    recordMod.recordFinishedGame('hard', finished(100), true)
+
+    const { records: saved, history } = records()
+    const zero = { easy: 0, medium: 0, hard: 0 }
+    expect(saved).toMatchObject({ bestWpm: zero, bestAccuracy: zero, bestScore: zero })
+    expect(saved).toMatchObject({ totalGames: 1, totalWords: 5, dayStreak: 1 })
+    expect(history).toHaveLength(1)
+    expect(history[0]).toMatchObject({ level: 'hard', wpm: 12, score: 340, practice: true })
+  })
+
+  it('AC-04 practice keeps existing bests and a normal game still raises them', () => {
+    recordMod.recordFinishedGame('easy', finished(90), false)
+    const fast = { ...finished(100), wpm: 80, score: 9000 }
+
+    recordMod.recordFinishedGame('easy', fast, true)
+    expect(records().records.bestWpm.easy).toBe(12)
+    expect(records().records.bestAccuracy.easy).toBe(90)
+    expect(records().records.bestScore.easy).toBe(340)
+
+    recordMod.recordFinishedGame('easy', fast, false)
+    expect(records().records.bestWpm.easy).toBe(80)
+    expect(records().records.bestAccuracy.easy).toBe(100)
+    expect(records().records.bestScore.easy).toBe(9000)
+    expect(records().history.map((h) => h.practice ?? false)).toEqual([false, true, false])
+  })
+
+  it('AC-04 updateRecords reports no new best for practice', () => {
+    expect(records().updateRecords('easy', 50, 100, 5, 900, true)).toEqual({
+      isNewBestWpm: false,
+      isNewBestAcc: false,
+      isNewBestScore: false,
+    })
+  })
 })
 
 describe('useGameEngine wiring', () => {
@@ -169,7 +204,9 @@ describe('useGameEngine wiring', () => {
   )
 
   it('AC-06 useGameEngine saves the result through recordFinishedGame only', () => {
-    expect(hook).toMatch(/recordFinishedGame\(\s*gameState\.level,\s*result,?\s*\)/)
+    expect(hook).toMatch(
+      /recordFinishedGame\(\s*gameState\.level,\s*result,\s*gameState\.practice !== undefined,?\s*\)/,
+    )
     expect(hook).not.toMatch(/\b(recordsStore|useRecordsStore|checkAchievements)\b/)
   })
 })

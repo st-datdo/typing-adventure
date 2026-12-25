@@ -1,5 +1,5 @@
 import type { GameResult } from './types'
-import { calculateResult, createStateFromCustomText, processKeypress } from './engine'
+import { calculateResult, createStateFromText, processKeypress } from './engine'
 import { WORDS } from './words'
 
 export const DAILY_TZ_OFFSET_MINUTES = 420
@@ -59,7 +59,7 @@ export function getDailyText(dayKey: string): string {
 
 export function replayDailyRun(text: string, keys: DailyKeyEvent[]): GameResult | null {
   if (keys.length === 0) return null
-  let state = createStateFromCustomText(text, 'medium')
+  let state = createStateFromText(text, 'medium')
   let finishT: number | null = null
   for (let i = 0; i < keys.length; i++) {
     if (i > 0 && keys[i].t < keys[i - 1].t) return null

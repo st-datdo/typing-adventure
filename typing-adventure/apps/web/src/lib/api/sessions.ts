@@ -1,8 +1,9 @@
 import { apiClient } from './client'
+import type { SessionMode } from '@typing-adventure/game-engine'
 import type { SessionHistoryItem } from '@/lib/session-history'
 
-interface SaveSessionData {
-  gameMode: string
+export interface SaveSessionData {
+  gameMode: SessionMode
   level: string
   lessonIndex?: number
   wpm: number

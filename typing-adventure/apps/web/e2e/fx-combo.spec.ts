@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { vi as viDict, en as enDict } from '@typing-adventure/i18n'
 import { seedSettings, typeText } from './helpers/kr'
 import { repeatText, startCustomText } from './helpers/hf'
-import { fxCounts } from './helpers/fx'
+import { fxCounts, waitForGameReady } from './helpers/fx'
 
 const TEXT = repeatText(120)
 
@@ -15,8 +15,7 @@ const pool = (d: Record<string, string>, prefix: string) =>
 async function setup(page: Page, settings: Record<string, unknown> = {}, text = TEXT) {
   await seedSettings(page, { ageGroup: 'big', lang: 'vi', soundEnabled: false, ...settings })
   await page.goto('/')
-  await page.locator('.word-display .char').first().waitFor()
-  await page.waitForTimeout(900)
+  await waitForGameReady(page)
   await startCustomText(page, text)
 }
 

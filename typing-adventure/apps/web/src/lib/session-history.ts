@@ -1,10 +1,12 @@
 import type { GameSession } from '@typing-adventure/db'
+import { isPracticeSession } from '@typing-adventure/game-engine'
 import type { HistoryEntry, Level } from '@typing-adventure/game-engine'
 
 export const HISTORY_LIMIT = 100
 
 export const sessionHistorySelect = {
   createdAt: true,
+  gameMode: true,
   level: true,
   wpm: true,
   cps: true,
@@ -32,5 +34,6 @@ export function toHistoryEntry(item: SessionHistoryItem): HistoryEntry {
     score: item.score,
     stars: item.stars,
     maxCombo: item.maxCombo ?? 0,
+    ...(isPracticeSession(item.gameMode) && { practice: true }),
   }
 }

@@ -1,7 +1,14 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@typing-adventure/db'
-import { checkSessionPlausibility, getDailyKey, nextDayStreak } from '@typing-adventure/game-engine'
+import {
+  LESSONS,
+  SESSION_MODES,
+  checkSessionPlausibility,
+  getDailyKey,
+  isPracticeSession,
+  nextDayStreak,
+} from '@typing-adventure/game-engine'
 import { getSessionUser } from '@/lib/auth'
 import { ok, err, unauthorized, tooManyRequests } from '@/lib/api-response'
 import { createRateLimiter } from '@/lib/rate-limit'
@@ -16,9 +23,14 @@ const historyQuerySchema = z.object({
 
 const createSessionSchema = z
   .object({
-    gameMode: z.enum(['classic', 'lesson', 'timeAttack', 'challenge']),
+    gameMode: z.enum(SESSION_MODES),
     level: z.enum(['easy', 'medium', 'hard']),
-    lessonIndex: z.number().int().optional(),
+    lessonIndex: z
+      .number()
+      .int()
+      .min(0)
+      .max(LESSONS.length - 1)
+      .optional(),
     wpm: z.number().int().min(0),
     cps: z.number().min(0),
     accuracy: z.number().int().min(0).max(100),
@@ -93,9 +105,11 @@ export async function POST(req: NextRequest) {
     const newBestAcc = { ...bestAcc }
     const newBestScore = { ...bestScore }
 
-    if (data.wpm > (newBestWpm[data.level] ?? 0)) newBestWpm[data.level] = data.wpm
-    if (data.accuracy > (newBestAcc[data.level] ?? 0)) newBestAcc[data.level] = data.accuracy
-    if (data.score > (newBestScore[data.level] ?? 0)) newBestScore[data.level] = data.score
+    if (!isPracticeSession(data.gameMode)) {
+      if (data.wpm > (newBestWpm[data.level] ?? 0)) newBestWpm[data.level] = data.wpm
+      if (data.accuracy > (newBestAcc[data.level] ?? 0)) newBestAcc[data.level] = data.accuracy
+      if (data.score > (newBestScore[data.level] ?? 0)) newBestScore[data.level] = data.score
+    }
 
     const now = new Date()
     const lastPlayDay = record?.lastPlayDate ? getDailyKey(record.lastPlayDate) : null
