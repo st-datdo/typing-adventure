@@ -39,6 +39,7 @@ import { isImeInput } from '@/lib/ime-detect'
 import type { StudentAssignment } from '@/lib/api/assignments'
 import { saveSession } from '@/lib/api/sessions'
 import { buildSessionPayload } from '@/lib/session-payload'
+import { claimFinishedGame } from '@/lib/finished-game-claims'
 import { syncAchievementsAfterGame } from '@/lib/achievement-sync'
 import { achievementsLoad, recordsLoad } from '@/lib/login-loads'
 import { useRecordsStore } from '@/stores/records-store'
@@ -190,6 +191,7 @@ export function GameEngine() {
   // Save result to server when game finishes (if logged in)
   useEffect(() => {
     if (!result || !showCelebration || !session) return
+    if (!claimFinishedGame('save', result)) return
     setSyncStatus('syncing')
     saveSession(buildSessionPayload(gameState, result))
       .then((res) => {
