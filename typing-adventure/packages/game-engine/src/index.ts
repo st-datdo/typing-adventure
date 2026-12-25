@@ -321,6 +321,8 @@ export {
   normalizeBreakMinutes,
 } from './ergonomics'
 
+export { cleanCustomText, getCustomTextInfo } from './custom-text'
+
 // Engine
 export {
   CHALLENGE_LIVES,
