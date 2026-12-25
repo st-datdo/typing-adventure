@@ -17,6 +17,7 @@ import { useSpeech } from '@/hooks/useSpeech'
 import { useReadGuideReady } from '@/hooks/useReadGuide'
 import { startTimeAttackTimer } from '@/lib/time-attack-timer'
 import { recordFinishedGame } from '@/lib/record-finished-game'
+import { claimFinishedGame } from '@/lib/finished-game-claims'
 
 export function useGameEngine() {
   const gameStore = useGameStore()
@@ -53,7 +54,7 @@ export function useGameEngine() {
 
   // Save result when game finishes
   useEffect(() => {
-    if (result && showCelebration) {
+    if (result && showCelebration && claimFinishedGame('record', result)) {
       playComplete()
       recordFinishedGame(gameState.level, result, gameState.practice !== undefined)
       if (gameState.gameMode === 'lesson') {
