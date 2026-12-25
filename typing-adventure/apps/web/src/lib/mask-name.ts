@@ -1,4 +1,5 @@
 export function maskName(name: string | null): string {
-  if (!name || name.length <= 3) return name ?? '***'
-  return name.slice(0, 3) + '***'
+  const chars = Array.from((name ?? '').trim().normalize('NFC'))
+  if (chars.length <= 1) return '***'
+  return chars.slice(0, chars.length <= 3 ? 1 : 3).join('') + '***'
 }

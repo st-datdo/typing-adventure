@@ -291,6 +291,7 @@ export const en = {
   profileAchievements: 'Achievements ({0}/{1})',
   profileNotFound: 'Player not found.',
   profilePlayer: 'Player',
+  profileLimitedNote: 'Become friends to see the full profile.',
   backLeaderboard: '← Leaderboard',
   // Friends
   friendsTitle: '👥 Friends',
