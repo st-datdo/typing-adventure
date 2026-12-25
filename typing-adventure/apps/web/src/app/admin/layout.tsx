@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { useEffect, useState } from 'react'
-import { apiClient } from '@/lib/api/client'
+import { checkAdminAccess, resolveAdminView, type AdminCheck } from '@/lib/admin-access'
 
 const NAV_ITEMS = [
   { href: '/admin/dashboard', icon: '📊', label: 'Dashboard' },
@@ -14,39 +14,65 @@ const NAV_ITEMS = [
   { href: '/admin/heatmap', icon: '🔥', label: 'Heatmap' },
 ]
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { data: session, status } = useSession()
-  const [authorized, setAuthorized] = useState<boolean | null>(null)
+  const userId = session?.user?.id
+  const [check, setCheck] = useState<AdminCheck | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (status === 'loading') return
-    if (!session?.user) {
-      setAuthorized(false)
-      return
-    }
-    // Verify admin role via stats endpoint (lightweight check)
-    apiClient('/api/admin/stats').then((res) => {
-      setAuthorized(res.success)
-    }).catch(() => {
-      setAuthorized(false)
+    if (!userId) return
+    let cancelled = false
+    checkAdminAccess(userId).then((result) => {
+      if (!cancelled) setCheck(result)
     })
-  }, [session, status])
+    return () => {
+      cancelled = true
+    }
+  }, [userId, attempt])
 
-  if (status === 'loading' || authorized === null) {
+  const view = resolveAdminView({ status, userId, check })
+
+  if (view === 'loading') {
     return <div className="admin-loading">Loading...</div>
   }
 
-  if (!authorized) {
+  if (view === 'error') {
+    return (
+      <div className="admin-loading">
+        <p style={{ marginBottom: 12 }}>Could not verify admin access.</p>
+        <button
+          type="button"
+          className="admin-btn admin-btn-primary"
+          onClick={() => {
+            setCheck(null)
+            setAttempt((n) => n + 1)
+          }}
+        >
+          Try again
+        </button>
+        <div>
+          <Link
+            href="/"
+            style={{ color: 'var(--color-accent)', marginTop: 12, display: 'inline-block' }}
+          >
+            ← Back to home
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (view === 'denied') {
     return (
       <div className="admin-loading">
         <p style={{ fontSize: '2rem', marginBottom: 12 }}>🔒</p>
         <p>Access denied. Admin only.</p>
-        <Link href="/" style={{ color: 'var(--color-accent)', marginTop: 12, display: 'inline-block' }}>
+        <Link
+          href="/"
+          style={{ color: 'var(--color-accent)', marginTop: 12, display: 'inline-block' }}
+        >
           ← Back to home
         </Link>
       </div>
@@ -78,9 +104,7 @@ export default function AdminLayout({
           </Link>
         </div>
       </aside>
-      <main className="admin-main">
-        {children}
-      </main>
+      <main className="admin-main">{children}</main>
     </div>
   )
 }

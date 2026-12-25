@@ -3,6 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { t, tReplace } from '@typing-adventure/i18n'
 import { useMultiplayer } from '@/hooks/useMultiplayer'
 import { useSound } from '@/hooks/useSound'
 import { useSpeech } from '@/hooks/useSpeech'
@@ -30,6 +31,7 @@ export default function RacePage() {
   const { playCorrect, playWrong, playComplete } = useSound()
   const { speakLetter, speakWord } = useSpeech()
   const soundMode = useSettingsStore((s) => s.soundMode)
+  const lang = useSettingsStore((s) => s.lang)
 
   const [gameState, setGameState] = useState<GameState>(() => createRaceState('', 'easy', null))
   const [localWpm, setLocalWpm] = useState(0)
@@ -206,7 +208,7 @@ export default function RacePage() {
   if (state.status === 'COUNTDOWN' && state.countdownSeconds !== null) {
     return (
       <div className="ui-page ui-page--narrow">
-        <TopBar title="🏁 Phòng Đua" />
+        <TopBar title={`🏁 ${t(lang, 'mpRoomTitle')}`} />
         <CountdownTimer seconds={state.countdownSeconds} />
         <section className="ui-card">
           <PlayerList players={state.players} currentUserId={userId} />
@@ -225,7 +227,7 @@ export default function RacePage() {
     return (
       <div className="ui-page mp-race-page" onClick={!finished ? focusInput : undefined}>
         <TopBar
-          title="🏁 Phòng Đua"
+          title={`🏁 ${t(lang, 'mpRoomTitle')}`}
           end={
             !finished && (
               <div className="mp-race-stats">
@@ -265,21 +267,23 @@ export default function RacePage() {
           <div className="ui-card mp-finish-card">
             <div className="mp-finish-medal">{medals[(myRank ?? 1) - 1] ?? `#${myRank}`}</div>
             <h2 className="mp-finish-heading">
-              {myRank === 1 ? 'Bạn về nhất!' : `Bạn xếp thứ ${myRank}`}
+              {myRank === 1
+                ? t(lang, 'mpFinishFirst')
+                : tReplace(lang, 'mpFinishRank', String(myRank))}
             </h2>
 
             <div className="mp-finish-stats">
               <div className="ui-card ui-card--inset mp-finish-stat">
                 <span className="mp-finish-stat-value">{localWpm}</span>
-                <span className="mp-finish-stat-label">WPM</span>
+                <span className="mp-finish-stat-label">{t(lang, 'lbColWpm')}</span>
               </div>
               <div className="ui-card ui-card--inset mp-finish-stat">
                 <span className="mp-finish-stat-value">{localAccuracy}%</span>
-                <span className="mp-finish-stat-label">Accuracy</span>
+                <span className="mp-finish-stat-label">{t(lang, 'lblAccuracy')}</span>
               </div>
               <div className="ui-card ui-card--inset mp-finish-stat">
                 <span className="mp-finish-stat-value">{finishTimeSeconds.toFixed(1)}s</span>
-                <span className="mp-finish-stat-label">Time</span>
+                <span className="mp-finish-stat-label">{t(lang, 'lblTime')}</span>
               </div>
             </div>
 
@@ -287,8 +291,8 @@ export default function RacePage() {
               <div className="mp-finish-waiting">
                 <p className="mp-finish-waiting-text">
                   {othersStillRacing.length > 0
-                    ? `Đang chờ ${othersStillRacing.length} người chơi khác...`
-                    : 'Tất cả đã hoàn thành! Đang tổng kết...'}
+                    ? tReplace(lang, 'mpFinishWaiting', othersStillRacing.length)
+                    : t(lang, 'mpFinishAllDone')}
                 </p>
                 <div className="mp-finish-others">
                   {otherPlayers.map((p) => {
@@ -316,7 +320,7 @@ export default function RacePage() {
                           {p.disconnected ? '⚠️' : p.finished ? '🏁' : `${progress}%`}
                         </span>
                         <span className="mp-finish-other-wpm">
-                          {p.disconnected ? 'DC' : `${p.wpm} WPM`}
+                          {p.disconnected ? t(lang, 'mpDisconnected') : `${p.wpm} WPM`}
                         </span>
                       </div>
                     )
@@ -326,7 +330,7 @@ export default function RacePage() {
             )}
 
             {otherPlayers.length === 0 && (
-              <p className="mp-finish-waiting-text">Đang tổng kết...</p>
+              <p className="mp-finish-waiting-text">{t(lang, 'mpFinishSummary')}</p>
             )}
           </div>
         )}
@@ -338,7 +342,10 @@ export default function RacePage() {
   if (state.status === 'FINISHED' && state.results) {
     return (
       <div className="ui-page ui-page--narrow">
-        <TopBar back={{ href: '/', label: 'Về game' }} title="🏁 Kết quả" />
+        <TopBar
+          back={{ href: '/', label: t(lang, 'mpToGame') }}
+          title={`🏁 ${t(lang, 'mpResults')}`}
+        />
         <ol className="mp-results-table">
           {state.results.map((r, i) => {
             const player = state.players.find((p) => p.userId === r.userId)
@@ -350,14 +357,14 @@ export default function RacePage() {
                 <span className="mp-result-rank">{medals[i] ?? `#${i + 1}`}</span>
                 <span className="mp-result-avatar">{player?.avatar ?? '🧒'}</span>
                 <span className="mp-result-name">
-                  {player?.name ?? 'Player'}
-                  {r.userId === userId && ' (bạn)'}
+                  {player?.name ?? t(lang, 'profilePlayer')}
+                  {r.userId === userId && ` ${t(lang, 'lbYou')}`}
                 </span>
                 <span className="mp-result-stats">
                   <span className="mp-result-wpm">{r.wpm} WPM</span>
                   <span className="mp-result-acc">{r.accuracy}%</span>
                   <span className="mp-result-time">
-                    {r.finishTime ? `${r.finishTime.toFixed(1)}s` : 'DNF'}
+                    {r.finishTime ? `${r.finishTime.toFixed(1)}s` : t(lang, 'mpNotFinished')}
                   </span>
                 </span>
               </li>
@@ -366,10 +373,10 @@ export default function RacePage() {
         </ol>
         <div className="mp-actions">
           <button className="ui-btn ui-btn--go ui-btn--lg" onClick={handleBackToLobby}>
-            🏠 Về lobby
+            🏠 {t(lang, 'mpBackToLobby')}
           </button>
           <Link href="/" className="ui-btn">
-            ← Về game
+            ← {t(lang, 'mpToGame')}
           </Link>
         </div>
       </div>
@@ -377,17 +384,20 @@ export default function RacePage() {
   }
 
   if (!state.connected && !state.roomId) {
-    return <LoadingScreen icon="🏁" label="Đang kết nối..." />
+    return <LoadingScreen icon="🏁" label={t(lang, 'mpConnecting')} lang={lang} />
   }
 
   // ── WAITING ──
   return (
     <div className="ui-page ui-page--narrow">
-      <TopBar back={{ onClick: handleLeave, label: 'Rời phòng' }} title="🏁 Chờ bắt đầu..." />
+      <TopBar
+        back={{ onClick: handleLeave, label: t(lang, 'mpLeaveRoom') }}
+        title={`🏁 ${t(lang, 'mpWaitingStart')}`}
+      />
 
       {state.code && (
         <div className="mp-room-code-wrap">
-          <span className="mp-room-code-label">Mã phòng:</span>
+          <span className="mp-room-code-label">{t(lang, 'mpRoomCode')}</span>
           <span className="mp-room-code">{state.code}</span>
         </div>
       )}
@@ -398,10 +408,10 @@ export default function RacePage() {
 
       <div className="mp-actions">
         <button className="ui-btn ui-btn--go ui-btn--lg" onClick={setReady}>
-          ✋ Sẵn sàng!
+          ✋ {t(lang, 'mpReadyButton')}
         </button>
         <button className="ui-btn ui-btn--danger" onClick={handleLeave}>
-          🚪 Rời phòng
+          🚪 {t(lang, 'mpLeaveRoom')}
         </button>
       </div>
 

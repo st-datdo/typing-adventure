@@ -6,6 +6,7 @@ import {
   countDailyNewUsers,
   findDailySessionStats,
 } from '@/lib/admin-stats-query'
+import { readActiveRooms } from '@/lib/multiplayer/active-rooms'
 
 function daysAgo(n: number): Date {
   const d = new Date()
@@ -48,7 +49,6 @@ export async function GET(request: Request) {
       sessionsToday,
       avgWpmResult,
       activeUsers,
-      activeRooms,
       dailySessionStats,
       dailyNewUsers,
       topWordPacks,
@@ -60,20 +60,6 @@ export async function GET(request: Request) {
       }),
       prisma.gameSession.aggregate({ _avg: { wpm: true } }),
       countActiveUsers({ todayStart, weekAgo, monthAgo }),
-      prisma.raceRoom.findMany({
-        where: { status: { in: ['WAITING', 'COUNTDOWN', 'RACING'] } },
-        select: {
-          id: true,
-          code: true,
-          status: true,
-          level: true,
-          maxPlayers: true,
-          createdAt: true,
-          _count: { select: { results: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-      }),
       findDailySessionStats({ rangeStart, lastDay }),
       countDailyNewUsers({ rangeStart, lastDay }),
       prisma.gameSession.groupBy({
@@ -114,15 +100,7 @@ export async function GET(request: Request) {
         gameMode: wp.gameMode,
         count: wp._count.id,
       })),
-      activeRooms: activeRooms.map((r) => ({
-        id: r.id,
-        code: r.code,
-        status: r.status,
-        level: r.level,
-        maxPlayers: r.maxPlayers,
-        playerCount: r._count.results,
-        createdAt: r.createdAt,
-      })),
+      activeRooms: readActiveRooms(),
     })
   } catch {
     return err('Failed to fetch admin stats', 500)
