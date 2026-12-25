@@ -70,3 +70,7 @@ Kiểm tay: Menu → Cài đặt → Trợ năng, bật Tương phản cao, đ�
 - Một số rule gốc dùng !important hoặc có độ ưu tiên cao (.key--correct, .key--wrong, [data-fx-super]); ghi đè thiếu độ ưu tiên thì test token vẫn pass nhưng màn hình sai, cần e2e hoặc kiểm tay.
 - Viền thêm cho phím và chữ không được làm lệch layout; dùng outline hoặc box-shadow khi có thể, và giữ được vạch màu ngón tay trên phím.
 - Phạm vi là màn gõ và menu. Trang đua, admin, mini game và chế độ bé nhỏ chỉ hưởng token chung, chưa cam kết đạt 4,5:1 ở mọi chỗ.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/e2e/readable-font.spec.ts`, `typing-adventure/apps/web/src/components/settings/__tests__/AccessibilityFields.test.tsx`
