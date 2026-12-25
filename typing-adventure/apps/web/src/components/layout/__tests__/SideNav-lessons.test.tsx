@@ -78,7 +78,7 @@ describe('SideNav lesson picker', () => {
         ]),
       ])
       expect(shown).toEqual(expected)
-      expect(shown.filter(([kind]) => kind === 'choice-label')).toHaveLength(13)
+      expect(shown.filter(([kind]) => kind === 'choice-label')).toHaveLength(16)
     },
   )
 
