@@ -2,11 +2,13 @@ import { prisma } from '@typing-adventure/db'
 import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
 import { safeMistakeMap } from '@/lib/mistake-map'
+import { z } from 'zod'
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+const updateSchema = z.object({
+  minAccuracy: z.number().int().min(0).max(100),
+})
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireAdmin()
   if (error) return error
 
@@ -76,10 +78,7 @@ export async function GET(
     const recordMap = new Map(records.map((r) => [r.userId, r]))
 
     // Group recent sessions by userId, limit 20 per student
-    const sessionsByUser = new Map<
-      string,
-      { wpm: number; accuracy: number; date: Date }[]
-    >()
+    const sessionsByUser = new Map<string, { wpm: number; accuracy: number; date: Date }[]>()
     for (const s of allRecentSessions) {
       const list = sessionsByUser.get(s.userId) ?? []
       if (list.length < 20) {
@@ -122,6 +121,7 @@ export async function GET(
       name: classroom.name,
       description: classroom.description,
       inviteCode: classroom.inviteCode,
+      minAccuracy: classroom.minAccuracy,
       students: studentStats,
       assignments: classroom.assignments.map((a) => ({
         id: a.id,
@@ -142,10 +142,36 @@ export async function GET(
   }
 }
 
-export async function DELETE(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { user, error } = await requireAdmin()
+  if (error) return error
+
+  const { id } = await params
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return err('Invalid JSON')
+  }
+
+  const parsed = updateSchema.safeParse(body)
+  if (!parsed.success) return err(parsed.error.errors[0].message)
+  const { minAccuracy } = parsed.data
+
+  try {
+    const { count } = await prisma.classroom.updateMany({
+      where: { id, teacherId: user!.id },
+      data: { minAccuracy },
+    })
+    if (count === 0) return err('Classroom not found', 404)
+    return ok({ minAccuracy })
+  } catch {
+    return err('Failed to update classroom', 500)
+  }
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireAdmin()
   if (error) return error
 

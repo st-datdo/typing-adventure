@@ -1249,6 +1249,23 @@
   color: var(--berry);
 }
 
+.celebration-goal {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.celebration-goal p {
+  margin: 0;
+}
+
+.celebration-goal p + p {
+  margin-top: 6px;
+}
+
 .celebration-record {
   display: flex;
   flex-direction: column;
@@ -1676,6 +1693,7 @@
 }
 
 .intro-caption,
+.intro-goal,
 .intro-review {
   min-height: 1.5em;
   margin: 8px 0 0;

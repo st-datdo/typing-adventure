@@ -52,3 +52,4 @@ Lesson/PR: phiếu Hub, theo plan PTL `docs/plans/20261225-giao-vien-dat-do-chin
 
 ## Lịch sử
 - v1 2026-12-25 01:10: bản đầu. Mục "Cách làm" của plan PTL bị cắt giữa bước 3 (`updateCla…`); phần còn lại (wrapper, ô nhập, store, hook, UI) suy ra từ Requirements và danh sách file.
+- v2 2026-12-25 11:08: migration tạo `Classroom`, `ClassroomMember`, `Assignment` nếu chưa có rồi mới thêm cột. Ba bảng này chưa từng có trong lịch sử migration (chỉ có qua `db push`), nên câu ALTER đơn lẻ làm `prisma migrate deploy` hỏng trên DB dựng từ migration.

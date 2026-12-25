@@ -15,10 +15,18 @@ interface LessonIntroViewProps {
   title: string
   newKeys: string[]
   step: IntroStep | null
+  minAccuracy?: number
   onStart?: () => void
 }
 
-export function LessonIntroView({ lang, title, newKeys, step, onStart }: LessonIntroViewProps) {
+export function LessonIntroView({
+  lang,
+  title,
+  newKeys,
+  step,
+  minAccuracy = 0,
+  onStart,
+}: LessonIntroViewProps) {
   const caption =
     step && step.finger
       ? tReplace(
@@ -64,6 +72,9 @@ export function LessonIntroView({ lang, title, newKeys, step, onStart }: LessonI
         ) : (
           <p className="intro-review">{t(lang, 'introReview')}</p>
         )}
+        {minAccuracy > 0 && (
+          <p className="intro-goal">{tReplace(lang, 'introAccuracyGoal', minAccuracy)}</p>
+        )}
         {onStart && (
           <div className="ta-modal-actions">
             <button
@@ -84,10 +95,11 @@ export function LessonIntroView({ lang, title, newKeys, step, onStart }: LessonI
 interface LessonIntroProps {
   lang: Lang
   lessonIndex: number
+  minAccuracy?: number
   onStart: () => void
 }
 
-export function LessonIntro({ lang, lessonIndex, onStart }: LessonIntroProps) {
+export function LessonIntro({ lang, lessonIndex, minAccuracy, onStart }: LessonIntroProps) {
   const intro = useMemo(() => getLessonIntro(lessonIndex), [lessonIndex])
   const reducedMotion = usePrefersReducedMotion()
   const [stepIndex, setStepIndex] = useState(0)
@@ -108,6 +120,7 @@ export function LessonIntro({ lang, lessonIndex, onStart }: LessonIntroProps) {
         title={lessonLabel(LESSONS[lessonIndex] ?? LESSONS[0], lang)}
         newKeys={intro.newKeys}
         step={intro.demo[stepIndex] ?? null}
+        minAccuracy={minAccuracy}
         onStart={onStart}
       />
     </div>

@@ -220,6 +220,15 @@ export {
 export { LESSON_PASSAGES } from './passages'
 export type { LessonGroup, LessonGroupId } from './curriculum'
 export { getLessonGroups } from './curriculum'
+export {
+  MIN_ACCURACY_DEFAULT,
+  ACCURACY_MISS_LIMIT,
+  meetsAccuracyGoal,
+  resolveMinAccuracy,
+  nextMissStreak,
+  shouldSuggestEasier,
+  easierLessonIndex,
+} from './accuracy-goal'
 export { LEVELS, isLevel } from './levels'
 export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
