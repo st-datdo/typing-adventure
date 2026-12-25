@@ -256,6 +256,7 @@ model Classroom {
   teacher       User                @relation("ClassroomTeacher", fields: [teacherId], references: [id])
   members       ClassroomMember[]
   assignments   Assignment[]
+  minAccuracy   Int                 @default(0)
 
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt

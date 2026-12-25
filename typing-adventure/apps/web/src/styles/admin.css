@@ -47,7 +47,9 @@
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 600;
-  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .admin-nav-link:hover {
@@ -252,7 +254,9 @@
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--duration-fast) ease, transform var(--duration-fast) var(--ease-bounce);
+  transition:
+    background var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-bounce);
 }
 
 .admin-btn:hover {
@@ -410,6 +414,17 @@
   margin-top: 20px;
 }
 
+.admin-error {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--color-wrong);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 82, 82, 0.15);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
 /* ── Pagination ── */
 .admin-pagination {
   display: flex;
@@ -478,7 +493,9 @@
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .period-btn:hover {
@@ -615,7 +632,9 @@
   border-radius: var(--radius-md);
   padding: 20px;
   cursor: pointer;
-  transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast) ease;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) ease;
 }
 
 .classroom-card:hover {
@@ -766,7 +785,12 @@
   width: 120px;
   height: 12px;
   border-radius: 6px;
-  background: linear-gradient(to right, rgba(74, 222, 128, 0.3), rgba(250, 204, 21, 0.5), rgba(239, 68, 68, 0.8));
+  background: linear-gradient(
+    to right,
+    rgba(74, 222, 128, 0.3),
+    rgba(250, 204, 21, 0.5),
+    rgba(239, 68, 68, 0.8)
+  );
 }
 
 /* ── Tabs ── */
@@ -789,7 +813,9 @@
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--duration-fast) ease, color var(--duration-fast) ease;
+  transition:
+    background var(--duration-fast) ease,
+    color var(--duration-fast) ease;
 }
 
 .admin-tab:hover {
@@ -869,33 +895,33 @@
 }
 
 /* ── Light theme ── */
-[data-theme="light"] .admin-sidebar {
+[data-theme='light'] .admin-sidebar {
   background: #ffffff;
   border-right-color: #e2e8f0;
 }
 
-[data-theme="light"] .admin-layout .stat-card,
-[data-theme="light"] .chart-card,
-[data-theme="light"] .admin-table-wrap {
+[data-theme='light'] .admin-layout .stat-card,
+[data-theme='light'] .chart-card,
+[data-theme='light'] .admin-table-wrap {
   background: #ffffff;
   border-color: #e2e8f0;
 }
 
-[data-theme="light"] .admin-input,
-[data-theme="light"] .admin-select,
-[data-theme="light"] .admin-textarea {
-  background: #ffffff;
-  border-color: #e2e8f0;
-  color: #0f172a;
-}
-
-[data-theme="light"] .admin-btn {
+[data-theme='light'] .admin-input,
+[data-theme='light'] .admin-select,
+[data-theme='light'] .admin-textarea {
   background: #ffffff;
   border-color: #e2e8f0;
   color: #0f172a;
 }
 
-[data-theme="light"] .admin-modal {
+[data-theme='light'] .admin-btn {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+}
+
+[data-theme='light'] .admin-modal {
   background: #ffffff;
   border-color: #e2e8f0;
 }

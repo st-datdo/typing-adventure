@@ -134,7 +134,7 @@ describe('GET /api/daily-challenge/leaderboard', () => {
       isMe: false,
       ...stats,
     })
-    expect(data.entries[1]).toMatchObject({ rank: 2, name: 'Chi', accuracy: 93, isMe: false })
+    expect(data.entries[1]).toMatchObject({ rank: 2, name: 'C***', accuracy: 93, isMe: false })
     expect(data.me).toMatchObject({ rank: 7, name: 'Min***', accuracy: 90, days: 3, isMe: true })
   })
 
@@ -167,6 +167,7 @@ describe('GET /api/daily-challenge/leaderboard', () => {
     expect(json).not.toMatch(/userId|email|settings|hideFromLeaderboard|accuracySum/)
     expect(json).not.toMatch(/"u[0-9]"/)
     expect(json).not.toContain('Minh Anh')
+    expect(json).not.toContain('Chi')
   })
 
   it('AC-06: invalid query -> 400, unauthenticated -> 401, no query is run', async () => {

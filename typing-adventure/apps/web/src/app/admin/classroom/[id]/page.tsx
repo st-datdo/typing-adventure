@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use } from 'react'
 import { apiClient } from '@/lib/api/client'
+import { MinAccuracyField } from '@/components/admin/MinAccuracyField'
 
 interface StudentInfo {
   userId: string
@@ -29,6 +30,7 @@ interface ClassroomDetail {
   name: string
   description: string | null
   inviteCode: string
+  minAccuracy: number
   students: StudentInfo[]
   assignments: AssignmentInfo[]
   classStats: {
@@ -61,11 +63,7 @@ function MiniWpmChart({ sessions }: { sessions: { wpm: number }[] }) {
   )
 }
 
-export default function ClassroomDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default function ClassroomDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const [data, setData] = useState<ClassroomDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -163,14 +161,18 @@ export default function ClassroomDetailPage({
         <button
           className="admin-btn admin-btn-sm"
           onClick={() => {
-            navigator.clipboard.writeText(
-              `${window.location.origin}/join/${data.inviteCode}`,
-            )
+            navigator.clipboard.writeText(`${window.location.origin}/join/${data.inviteCode}`)
           }}
         >
           Copy
         </button>
       </div>
+
+      <MinAccuracyField
+        classroomId={id}
+        value={data.minAccuracy}
+        onSaved={(minAccuracy) => setData((prev) => prev && { ...prev, minAccuracy })}
+      />
 
       {/* Class Stats */}
       <div className="stats-grid" style={{ marginBottom: 20 }}>
@@ -258,28 +260,20 @@ export default function ClassroomDetailPage({
                       <div className="student-row">
                         <span className="student-avatar">{s.avatar}</span>
                         <div className="student-info">
-                          <span className="student-name">
-                            {s.name ?? 'Unknown'}
-                          </span>
+                          <span className="student-name">{s.name ?? 'Unknown'}</span>
                           <span className="student-email">{s.email}</span>
                         </div>
                       </div>
                     </td>
                     <td>{s.totalGames}</td>
                     <td>
-                      {Math.max(
-                        s.bestWpm.easy ?? 0,
-                        s.bestWpm.medium ?? 0,
-                        s.bestWpm.hard ?? 0,
-                      )}
+                      {Math.max(s.bestWpm.easy ?? 0, s.bestWpm.medium ?? 0, s.bestWpm.hard ?? 0)}
                     </td>
                     <td>
                       <MiniWpmChart sessions={s.recentSessions} />
                     </td>
                     <td className="text-dim">
-                      {s.lastPlayDate
-                        ? new Date(s.lastPlayDate).toLocaleDateString()
-                        : 'Never'}
+                      {s.lastPlayDate ? new Date(s.lastPlayDate).toLocaleDateString() : 'Never'}
                     </td>
                     <td>
                       <button
@@ -316,10 +310,7 @@ export default function ClassroomDetailPage({
           </button>
 
           {showAssignForm && (
-            <div
-              className="chart-card"
-              style={{ marginBottom: 20, padding: 20 }}
-            >
+            <div className="chart-card" style={{ marginBottom: 20, padding: 20 }}>
               <div className="admin-form-group">
                 <label className="admin-form-label">Title</label>
                 <input
@@ -327,9 +318,7 @@ export default function ClassroomDetailPage({
                   style={{ width: '100%' }}
                   placeholder="e.g., Practice Home Row Keys"
                   value={assignForm.title}
-                  onChange={(e) =>
-                    setAssignForm({ ...assignForm, title: e.target.value })
-                  }
+                  onChange={(e) => setAssignForm({ ...assignForm, title: e.target.value })}
                 />
               </div>
               <div className="admin-form-row">
@@ -339,9 +328,7 @@ export default function ClassroomDetailPage({
                     className="admin-select"
                     style={{ width: '100%' }}
                     value={assignForm.gameMode}
-                    onChange={(e) =>
-                      setAssignForm({ ...assignForm, gameMode: e.target.value })
-                    }
+                    onChange={(e) => setAssignForm({ ...assignForm, gameMode: e.target.value })}
                   >
                     <option value="words">Words</option>
                     <option value="sentences">Sentences</option>
@@ -354,9 +341,7 @@ export default function ClassroomDetailPage({
                     className="admin-select"
                     style={{ width: '100%' }}
                     value={assignForm.level}
-                    onChange={(e) =>
-                      setAssignForm({ ...assignForm, level: e.target.value })
-                    }
+                    onChange={(e) => setAssignForm({ ...assignForm, level: e.target.value })}
                   >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
@@ -370,9 +355,7 @@ export default function ClassroomDetailPage({
                     className="admin-input"
                     style={{ width: '100%' }}
                     value={assignForm.deadline}
-                    onChange={(e) =>
-                      setAssignForm({ ...assignForm, deadline: e.target.value })
-                    }
+                    onChange={(e) => setAssignForm({ ...assignForm, deadline: e.target.value })}
                   />
                 </div>
               </div>
@@ -403,18 +386,10 @@ export default function ClassroomDetailPage({
                     <td style={{ fontWeight: 600 }}>{a.title}</td>
                     <td>{a.gameMode}</td>
                     <td>
-                      <span className="admin-badge admin-badge-user">
-                        {a.level}
-                      </span>
+                      <span className="admin-badge admin-badge-user">{a.level}</span>
                     </td>
-                    <td>
-                      {a.deadline
-                        ? new Date(a.deadline).toLocaleDateString()
-                        : '—'}
-                    </td>
-                    <td className="text-dim">
-                      {new Date(a.createdAt).toLocaleDateString()}
-                    </td>
+                    <td>{a.deadline ? new Date(a.deadline).toLocaleDateString() : '—'}</td>
+                    <td className="text-dim">{new Date(a.createdAt).toLocaleDateString()}</td>
                   </tr>
                 ))}
                 {data.assignments.length === 0 && (
