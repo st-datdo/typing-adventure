@@ -67,3 +67,7 @@ Thử tay với `pnpm dev`:
 - Phiếu f26888fa đổi cách làm sạch văn bản; lưu text gốc và dùng "con meo" không dấu trong test để không phụ thuộc phiếu đó.
 - Nút bắt đầu lại không còn đưa bé ra khỏi bài tự nhập; thiếu phần sửa SideNav (AC-07) thì bé khó quay về từ ngẫu nhiên khi vẫn ở chế độ Cổ điển.
 - Gói từ của ván thường khi chơi lại lấy từ `customWords` trong store thay cho state của component; cần kiểm sau khi phiếu 3af7c674 đổi cách bài học xử lý gói từ.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/stores/__tests__/game-store-lesson-pack.test.ts`
