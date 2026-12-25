@@ -27,7 +27,7 @@ const friendRow = (friendshipId: string, name: string) => ({
 const requestRow = (friendshipId: string, name: string, type: 'received' | 'sent') => ({
   friendshipId,
   type,
-  user: { id: `user-${friendshipId}`, name, avatar: '🐼', email: `${friendshipId}@x.io` },
+  user: { id: `user-${friendshipId}`, name, avatar: '🐼' },
   createdAt: '2026-01-01T00:00:00.000Z',
 })
 
