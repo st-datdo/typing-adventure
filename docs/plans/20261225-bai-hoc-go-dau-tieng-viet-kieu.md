@@ -78,3 +78,7 @@ Trong `typing-adventure/`:
 - Telex cho phép nhiều cách gõ (dấu thanh giữa từ, `uow`); bài chỉ nhận một cách và cần nói rõ trong hướng dẫn.
 - WPM của bài Telex vẫn vào kỷ lục chung theo cấp độ như các bài học khác.
 - Các phiếu a3736719 và 5f96e98d cũng sửa `GameEngine.tsx`, phiếu 106b5d55 cũng sửa i18n: cần rebase, giữ thay đổi nhỏ. `curriculum.ts`, `curriculum.test.ts` và `SideNav-lessons.test.tsx` chỉ sửa nếu phiếu 7a74aec6 đã tạo và cần khai báo bài mới.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/lib/__tests__/lesson-label.test.ts`, `typing-adventure/packages/game-engine/src/__tests__/words.test.ts`
