@@ -44,7 +44,7 @@ function itemEmoji(item: LittleItem): string {
 }
 
 export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
-  const lang = useSettingsStore(s => s.lang)
+  const lang = useSettingsStore((s) => s.lang)
   const [game, setGame] = useState<LittleState>(() => {
     const progress = useLittleStore.getState().progress
     return createLittleState(buildLittleSession(progress, Math.random), progress)
@@ -75,69 +75,75 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
     return () => clearTimeout(timer)
   }, [voice])
 
-  useEffect(() => () => {
-    timersRef.current.forEach(clearTimeout)
-    timersRef.current = []
-  }, [])
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(clearTimeout)
+      timersRef.current = []
+    },
+    [],
+  )
 
-  const handleKey = useCallback((raw: string) => {
-    const now = performance.now()
-    if (now < busyUntilRef.current) return
-    const before = gameRef.current
-    const item = getCurrentItem(before)
-    const { state, outcome } = littleKeypress(before, raw)
-    if (outcome === 'ignored' || !item) return
+  const handleKey = useCallback(
+    (raw: string) => {
+      const now = performance.now()
+      if (now < busyUntilRef.current) return
+      const before = gameRef.current
+      const item = getCurrentItem(before)
+      const { state, outcome } = littleKeypress(before, raw)
+      if (outcome === 'ignored' || !item) return
 
-    lastActivityRef.current = now
-    hintSpokenRef.current = 0
-    setHint(0)
-    gameRef.current = state
-    setGame(state)
-    const ch = raw.toLowerCase()
-    flashIdRef.current += 1
-    const flashId = flashIdRef.current
+      lastActivityRef.current = now
+      hintSpokenRef.current = 0
+      setHint(0)
+      gameRef.current = state
+      setGame(state)
+      const ch = raw.toLowerCase()
+      flashIdRef.current += 1
+      const flashId = flashIdRef.current
 
-    if (outcome === 'wrong') {
-      voice.sound('boing')
-      setWrongKey({ key: getExpectedChar(before) ?? ch, id: flashId })
-      later(() => setWrongKey(w => (w?.id === flashId ? null : w)), WRONG_FLASH_MS)
-      return
-    }
+      if (outcome === 'wrong') {
+        voice.sound('boing')
+        setWrongKey({ key: getExpectedChar(before) ?? ch, id: flashId })
+        later(() => setWrongKey((w) => (w?.id === flashId ? null : w)), WRONG_FLASH_MS)
+        return
+      }
 
-    voice.note(ch)
-    voice.sound('pop')
-    setPressedKey({ key: ch, id: flashId })
-    later(() => setPressedKey(p => (p?.id === flashId ? null : p)), PRESS_FLASH_MS)
-    setBurst({ id: flashId, emoji: itemEmoji(item) })
+      voice.note(ch)
+      voice.sound('pop')
+      setPressedKey({ key: ch, id: flashId })
+      later(() => setPressedKey((p) => (p?.id === flashId ? null : p)), PRESS_FLASH_MS)
+      setBurst({ id: flashId, emoji: itemEmoji(item) })
 
-    if (outcome === 'char') {
-      voice.letter(ch)
-      return
-    }
+      if (outcome === 'char') {
+        voice.letter(ch)
+        return
+      }
 
-    const { lastPraise, setLastPraise } = useLittleStore.getState()
-    const praise = pickPraiseIndex(lastPraise, Math.random)
-    setLastPraise(praise)
-    voice.praise(praise, item.kind === 'word' ? item.target : ch.toUpperCase())
-    voice.sound('sparkle')
-    setPaused({ item, praise, stageUp: outcome === 'stage' || outcome === 'session' })
+      const { lastPraise, setLastPraise } = useLittleStore.getState()
+      const praise = pickPraiseIndex(lastPraise, Math.random)
+      setLastPraise(praise)
+      voice.praise(praise, item.kind === 'word' ? item.target : ch.toUpperCase())
+      voice.sound('sparkle')
+      setPaused({ item, praise, stageUp: outcome === 'stage' || outcome === 'session' })
 
-    if (outcome === 'session') {
-      busyUntilRef.current = Number.POSITIVE_INFINITY
-      later(() => voice.sound('fanfare'), 500)
-      onFinish({ progress: state.progress, found: state.foundCount })
-      return
-    }
+      if (outcome === 'session') {
+        busyUntilRef.current = Number.POSITIVE_INFINITY
+        later(() => voice.sound('fanfare'), 500)
+        onFinish({ progress: state.progress, found: state.foundCount })
+        return
+      }
 
-    const pause = outcome === 'stage' ? STAGE_PAUSE_MS : ITEM_PAUSE_MS
-    busyUntilRef.current = now + pause
-    later(() => {
-      setPaused(null)
-      lastActivityRef.current = performance.now()
-      const next = getCurrentItem(gameRef.current)
-      if (next) voice.prompt(next, false)
-    }, pause)
-  }, [voice, later, onFinish])
+      const pause = outcome === 'stage' ? STAGE_PAUSE_MS : ITEM_PAUSE_MS
+      busyUntilRef.current = now + pause
+      later(() => {
+        setPaused(null)
+        lastActivityRef.current = performance.now()
+        const next = getCurrentItem(gameRef.current)
+        if (next) voice.prompt(next, false)
+      }, pause)
+    },
+    [voice, later, onFinish],
+  )
 
   const handleKeyRef = useRef(handleKey)
   handleKeyRef.current = handleKey
@@ -148,7 +154,11 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
       e.preventDefault()
       if (e.repeat) return
       const physical = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : null
-      const key = /^[a-zA-Z]$/.test(e.key) ? e.key : physical && !/^[ -~]$/.test(e.key) ? physical : e.key
+      const key = /^[a-zA-Z]$/.test(e.key)
+        ? e.key
+        : physical && !/^[ -~]$/.test(e.key)
+          ? physical
+          : e.key
       handleKeyRef.current(key)
     }
     window.addEventListener('keydown', onKeyDown)
@@ -159,7 +169,7 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
     const timer = setInterval(() => {
       if (performance.now() < busyUntilRef.current) return
       const level = getHintLevel(performance.now() - lastActivityRef.current)
-      setHint(prev => (prev === level ? prev : level))
+      setHint((prev) => (prev === level ? prev : level))
       if (level > hintSpokenRef.current) {
         hintSpokenRef.current = level
         const current = getCurrentItem(gameRef.current)
@@ -185,10 +195,21 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
   return (
     <div className="little-screen little-play">
       <header className="little-top">
-        <button type="button" tabIndex={-1} className="little-chip" aria-label={t(lang, 'littleHome')} onClick={() => onExit(gameRef.current.progress)}>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="little-chip"
+          aria-label={t(lang, 'littleHome')}
+          onClick={() => onExit(gameRef.current.progress)}
+        >
           🏠
         </button>
-        <StagePath stageIndex={game.stageIndex} itemIndex={game.itemIndex} finished={game.finished} stageItems={game.session.stages[game.stageIndex]?.length ?? 0} />
+        <StagePath
+          stageIndex={game.stageIndex}
+          itemIndex={game.itemIndex}
+          finished={game.finished}
+          stageItems={game.session.stages[game.stageIndex]?.length ?? 0}
+        />
         <span className="little-top-spacer" />
       </header>
 
@@ -201,12 +222,28 @@ export function LittlePlay({ voice, onFinish, onExit }: LittlePlayProps) {
         <Burst id={burst.id} emoji={burst.emoji} big={!!paused?.stageUp} />
       </div>
 
-      <BigKeyboard target={expected} hintLevel={paused ? 0 : hint} wrongKey={wrongKey} pressedKey={pressedKey} onPress={handleKey} />
+      <BigKeyboard
+        target={expected}
+        hintLevel={paused ? 0 : hint}
+        wrongKey={wrongKey}
+        pressedKey={pressedKey}
+        onPress={handleKey}
+      />
     </div>
   )
 }
 
-function StagePath({ stageIndex, itemIndex, finished, stageItems }: { stageIndex: number; itemIndex: number; finished: boolean; stageItems: number }) {
+function StagePath({
+  stageIndex,
+  itemIndex,
+  finished,
+  stageItems,
+}: {
+  stageIndex: number
+  itemIndex: number
+  finished: boolean
+  stageItems: number
+}) {
   return (
     <div className="little-path" aria-hidden>
       {Array.from({ length: STAGE_COUNT }, (_, s) => {
@@ -215,8 +252,14 @@ function StagePath({ stageIndex, itemIndex, finished, stageItems }: { stageIndex
         const icon = done ? '⭐' : s === STAGE_COUNT - 1 ? '🎁' : String(s + 1)
         return (
           <div key={s} className="little-path-step">
-            {s > 0 && <span className={`little-path-line ${done || current ? 'little-path-line--on' : ''}`} />}
-            <div className={`little-path-dot ${done ? 'little-path-dot--done' : ''} ${current ? 'little-path-dot--now' : ''}`}>
+            {s > 0 && (
+              <span
+                className={`little-path-line ${done || current ? 'little-path-line--on' : ''}`}
+              />
+            )}
+            <div
+              className={`little-path-dot ${done ? 'little-path-dot--done' : ''} ${current ? 'little-path-dot--now' : ''}`}
+            >
               {icon}
               {current && (
                 <span className="little-pips">
@@ -233,7 +276,15 @@ function StagePath({ stageIndex, itemIndex, finished, stageItems }: { stageIndex
   )
 }
 
-function ItemCard({ item, charIndex, done }: { item: LittleItem; charIndex: number; done: boolean }) {
+function ItemCard({
+  item,
+  charIndex,
+  done,
+}: {
+  item: LittleItem
+  charIndex: number
+  done: boolean
+}) {
   if (item.kind === 'letter') {
     const { card } = item
     return (
@@ -245,7 +296,9 @@ function ItemCard({ item, charIndex, done }: { item: LittleItem; charIndex: numb
         </div>
         <div className="little-card-word">
           {[...card.word].map((ch, i) => (
-            <span key={i} className={ch === card.letter ? 'hl' : ''}>{ch === ' ' ? ' ' : ch.toUpperCase()}</span>
+            <span key={i} className={ch === card.letter ? 'hl' : ''}>
+              {ch === ' ' ? ' ' : ch.toUpperCase()}
+            </span>
           ))}
         </div>
       </div>
@@ -256,7 +309,10 @@ function ItemCard({ item, charIndex, done }: { item: LittleItem; charIndex: numb
       <div className="little-card-pic">{item.picture.emoji}</div>
       <div className="little-tiles">
         {[...item.target].map((ch, i) => (
-          <span key={i} className={`little-tile ${i < charIndex ? 'little-tile--done' : ''} ${i === charIndex && !done ? 'little-tile--now' : ''}`}>
+          <span
+            key={i}
+            className={`little-tile ${i < charIndex ? 'little-tile--done' : ''} ${i === charIndex && !done ? 'little-tile--now' : ''}`}
+          >
             {ch.toUpperCase()}
           </span>
         ))}

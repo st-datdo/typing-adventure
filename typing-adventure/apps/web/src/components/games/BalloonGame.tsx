@@ -1,7 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { balloonStars, createBalloonGame, popBalloon, tickBalloons } from '@typing-adventure/game-engine'
+import {
+  balloonStars,
+  createBalloonGame,
+  popBalloon,
+  tickBalloons,
+} from '@typing-adventure/game-engine'
 import type { BalloonGameState } from '@typing-adventure/game-engine'
 import { t, tReplace } from '@typing-adventure/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -36,7 +41,7 @@ interface BalloonGameProps {
 type Phase = 'intro' | 'play' | 'end'
 
 export function BalloonGame({ voice, onBack }: BalloonGameProps) {
-  const lang = useSettingsStore(s => s.lang)
+  const lang = useSettingsStore((s) => s.lang)
   const [phase, setPhase] = useState<Phase>('intro')
   const [game, setGame] = useState<BalloonGameState>(() => createBalloonGame())
   const [pops, setPops] = useState<PopEffect[]>([])
@@ -59,17 +64,20 @@ export function BalloonGame({ voice, onBack }: BalloonGameProps) {
     }
   }, [voice])
 
-  const finish = useCallback((state: BalloonGameState) => {
-    const stars = balloonStars(state.escaped)
-    const { newBest } = useGamesStore.getState().recordResult('balloon', stars)
-    setResult({ stars, newBest })
-    later(() => {
-      setPhase('end')
-      voice.sound('fanfare')
-      voice.balloonResult(state.popped)
-      if (newBest) voice.lines(['gameNewBest'], false)
-    }, END_DELAY_MS)
-  }, [voice, later])
+  const finish = useCallback(
+    (state: BalloonGameState) => {
+      const stars = balloonStars(state.escaped)
+      const { newBest } = useGamesStore.getState().recordResult('balloon', stars)
+      setResult({ stars, newBest })
+      later(() => {
+        setPhase('end')
+        voice.sound('fanfare')
+        voice.balloonResult(state.popped)
+        if (newBest) voice.lines(['gameNewBest'], false)
+      }, END_DELAY_MS)
+    },
+    [voice, later],
+  )
 
   useEffect(() => {
     if (phase !== 'play') return
@@ -100,51 +108,65 @@ export function BalloonGame({ voice, onBack }: BalloonGameProps) {
     setPhase('play')
   }
 
-  const handleKey = useCallback((key: string) => {
-    if (phase !== 'play') return
-    const before = gameRef.current
-    if (before.finished) return
-    const { state, popped } = popBalloon(before, key)
-    flashRef.current += 1
-    const id = flashRef.current
-    if (!popped) {
-      voice.sound('boing')
-      setMissed({ key, id })
-      later(() => setMissed(m => (m?.id === id ? null : m)), MISS_FLASH_MS)
-      return
-    }
-    gameRef.current = state
-    setGame(state)
-    voice.note(key)
-    voice.sound('pop')
-    setPressed({ key, id })
-    later(() => setPressed(p => (p?.id === id ? null : p)), MISS_FLASH_MS)
-    setPops(list => [...list, { id, x: popped.x, y: popped.y }])
-    later(() => setPops(list => list.filter(p => p.id !== id)), POP_EFFECT_MS)
-    if (state.finished) finish(state)
-  }, [phase, voice, later, finish])
+  const handleKey = useCallback(
+    (key: string) => {
+      if (phase !== 'play') return
+      const before = gameRef.current
+      if (before.finished) return
+      const { state, popped } = popBalloon(before, key)
+      flashRef.current += 1
+      const id = flashRef.current
+      if (!popped) {
+        voice.sound('boing')
+        setMissed({ key, id })
+        later(() => setMissed((m) => (m?.id === id ? null : m)), MISS_FLASH_MS)
+        return
+      }
+      gameRef.current = state
+      setGame(state)
+      voice.note(key)
+      voice.sound('pop')
+      setPressed({ key, id })
+      later(() => setPressed((p) => (p?.id === id ? null : p)), MISS_FLASH_MS)
+      setPops((list) => [...list, { id, x: popped.x, y: popped.y }])
+      later(() => setPops((list) => list.filter((p) => p.id !== id)), POP_EFFECT_MS)
+      if (state.finished) finish(state)
+    },
+    [phase, voice, later, finish],
+  )
 
   useLetterKeys(handleKey, phase === 'play')
 
   return (
     <div className="little-screen games-play games-balloon">
       <header className="little-top">
-        <button type="button" className="little-chip" aria-label={t(lang, 'gameMenu')} onClick={onBack}>⬅️</button>
+        <button
+          type="button"
+          className="little-chip"
+          aria-label={t(lang, 'gameMenu')}
+          onClick={onBack}
+        >
+          ⬅️
+        </button>
         <h1 className="little-title">🎈 {t(lang, 'gameBalloon')}</h1>
-        <span className="games-counter">{game.popped}/{game.target}</span>
+        <span className="games-counter">
+          {game.popped}/{game.target}
+        </span>
       </header>
 
       {phase === 'intro' && (
         <div className="games-intro">
           <Mascot mood="wave">{t(lang, 'gameBalloonIntro')}</Mascot>
-          <button type="button" className="little-btn little-btn--go" onClick={start}>▶ {t(lang, 'gameStart')}</button>
+          <button type="button" className="little-btn little-btn--go" onClick={start}>
+            ▶ {t(lang, 'gameStart')}
+          </button>
         </div>
       )}
 
       {phase === 'play' && (
         <>
           <div className="games-sky" aria-live="off">
-            {game.balloons.map(b => (
+            {game.balloons.map((b) => (
               <div
                 key={b.id}
                 className={`games-balloon-item games-balloon-item--c${b.color}`}
@@ -153,13 +175,24 @@ export function BalloonGame({ voice, onBack }: BalloonGameProps) {
                 <span>{b.letter.toUpperCase()}</span>
               </div>
             ))}
-            {pops.map(p => (
-              <div key={p.id} className="games-pop" style={{ left: `${p.x * 100}%`, bottom: skyBottom(p.y) }} aria-hidden>
+            {pops.map((p) => (
+              <div
+                key={p.id}
+                className="games-pop"
+                style={{ left: `${p.x * 100}%`, bottom: skyBottom(p.y) }}
+                aria-hidden
+              >
                 💥
               </div>
             ))}
           </div>
-          <BigKeyboard target={null} hintLevel={0} wrongKey={missed} pressedKey={pressed} onPress={handleKey} />
+          <BigKeyboard
+            target={null}
+            hintLevel={0}
+            wrongKey={missed}
+            pressedKey={pressed}
+            onPress={handleKey}
+          />
         </>
       )}
 
@@ -167,12 +200,23 @@ export function BalloonGame({ voice, onBack }: BalloonGameProps) {
         <div className="games-end">
           <Mascot mood="happy">
             {tReplace(lang, 'gameBalloonResult', game.popped)}
-            {result.newBest && <><br />🏆 {t(lang, 'gameNewBest')}</>}
+            {result.newBest && (
+              <>
+                <br />
+                🏆 {t(lang, 'gameNewBest')}
+              </>
+            )}
           </Mascot>
-          <div className="games-end-stars"><Stars n={result.stars} /></div>
+          <div className="games-end-stars">
+            <Stars n={result.stars} />
+          </div>
           <div className="little-home-actions">
-            <button type="button" className="little-btn little-btn--go" onClick={start}>🔁 {t(lang, 'gameAgain')}</button>
-            <button type="button" className="little-btn little-btn--soft" onClick={onBack}>🎮 {t(lang, 'gameMenu')}</button>
+            <button type="button" className="little-btn little-btn--go" onClick={start}>
+              🔁 {t(lang, 'gameAgain')}
+            </button>
+            <button type="button" className="little-btn little-btn--soft" onClick={onBack}>
+              🎮 {t(lang, 'gameMenu')}
+            </button>
           </div>
         </div>
       )}
