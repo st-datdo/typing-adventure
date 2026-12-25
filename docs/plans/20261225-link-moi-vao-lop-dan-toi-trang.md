@@ -68,3 +68,7 @@ Kiểm tay: admin tạo lớp và sao chép link; mở link ở cửa sổ ẩn 
 - Giới hạn tần suất lưu trong bộ nhớ nên chỉ đúng với một instance và mất khi restart, giống các limiter hiện có.
 - useSearchParams thiếu Suspense làm hỏng next build dù typecheck vẫn qua.
 - Trang chi tiết lớp, vi.ts, en.ts và lib/api/index.ts đang được nhiều phiếu sửa; cần rebase và giữ thay đổi của họ.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/app/(auth)/__tests__/auth-callback.test.tsx`
