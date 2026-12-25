@@ -286,6 +286,7 @@ model Assignment {
   title         String
   gameMode      String
   level         String
+  lessonIndex   Int?
   deadline      DateTime?
 
   createdAt     DateTime  @default(now())

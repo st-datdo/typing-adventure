@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -17,6 +17,7 @@ import {
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
 import { localToday } from '@/lib/little/today'
 import type { GameMode, Level, SoundMode, Lang } from '@typing-adventure/game-engine'
+import { getAssignments, type StudentAssignment } from '@/lib/api/assignments'
 import { useWordPackMenu } from '@/hooks/useWordPackMenu'
 import { ChoiceCards } from '@/components/ui/ChoiceCards'
 import type { IconName } from '@/components/ui/icons/icons'
@@ -24,6 +25,7 @@ import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
 import { lessonGoal, lessonGroupLabel, lessonLabel } from '@/lib/lesson-label'
+import { AssignmentField } from './AssignmentField'
 import { WordPackField } from './WordPackField'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
@@ -55,6 +57,14 @@ interface SideNavProps {
   onWordPackChange: (packId: string | null, words: string[] | undefined) => void
   onOpenSettings: () => void
   onOpenHistory: () => void
+  userId?: string | null
+  onStartAssignment?: (assignment: StudentAssignment) => void
+}
+
+interface LoadedAssignments {
+  userId: string
+  items: StudentAssignment[]
+  failed: boolean
 }
 
 export function SideNav({
@@ -71,6 +81,8 @@ export function SideNav({
   onWordPackChange,
   onOpenSettings,
   onOpenHistory,
+  userId = null,
+  onStartAssignment,
 }: SideNavProps) {
   const settings = useSettingsStore()
   const lang = settings.lang
@@ -87,7 +99,31 @@ export function SideNav({
     selectedWordPackId,
     onWordPackChange,
   })
+  const [loaded, setLoaded] = useState<LoadedAssignments | null>(null)
+  const assigned = loaded?.userId === userId ? loaded : null
   const closeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open || !userId) return
+    let active = true
+    void getAssignments().then((res) => {
+      if (!active) return
+      setLoaded((prev) =>
+        res.success && res.data
+          ? { userId, items: res.data, failed: false }
+          : { userId, items: prev?.userId === userId ? prev.items : [], failed: true },
+      )
+    })
+    return () => {
+      active = false
+    }
+  }, [open, userId])
+
+  const startAssignment = (assignment: StudentAssignment) => {
+    void selectPack('default')
+    onStartAssignment?.(assignment)
+    onClose()
+  }
 
   useEffect(() => {
     if (open) closeRef.current?.focus()
@@ -142,6 +178,19 @@ export function SideNav({
             <option value="en">🇬🇧 English</option>
           </select>
         </div>
+
+        {assigned && (
+          <AssignmentField
+            assignments={assigned.items}
+            loadFailed={assigned.failed}
+            ageGroup={settings.ageGroup}
+            lockGamesUntilGoal={settings.lockGamesUntilGoal}
+            goalMet={goalMet}
+            lang={lang}
+            now={new Date()}
+            onStart={startAssignment}
+          />
+        )}
 
         <div className="side-nav-field">
           <span className="ui-label" id="nav-mode-label">

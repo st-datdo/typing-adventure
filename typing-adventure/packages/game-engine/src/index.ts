@@ -234,6 +234,8 @@ export {
   easierLessonIndex,
 } from './accuracy-goal'
 export { LEVELS, isLevel } from './levels'
+export type { AssignmentMode } from './assignment'
+export { ASSIGNMENT_MODES, isAssignmentMode, isLessonIndex } from './assignment'
 export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
 // Scoring
