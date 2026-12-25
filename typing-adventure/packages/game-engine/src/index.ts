@@ -236,6 +236,8 @@ export {
   easierLessonIndex,
 } from './accuracy-goal'
 export { LEVELS, isLevel } from './levels'
+export type { AssignmentMode } from './assignment'
+export { ASSIGNMENT_MODES, isAssignmentMode, isLessonIndex } from './assignment'
 export { SESSION_MODES, sessionModeOf, isPracticeSession } from './session-mode'
 export { generateWeakKeyWords, createWeakPracticeState } from './weak-practice'
 
@@ -320,6 +322,8 @@ export {
   isBreakDue,
   normalizeBreakMinutes,
 } from './ergonomics'
+
+export { cleanCustomText, getCustomTextInfo } from './custom-text'
 
 // Engine
 export {

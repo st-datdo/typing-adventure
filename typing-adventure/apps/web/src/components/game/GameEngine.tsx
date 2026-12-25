@@ -36,11 +36,12 @@ import { ComboAnnouncer } from './ComboAnnouncer'
 import { shouldCaptureBackspace, shouldCaptureSpace } from '@/lib/game-input'
 import { isImeInput } from '@/lib/ime-detect'
 
+import type { StudentAssignment } from '@/lib/api/assignments'
 import { saveSession } from '@/lib/api/sessions'
 import { buildSessionPayload } from '@/lib/session-payload'
 import { claimFinishedGame } from '@/lib/finished-game-claims'
-import { syncAchievementsAfterGame, syncAchievementsOnLogin } from '@/lib/achievement-sync'
-import { syncRecordsOnLogin } from '@/lib/records-sync'
+import { syncAchievementsAfterGame } from '@/lib/achievement-sync'
+import { achievementsLoad, recordsLoad } from '@/lib/login-loads'
 import { useRecordsStore } from '@/stores/records-store'
 import { t } from '@typing-adventure/i18n'
 import {
@@ -109,6 +110,7 @@ export function GameEngine() {
   } = useGameEngine()
 
   const { data: session } = useSession()
+  const userId = session?.user?.id ?? null
   const gameStore = useGameStore()
   const settings = useSettingsStore()
   const recordsStore = useRecordsStore()
@@ -117,7 +119,7 @@ export function GameEngine() {
   const goalMet = useDailyGoalStore((s) => isDailyGoalMet(s.progress, today))
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'saved' | 'offline'>('idle')
   const [panel, setPanel] = useState<Panel>('none')
-  const minAccuracy = useAccuracyGoal(session?.user?.id ?? null, panel === 'lessonIntro')
+  const minAccuracy = useAccuracyGoal(userId, panel === 'lessonIntro')
   const missStreak = useAccuracyGoalStore((s) => s.missStreaks[gameState.lessonIndex] ?? 0)
   const [navOpen, setNavOpen] = useState(false)
   const imeBlockedRef = useRef(false)
@@ -145,7 +147,6 @@ export function GameEngine() {
     correct: boolean
     id: number
   } | null>(null)
-  const profileLoadedRef = useRef<string | null>(null)
   const [selectedWordPackId, setSelectedWordPackId] = useState<string | null>(null)
   const [selectedWordPackWords, setSelectedWordPackWords] = useState<string[] | undefined>(
     undefined,
@@ -175,17 +176,10 @@ export function GameEngine() {
   ])
 
   useEffect(() => {
-    if (!session?.user) {
-      profileLoadedRef.current = null
-      return
-    }
-    const userId = session.user.id
     if (!userId) return
-    if (profileLoadedRef.current === userId) return
-    profileLoadedRef.current = userId
-    void syncAchievementsOnLogin()
-    void syncRecordsOnLogin()
-  }, [session])
+    void achievementsLoad.run(userId)
+    void recordsLoad.run(userId)
+  }, [userId])
 
   // Sign out handler: clear all local stores
   const handleSignOut = useCallback(() => {
@@ -374,6 +368,15 @@ export function GameEngine() {
     [settings.level, settings.wordCount],
   )
 
+  const handleStartAssignment = useCallback(
+    ({ gameMode, level, lessonIndex }: StudentAssignment) => {
+      settings.setLevel(level)
+      gameStore.startGame(gameMode, level, settings.wordCount, lessonIndex ?? 0)
+      setIntroPending(gameMode === 'lesson')
+    },
+    [settings.wordCount],
+  )
+
   const handleImeDone = useCallback(() => {
     gameStore.startGame('lesson', settings.level, settings.wordCount, gameState.lessonIndex)
     imeBlockedRef.current = false
@@ -506,6 +509,8 @@ export function GameEngine() {
         onWordPackChange={handleWordPackChange}
         onOpenSettings={openSettings}
         onOpenHistory={openHistory}
+        userId={session?.user?.id ?? null}
+        onStartAssignment={handleStartAssignment}
       />
 
       <FxBackdrop suppressed={fxSuppressed} />

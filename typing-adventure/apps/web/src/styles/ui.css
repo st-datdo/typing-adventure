@@ -439,6 +439,66 @@ textarea:focus-visible,
   outline: none;
 }
 
+.assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0 2px 4px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.assign-list .ta-hint {
+  margin: 4px 0 0;
+}
+
+.assign-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: var(--kr-border-w) solid var(--kr-edge);
+  border-radius: 16px;
+  background: var(--kr-card);
+  color: var(--kr-fg);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.assign-item:disabled {
+  background: var(--kr-card-soft);
+  color: var(--kr-fg-muted);
+  cursor: not-allowed;
+}
+
+.assign-title {
+  font-size: 1rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.assign-meta {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--kr-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.assign-late {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: var(--kr-radius-pill);
+  background: var(--kr-danger);
+  color: var(--kr-on-danger);
+  font-weight: 800;
+}
+
 @media (max-width: 640px) {
   .ui-page {
     padding: 12px 14px 32px;
