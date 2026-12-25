@@ -1,5 +1,6 @@
-import { t } from '@typing-adventure/i18n'
+import { t, tReplace } from '@typing-adventure/i18n'
 import type { Lang } from '@typing-adventure/game-engine'
+import { levelLabel } from '@/lib/level-label'
 
 export interface RaceHistoryResult {
   wpm: number
@@ -29,9 +30,7 @@ export function RaceHistory({ lang, results }: RaceHistoryProps) {
     <section className="ui-card profile-section">
       <h2 className="ui-section-title">
         {t(lang, 'profileRaceTitle')}
-        <span>
-          {wins}W / {losses}L
-        </span>
+        <span>{tReplace(lang, 'profileRaceRecord', wins, losses)}</span>
       </h2>
       <table className="social-table">
         <thead>
@@ -39,7 +38,7 @@ export function RaceHistory({ lang, results }: RaceHistoryProps) {
             <th>{t(lang, 'profileRaceRank')}</th>
             <th>{t(lang, 'lbColWpm')}</th>
             <th>{t(lang, 'thAcc')}</th>
-            <th>{t(lang, 'thLevel')}</th>
+            <th>{t(lang, 'ttLevel')}</th>
             <th>{t(lang, 'thDate')}</th>
           </tr>
         </thead>
@@ -52,7 +51,7 @@ export function RaceHistory({ lang, results }: RaceHistoryProps) {
               </td>
               <td className="lb-wpm">{r.wpm}</td>
               <td>{r.accuracy}%</td>
-              <td className="profile-label-cap">{r.room.level}</td>
+              <td className="profile-label-cap">{levelLabel(lang, r.room.level)}</td>
               <td className="social-table-dim">
                 {new Date(r.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US')}
               </td>
