@@ -23,6 +23,7 @@ import { Icon } from '@/components/ui/icons/Icon'
 import { OwlMascot } from '@/components/mascot/OwlMascot'
 import { plainLabel } from '@/lib/kr/plain-label'
 import { lessonGoal, lessonGroupLabel, lessonLabel } from '@/lib/lesson-label'
+import { WordPackField } from './WordPackField'
 
 const MODE_OPTIONS: { value: GameMode; label: TranslationKey; icon: IconName }[] = [
   { value: 'classic', label: 'modeClassic', icon: 'keyCap' },
@@ -231,26 +232,13 @@ export function SideNav({
           />
         </div>
 
-        {wordPacks.length > 0 && (
-          <div className="side-nav-field">
-            <label className="ui-label" htmlFor="nav-pack">
-              {t(lang, 'lblWordPack')}
-            </label>
-            <select
-              id="nav-pack"
-              className="ui-select"
-              value={selectedWordPackId ?? 'default'}
-              onChange={(e) => handleWordPackSelect(e.target.value)}
-            >
-              <option value="default">{lang === 'vi' ? '📦 Mặc định' : '📦 Default'}</option>
-              {wordPacks.map((pack) => (
-                <option key={pack.id} value={pack.id}>
-                  📦 {pack.name} ({pack.wordCount})
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <WordPackField
+          gameMode={gameMode}
+          wordPacks={wordPacks}
+          selectedWordPackId={selectedWordPackId}
+          lang={lang}
+          onSelect={handleWordPackSelect}
+        />
 
         <div className="side-nav-field">
           <label className="ui-label" htmlFor="nav-sound">
