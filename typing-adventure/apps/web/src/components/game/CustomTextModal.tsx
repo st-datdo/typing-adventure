@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useSettingsStore } from '@/stores/settings-store'
+import { getCustomTextInfo } from '@typing-adventure/game-engine'
 import { t } from '@typing-adventure/i18n'
 
 interface CustomTextModalProps {
@@ -12,12 +13,11 @@ interface CustomTextModalProps {
 export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
   const [text, setText] = useState('')
   const { lang } = useSettingsStore()
-  const trimmed = text.trim()
-  const wordCount = trimmed ? trimmed.split(/\s+/).length : 0
+  const info = getCustomTextInfo(text)
 
   const handleStart = () => {
-    if (trimmed.length < 2) return
-    onStart(trimmed)
+    if (!info.canStart) return
+    onStart(text.trim())
   }
 
   return (
@@ -33,7 +33,15 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
           <h2 id="custom-title" className="ta-modal-title">
             ✏️ {lang === 'vi' ? 'Nhập văn bản tùy chỉnh' : 'Custom Text'}
           </h2>
-          <button type="button" className="ui-chip" aria-label={t(lang, 'navClose')} title={t(lang, 'navClose')} onClick={onClose}>✕</button>
+          <button
+            type="button"
+            className="ui-chip"
+            aria-label={t(lang, 'navClose')}
+            title={t(lang, 'navClose')}
+            onClick={onClose}
+          >
+            ✕
+          </button>
         </div>
         <div className="ta-modal-body">
           <label className="ui-label" htmlFor="custom-text">
@@ -54,7 +62,7 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
             autoFocus
           />
           <div className="ta-hint">
-            {wordCount} {lang === 'vi' ? 'từ' : 'words'} / {trimmed.length}{' '}
+            {info.wordCount} {lang === 'vi' ? 'từ' : 'words'} / {info.charCount}{' '}
             {lang === 'vi' ? 'ký tự' : 'chars'}
           </div>
           <div className="ta-modal-actions">
@@ -65,7 +73,7 @@ export function CustomTextModal({ onStart, onClose }: CustomTextModalProps) {
               type="button"
               className="ui-btn ui-btn--go"
               onClick={handleStart}
-              disabled={trimmed.length < 2}
+              disabled={!info.canStart}
             >
               {lang === 'vi' ? 'Bắt đầu luyện' : 'Start Typing'}
             </button>
