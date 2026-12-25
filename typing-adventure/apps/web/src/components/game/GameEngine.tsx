@@ -4,6 +4,7 @@ import { useEffect, useCallback, useState, useRef, type CSSProperties } from 're
 import { useSession, signOut } from 'next-auth/react'
 import dynamic from 'next/dynamic'
 import { useGameEngine } from '@/hooks/useGameEngine'
+import { useReadGuide } from '@/hooks/useReadGuide'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
 import { WordDisplay } from './WordDisplay'
@@ -103,6 +104,7 @@ export function GameEngine() {
   const playedSecondsRef = useRef(0)
   const [breakPlayedMinutes, setBreakPlayedMinutes] = useState<number | null>(null)
   const [introPending, setIntroPending] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const fxPop = useFxStore((s) => s.pop)
   const fxWord = useFxStore((s) => s.word)
   const fxSuper = useFxStore((s) => s.superMode)
@@ -454,6 +456,10 @@ export function GameEngine() {
 
   const playing = gameState.startTime !== null && !gameState.isFinished
   const overlayOpen = showCelebration || panel !== 'none' || navOpen
+  useReadGuide({
+    gameState,
+    paused: overlayOpen || introPending || breakPlayedMinutes !== null || leaving,
+  })
   const fxSuppressed = overlayOpen || gameState.startTime === null || gameState.isFinished
 
   return (
@@ -463,6 +469,9 @@ export function GameEngine() {
       data-fx-sky={fxSky ?? undefined}
       onClick={(e) => {
         const target = e.target as HTMLElement
+        if (target.closest('a[href]') && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
+          setLeaving(true)
+        }
         if (
           target.closest('.side-nav') ||
           target.closest('.ui-topbar') ||

@@ -8,6 +8,8 @@ const RATES: Record<SpeechRate, number> = {
 
 export type SpeechLang = 'vi' | 'en'
 
+export type VoiceStatus = 'ready' | 'missing' | 'unsupported'
+
 export interface SpeechPart {
   text: string
   lang: SpeechLang
@@ -19,32 +21,53 @@ const SPEAK_TIMEOUT_PER_CHAR_MS = 200
 
 const LANG_TAGS: Record<SpeechLang, string> = { vi: 'vi-VN', en: 'en-US' }
 
+export function getVoiceStatus(lang: SpeechLang): VoiceStatus {
+  if (
+    typeof window === 'undefined' ||
+    !window.speechSynthesis ||
+    !('SpeechSynthesisUtterance' in window)
+  ) {
+    return 'unsupported'
+  }
+  const voices = window.speechSynthesis.getVoices()
+  return voices.some((v) => v.lang.toLowerCase().startsWith(lang)) ? 'ready' : 'missing'
+}
+
+export function subscribeVoices(cb: () => void): () => void {
+  const synth = typeof window === 'undefined' ? undefined : window.speechSynthesis
+  if (!synth?.addEventListener) return () => {}
+  synth.addEventListener('voiceschanged', cb)
+  return () => synth.removeEventListener('voiceschanged', cb)
+}
+
 export class SpeechEngine {
   private synth: SpeechSynthesis | null
   private rate: number = 0.85
   private voices: Record<SpeechLang, SpeechSynthesisVoice | null> = { vi: null, en: null }
 
   constructor() {
-    this.synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
+    this.synth =
+      typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
     this.loadVoices()
   }
 
-  private loadVoices(): void {
+  private refreshVoices(): void {
     if (!this.synth) return
     const synth = this.synth
     const pick = (prefix: string) => {
       const voices = synth.getVoices()
       return (
-        voices.find(v => v.lang.toLowerCase().startsWith(prefix) && v.localService) ??
-        voices.find(v => v.lang.toLowerCase().startsWith(prefix)) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix) && v.localService) ??
+        voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ??
         null
       )
     }
-    const pickAll = () => {
-      this.voices = { vi: pick('vi'), en: pick('en') ?? synth.getVoices()[0] ?? null }
-    }
-    pickAll()
-    synth.addEventListener?.('voiceschanged', pickAll)
+    this.voices = { vi: pick('vi'), en: pick('en') ?? synth.getVoices()[0] ?? null }
+  }
+
+  private loadVoices(): void {
+    this.refreshVoices()
+    this.synth?.addEventListener?.('voiceschanged', () => this.refreshVoices())
   }
 
   hasVoice(lang: SpeechLang): boolean {
@@ -73,14 +96,18 @@ export class SpeechEngine {
 
   speakAsync(part: SpeechPart): Promise<void> {
     const synth = this.synth
-    if (!synth || !part.text || (part.lang === 'vi' && !this.hasVoice('vi'))) return Promise.resolve()
-    return new Promise(resolve => {
+    if (!synth || !part.text || (part.lang === 'vi' && !this.hasVoice('vi')))
+      return Promise.resolve()
+    return new Promise((resolve) => {
       const utterance = this.utter(part.text, part.lang)
       const finish = () => {
         clearTimeout(timer)
         resolve()
       }
-      const timer = setTimeout(finish, (SPEAK_TIMEOUT_BASE_MS + part.text.length * SPEAK_TIMEOUT_PER_CHAR_MS) / this.rate)
+      const timer = setTimeout(
+        finish,
+        (SPEAK_TIMEOUT_BASE_MS + part.text.length * SPEAK_TIMEOUT_PER_CHAR_MS) / this.rate,
+      )
       utterance.onend = finish
       utterance.onerror = finish
       synth.speak(utterance)
@@ -93,6 +120,12 @@ export class SpeechEngine {
 
   speakWord(word: string): void {
     this.speakSequence([{ text: word, lang: 'en' }])
+  }
+
+  speakGuide(text: string, lang: SpeechLang): void {
+    if (getVoiceStatus(lang) !== 'ready') return
+    this.refreshVoices()
+    this.speakSequence([{ text, lang }])
   }
 
   setRate(preset: SpeechRate): void {

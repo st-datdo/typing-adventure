@@ -12,6 +12,7 @@ import { effectiveLevel } from '@/lib/fx/levels'
 import { soundCue } from '@/lib/fx/tiers'
 import { useSound } from '@/hooks/useSound'
 import { useSpeech } from '@/hooks/useSpeech'
+import { useReadGuideReady } from '@/hooks/useReadGuide'
 import { startTimeAttackTimer } from '@/lib/time-attack-timer'
 import { recordFinishedGame } from '@/lib/record-finished-game'
 
@@ -21,6 +22,7 @@ export function useGameEngine() {
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
   const reducedMotion = usePrefersReducedMotion()
   const { speakLetter, speakWord } = useSpeech()
+  const readGuideReady = useReadGuideReady()
   const hiddenInputRef = useRef<HTMLInputElement | null>(null)
 
   const { gameState, result, showCelebration } = gameStore
@@ -101,16 +103,21 @@ export function useGameEngine() {
         const cue = soundCue(after.combo)
         if (cue.kind === 'tier') play(cue.sound)
         else playStep(cue.step)
-        if (settings.soundMode === 'character' && char !== ' ') {
-          speakLetter(char)
-        } else if (settings.soundMode === 'word' && completedWord && char !== ' ') {
-          speakWord(completedWord)
+        if (!readGuideReady && char !== ' ') {
+          if (settings.soundMode === 'character') speakLetter(char)
+          else if (settings.soundMode === 'word' && completedWord) speakWord(completedWord)
         }
       } else {
         playWrong()
       }
     },
-    [gameState.isFinished, gameState.startTime, settings.soundMode, settings.dailyGoalMinutes],
+    [
+      gameState.isFinished,
+      gameState.startTime,
+      settings.soundMode,
+      settings.dailyGoalMinutes,
+      readGuideReady,
+    ],
   )
 
   const handleBackspace = useCallback(() => {
