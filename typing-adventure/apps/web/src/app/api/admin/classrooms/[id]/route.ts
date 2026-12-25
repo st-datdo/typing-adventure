@@ -117,6 +117,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         title: a.title,
         gameMode: a.gameMode,
         level: a.level,
+        lessonIndex: a.lessonIndex,
         deadline: a.deadline,
         createdAt: a.createdAt,
       })),

@@ -38,11 +38,61 @@ interface RecordsActions {
   }
   unlockAchievements: (ids: string[]) => void
   setAchievements: (ids: string[]) => void
-  loadFromServer: (records: ServerRecords, history: HistoryEntry[]) => void
+  loadFromServer: (
+    records: ServerRecords,
+    history: HistoryEntry[],
+    pending?: HistoryEntry[],
+  ) => void
   clearAll: () => void
 }
 
 export type RecordsStore = RecordsState & RecordsActions
+
+type PlayedGame = Pick<
+  HistoryEntry,
+  'level' | 'wpm' | 'accuracy' | 'wordCount' | 'score' | 'practice'
+>
+
+function raiseBest(best: Record<Level, number>, level: Level, value: number) {
+  return { ...best, [level]: Math.max(best[level] ?? 0, value) }
+}
+
+function addGame(records: UserRecord, game: PlayedGame, day: string): UserRecord {
+  const { level, wpm, accuracy, wordCount, score, practice } = game
+  return {
+    ...records,
+    ...(!practice && {
+      bestWpm: raiseBest(records.bestWpm, level, wpm),
+      bestAccuracy: raiseBest(records.bestAccuracy, level, accuracy),
+      bestScore: raiseBest(records.bestScore, level, score),
+    }),
+    totalGames: records.totalGames + 1,
+    totalWords: records.totalWords + wordCount,
+    dayStreak: nextDayStreak(records.dayStreak, records.lastPlayDate, day),
+    lastPlayDate: day,
+  }
+}
+
+function addPendingGame(records: UserRecord, entry: HistoryEntry): UserRecord {
+  const day = getDailyKey(new Date(entry.date))
+  const { lastPlayDate } = records
+  return addGame(records, entry, lastPlayDate !== null && lastPlayDate > day ? lastPlayDate : day)
+}
+
+function gameKey(entry: HistoryEntry): string {
+  const { level, wpm, cps, accuracy, time, wordCount, score, stars, maxCombo, practice } = entry
+  return [level, wpm, cps, accuracy, time, wordCount, score, stars, maxCombo, !!practice].join('|')
+}
+
+function gamesMissingFrom(serverHistory: HistoryEntry[], pending: HistoryEntry[]): HistoryEntry[] {
+  const savedKeys = serverHistory.map(gameKey)
+  return pending.reduceRight<HistoryEntry[]>((missing, entry) => {
+    const saved = savedKeys.indexOf(gameKey(entry))
+    if (saved === -1) return [entry, ...missing]
+    savedKeys.splice(saved, 1)
+    return missing
+  }, [])
+}
 
 export const useRecordsStore = create<RecordsStore>()(
   persist(
@@ -75,18 +125,8 @@ export const useRecordsStore = create<RecordsStore>()(
         const isNewBestScore = !isPractice && score > (records.bestScore[level] ?? 0)
 
         const today = getDailyKey(new Date())
-        const newRecords: UserRecord = {
-          ...records,
-          bestWpm: { ...records.bestWpm, ...(isNewBestWpm ? { [level]: wpm } : {}) },
-          bestAccuracy: { ...records.bestAccuracy, ...(isNewBestAcc ? { [level]: accuracy } : {}) },
-          bestScore: { ...records.bestScore, ...(isNewBestScore ? { [level]: score } : {}) },
-          totalGames: records.totalGames + 1,
-          totalWords: records.totalWords + wordCount,
-          dayStreak: nextDayStreak(records.dayStreak, records.lastPlayDate, today),
-          lastPlayDate: today,
-        }
-
-        set({ records: newRecords })
+        const game = { level, wpm, accuracy, wordCount, score, practice: isPractice }
+        set({ records: addGame(records, game, today) })
         return { isNewBestWpm, isNewBestAcc, isNewBestScore }
       },
 
@@ -97,34 +137,36 @@ export const useRecordsStore = create<RecordsStore>()(
 
       setAchievements: (ids) => set({ unlockedAchievements: [...new Set(ids)] }),
 
-      loadFromServer: (serverRecords, serverHistory) => {
+      loadFromServer: (serverRecords, serverHistory, pending = []) => {
         const lastPlayDate = serverRecords.lastPlayDate
           ? getDailyKey(new Date(serverRecords.lastPlayDate))
           : null
 
-        set({
-          records: {
-            bestWpm: {
-              easy: serverRecords.bestWpm?.easy ?? 0,
-              medium: serverRecords.bestWpm?.medium ?? 0,
-              hard: serverRecords.bestWpm?.hard ?? 0,
-            },
-            bestAccuracy: {
-              easy: serverRecords.bestAccuracy?.easy ?? 0,
-              medium: serverRecords.bestAccuracy?.medium ?? 0,
-              hard: serverRecords.bestAccuracy?.hard ?? 0,
-            },
-            bestScore: {
-              easy: serverRecords.bestScore?.easy ?? 0,
-              medium: serverRecords.bestScore?.medium ?? 0,
-              hard: serverRecords.bestScore?.hard ?? 0,
-            },
-            totalGames: serverRecords.totalGames,
-            totalWords: serverRecords.totalWords,
-            dayStreak: serverRecords.dayStreak,
-            lastPlayDate,
+        const missing = gamesMissingFrom(serverHistory, pending)
+        const records: UserRecord = {
+          bestWpm: {
+            easy: serverRecords.bestWpm?.easy ?? 0,
+            medium: serverRecords.bestWpm?.medium ?? 0,
+            hard: serverRecords.bestWpm?.hard ?? 0,
           },
-          history: serverHistory,
+          bestAccuracy: {
+            easy: serverRecords.bestAccuracy?.easy ?? 0,
+            medium: serverRecords.bestAccuracy?.medium ?? 0,
+            hard: serverRecords.bestAccuracy?.hard ?? 0,
+          },
+          bestScore: {
+            easy: serverRecords.bestScore?.easy ?? 0,
+            medium: serverRecords.bestScore?.medium ?? 0,
+            hard: serverRecords.bestScore?.hard ?? 0,
+          },
+          totalGames: serverRecords.totalGames,
+          totalWords: serverRecords.totalWords,
+          dayStreak: serverRecords.dayStreak,
+          lastPlayDate,
+        }
+        set({
+          records: missing.reduceRight(addPendingGame, records),
+          history: [...missing, ...serverHistory].slice(0, HISTORY_LIMIT),
         })
       },
 

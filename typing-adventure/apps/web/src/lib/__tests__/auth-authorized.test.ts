@@ -12,7 +12,6 @@ vi.mock('next-auth', () => ({
 }))
 vi.mock('next-auth/providers/credentials', () => ({ default: () => ({ id: 'credentials' }) }))
 vi.mock('next-auth/providers/google', () => ({ default: () => ({ id: 'google' }) }))
-vi.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: () => ({}) }))
 vi.mock('@typing-adventure/db', () => ({ prisma: {} }))
 vi.mock('bcryptjs', () => ({ default: { compare: vi.fn() } }))
 
