@@ -7,20 +7,26 @@ import { t } from '@typing-adventure/i18n'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 import { TopBar } from '@/components/ui/TopBar'
 import { safeCallbackPath, withCallback } from '@/lib/callback-path'
+import { googleErrorKey } from '@/lib/google-error'
 import { useSettingsStore } from '@/stores/settings-store'
 
 function LoginForm() {
   const router = useRouter()
-  const callbackPath = safeCallbackPath(useSearchParams().get('callbackUrl'))
+  const searchParams = useSearchParams()
+  const callbackPath = safeCallbackPath(searchParams.get('callbackUrl'))
   const lang = useSettingsStore((s) => s.lang)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const googleKey = submitted ? null : googleErrorKey(searchParams.get('error'))
+  const message = error || (googleKey && t(lang, googleKey))
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setSubmitted(true)
     setLoading(true)
 
     try {
@@ -55,7 +61,7 @@ function LoginForm() {
         <h1 className="ui-title">Đăng nhập</h1>
         <p className="ui-subtitle">Chào mừng bạn trở lại!</p>
 
-        {error && <div className="auth-error">{error}</div>}
+        {message && <div className="auth-error">{message}</div>}
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label className="ui-label">

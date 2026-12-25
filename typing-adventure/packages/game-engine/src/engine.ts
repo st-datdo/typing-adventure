@@ -21,6 +21,7 @@ import {
   generateLessonItems,
   generateChallengeWords,
 } from './words'
+import { cleanCustomText } from './custom-text'
 
 const CHALLENGE_LIVES = 3
 const CHALLENGE_MISTAKES_PER_LIFE = 3
@@ -90,11 +91,7 @@ export function createInitialState(
 }
 
 export function createStateFromText(text: string, level: Level): GameState {
-  const cleaned = text
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, '')
-    .replace(/\s+/g, ' ')
+  const cleaned = cleanCustomText(text)
   return {
     text: cleaned,
     currentIndex: 0,
