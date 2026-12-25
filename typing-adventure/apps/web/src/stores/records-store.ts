@@ -4,8 +4,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { getDailyKey, nextDayStreak } from '@typing-adventure/game-engine'
 import type { Level, HistoryEntry, UserRecord } from '@typing-adventure/game-engine'
-
-const MAX_HISTORY = 100
+import { HISTORY_LIMIT } from '@/lib/session-history'
 
 interface RecordsState {
   records: UserRecord
@@ -62,8 +61,8 @@ export const useRecordsStore = create<RecordsStore>()(
       addHistory: (entry) => {
         const { history } = get()
         const updated = [entry, ...history]
-        if (updated.length > MAX_HISTORY) {
-          updated.length = MAX_HISTORY
+        if (updated.length > HISTORY_LIMIT) {
+          updated.length = HISTORY_LIMIT
         }
         set({ history: updated })
       },
