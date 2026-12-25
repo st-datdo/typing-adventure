@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { t, type TranslationKey } from '@typing-adventure/i18n'
 import type { Lang } from '@typing-adventure/game-engine'
 import { CHILD_AVATARS, MAX_CHILDREN } from '@/lib/child-profile'
@@ -206,6 +207,22 @@ export function ChildManager({ lang, profiles, onChanged }: ChildManagerProps) {
   return (
     <section className="ui-card child-manager" aria-label={t(lang, 'childManageTitle')}>
       <h2 className="ui-title">{t(lang, 'childManageTitle')}</h2>
+      {profiles.length > 0 && (
+        <div>
+          <h3 className="ui-section-title">{t(lang, 'reportChildren')}</h3>
+          <div className="report-links">
+            {profiles.map((p) => (
+              <Link
+                key={p.id}
+                href={`/report?student=${encodeURIComponent(p.id)}`}
+                className="ui-btn ui-btn--sm"
+              >
+                {`${p.avatar} ${p.name ?? ''}`}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
       {profiles.length >= MAX_CHILDREN ? (
         <p className="child-message">{t(lang, 'childMaxReached')}</p>
       ) : (
