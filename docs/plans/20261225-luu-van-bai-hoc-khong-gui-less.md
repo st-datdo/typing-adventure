@@ -51,3 +51,7 @@ Từ typing-adventure/: chạy `pnpm --filter @typing-adventure/web exec vitest 
 - Phiếu 4193c2de có thể đổi dữ liệu gửi đi và schema; phải giữ các trường đó khi chuyển sang hàm chung.
 - lessonIndex là vị trí trong mảng LESSONS: nếu sau này chèn hoặc đổi thứ tự bài thì dữ liệu cũ trỏ sai bài. Phiếu này không đổi thứ tự; bài mới nên thêm ở cuối mảng.
 - Nếu client có nhiều bài hơn server trong lúc triển khai thì ván ở bài mới bị 400 cho tới khi server cập nhật; web và API triển khai cùng nhau nên khả năng thấp.
+
+## Lịch sử
+
+- 25/12/2026: chấp nhận thêm `typing-adventure/apps/web/src/app/api/sessions/__tests__/sessions-practice.test.ts`
