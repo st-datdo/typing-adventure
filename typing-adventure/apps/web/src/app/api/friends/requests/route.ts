@@ -13,7 +13,7 @@ export async function GET(_req: NextRequest) {
         where: { receiverId: user.id, status: 'PENDING' },
         include: {
           initiator: {
-            select: { id: true, name: true, avatar: true, email: true },
+            select: { id: true, name: true, avatar: true },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -22,21 +22,21 @@ export async function GET(_req: NextRequest) {
         where: { initiatorId: user.id, status: 'PENDING' },
         include: {
           receiver: {
-            select: { id: true, name: true, avatar: true, email: true },
+            select: { id: true, name: true, avatar: true },
           },
         },
         orderBy: { createdAt: 'desc' },
       }),
     ])
 
-    const receivedMapped = received.map(f => ({
+    const receivedMapped = received.map((f) => ({
       friendshipId: f.id,
       type: 'received' as const,
       user: f.initiator,
       createdAt: f.createdAt,
     }))
 
-    const sentMapped = sent.map(f => ({
+    const sentMapped = sent.map((f) => ({
       friendshipId: f.id,
       type: 'sent' as const,
       user: f.receiver,
