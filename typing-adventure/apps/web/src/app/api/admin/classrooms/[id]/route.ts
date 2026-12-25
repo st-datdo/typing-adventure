@@ -3,6 +3,11 @@ import { requireAdmin } from '@/lib/admin-guard'
 import { ok, err } from '@/lib/api-response'
 import { safeMistakeMap } from '@/lib/mistake-map'
 import { findRecentSessionsByUser } from '@/lib/recent-sessions-query'
+import { z } from 'zod'
+
+const updateSchema = z.object({
+  minAccuracy: z.number().int().min(0).max(100),
+})
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, error } = await requireAdmin()
@@ -105,6 +110,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       name: classroom.name,
       description: classroom.description,
       inviteCode: classroom.inviteCode,
+      minAccuracy: classroom.minAccuracy,
       students: studentStats,
       assignments: classroom.assignments.map((a) => ({
         id: a.id,
@@ -122,6 +128,35 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     })
   } catch {
     return err('Failed to fetch classroom details', 500)
+  }
+}
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { user, error } = await requireAdmin()
+  if (error) return error
+
+  const { id } = await params
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return err('Invalid JSON')
+  }
+
+  const parsed = updateSchema.safeParse(body)
+  if (!parsed.success) return err(parsed.error.errors[0].message)
+  const { minAccuracy } = parsed.data
+
+  try {
+    const { count } = await prisma.classroom.updateMany({
+      where: { id, teacherId: user!.id },
+      data: { minAccuracy },
+    })
+    if (count === 0) return err('Classroom not found', 404)
+    return ok({ minAccuracy })
+  } catch {
+    return err('Failed to update classroom', 500)
   }
 }
 

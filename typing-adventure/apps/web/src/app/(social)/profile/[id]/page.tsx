@@ -13,20 +13,29 @@ import { RaceHistory } from '@/components/social/RaceHistory'
 import { TopBar } from '@/components/ui/TopBar'
 import { LoadingScreen } from '@/components/ui/LoadingScreen'
 
-interface ProfileData {
+interface PublicRecords {
+  bestWpm: Record<string, number>
+  bestAccuracy: Record<string, number>
+  bestScore: Record<string, number>
+  totalGames: number
+  totalWords: number
+}
+
+interface LimitedProfile {
+  id: string
+  name: string | null
+  avatar: string
+  records: PublicRecords | null
+  achievements: Array<{ achievementId: string }>
+  limited: true
+}
+
+interface FullProfile {
   id: string
   name: string | null
   avatar: string
   createdAt: string
-  records: {
-    bestWpm: Record<string, number>
-    bestAccuracy: Record<string, number>
-    bestScore: Record<string, number>
-    totalGames: number
-    totalWords: number
-    dayStreak: number
-    maxDayStreak: number
-  } | null
+  records: (PublicRecords & { dayStreak: number; maxDayStreak: number }) | null
   achievements: Array<{
     achievementId: string
     unlockedAt: string
@@ -44,7 +53,10 @@ interface ProfileData {
       _count: { results: number }
     }
   }>
+  limited: false
 }
+
+type ProfileData = LimitedProfile | FullProfile
 
 interface RecentSession {
   wpm: number
@@ -77,11 +89,12 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
           setProfile(res.data)
         }
 
-        // Fetch public recent sessions for this user
-        const gamesRes = await apiClient<RecentSession[]>(`/api/users/${id}/sessions?limit=20`)
-        if (gamesRes.success && gamesRes.data) {
-          setRecentGames(gamesRes.data)
+        let games: RecentSession[] = []
+        if (res.success && res.data && !res.data.limited) {
+          const gamesRes = await apiClient<RecentSession[]>(`/api/users/${id}/sessions?limit=20`)
+          games = (gamesRes.success && gamesRes.data) || []
         }
+        setRecentGames(games)
 
         // Check friendship status (only if logged in and viewing someone else)
         if (currentUserId && currentUserId !== id) {
@@ -147,6 +160,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
   }
 
   const records = profile.records
+  const fullProfile = profile.limited ? null : profile
   const unlockedIds = new Set(profile.achievements.map((a) => a.achievementId))
   const unlockedAchievements = ACHIEVEMENTS.filter((a) => unlockedIds.has(a.id))
 
@@ -174,13 +188,17 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
       <div className="ui-card profile-card">
         <div className="profile-avatar-lg">{profile.avatar}</div>
         <div className="profile-name-lg">{profile.name ?? t(lang, 'profilePlayer')}</div>
-        <div className="profile-joined">
-          {tReplace(
-            lang,
-            'profileJoined',
-            new Date(profile.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'),
-          )}
-        </div>
+        {fullProfile ? (
+          <div className="profile-joined">
+            {tReplace(
+              lang,
+              'profileJoined',
+              new Date(fullProfile.createdAt).toLocaleDateString(lang === 'vi' ? 'vi-VN' : 'en-US'),
+            )}
+          </div>
+        ) : (
+          <div className="profile-joined">{t(lang, 'profileLimitedNote')}</div>
+        )}
         {friendStatus === 'none' && currentUserId && (
           <button
             type="button"
@@ -216,23 +234,27 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
           <span className="profile-stat-value">{records?.totalWords ?? 0}</span>
           <span className="profile-stat-label">{t(lang, 'profileTotalWords')}</span>
         </div>
-        <div className="ui-card profile-stat">
-          <span className="profile-stat-value profile-stat-value--streak">
-            {records?.maxDayStreak ?? 0}
-          </span>
-          <span className="profile-stat-label">{t(lang, 'profileMaxStreak')}</span>
-        </div>
-        <div className="ui-card profile-stat">
-          <span className="profile-stat-value profile-stat-value--today">
-            {records?.dayStreak ?? 0}
-          </span>
-          <span className="profile-stat-label">{t(lang, 'profileCurrentStreak')}</span>
-        </div>
+        {fullProfile && (
+          <>
+            <div className="ui-card profile-stat">
+              <span className="profile-stat-value profile-stat-value--streak">
+                {fullProfile.records?.maxDayStreak ?? 0}
+              </span>
+              <span className="profile-stat-label">{t(lang, 'profileMaxStreak')}</span>
+            </div>
+            <div className="ui-card profile-stat">
+              <span className="profile-stat-value profile-stat-value--today">
+                {fullProfile.records?.dayStreak ?? 0}
+              </span>
+              <span className="profile-stat-label">{t(lang, 'profileCurrentStreak')}</span>
+            </div>
+          </>
+        )}
       </div>
 
       {records && <LevelRecords lang={lang} bestWpm={records.bestWpm} />}
 
-      {recentGames.length > 0 && (
+      {fullProfile && recentGames.length > 0 && (
         <section className="ui-card profile-section">
           <h2 className="ui-section-title">{t(lang, 'profileRecentGames')}</h2>
           <div className="ui-card--inset profile-chart">
@@ -272,7 +294,7 @@ export default function ProfilePage({ params }: { params: Promise<{ id: string }
         </section>
       )}
 
-      <RaceHistory lang={lang} results={profile.raceResults ?? []} />
+      {fullProfile && <RaceHistory lang={lang} results={fullProfile.raceResults ?? []} />}
     </div>
   )
 }

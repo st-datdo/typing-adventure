@@ -1,16 +1,19 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@typing-adventure/db'
-import { ok, err } from '@/lib/api-response'
+import { ok, err, unauthorized } from '@/lib/api-response'
+import { getSessionUser } from '@/lib/auth'
+import { canViewFullProfile } from '@/lib/profile-access'
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const url = new URL(req.url)
   const limit = Math.min(20, Math.max(1, parseInt(url.searchParams.get('limit') ?? '20')))
 
   try {
+    const viewer = await getSessionUser()
+    if (!viewer) return unauthorized()
+    if (!(await canViewFullProfile(viewer, id))) return err('Forbidden', 403)
+
     const user = await prisma.user.findUnique({
       where: { id },
       select: { id: true },
