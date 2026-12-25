@@ -27,7 +27,7 @@ interface MockOptions {
 async function mockPacks(page: Page, options: MockOptions = {}) {
   const requests: string[] = []
   let listCalls = 0
-  await page.route('**/api/wordpacks**', async (route) => {
+  await page.route(/\/api\/wordpacks/, async (route) => {
     const url = new URL(route.request().url())
     requests.push(url.pathname + url.search)
     const id = url.pathname.split('/')[3]
