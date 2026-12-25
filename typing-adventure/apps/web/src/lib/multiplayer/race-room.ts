@@ -1,3 +1,4 @@
+import type { ActiveRoomSummary } from './active-rooms'
 import type { RoomState, RoomPlayer, RaceResultData } from './types'
 import { playerToDTO } from './types'
 
@@ -336,6 +337,21 @@ export function reconnectPlayer(userId: string): { room: RoomState } | null {
 
 export function getRoom(roomId: string): RoomState | null {
   return rooms.get(roomId) ?? null
+}
+
+export function listActiveRooms(): ActiveRoomSummary[] {
+  return [...rooms.values()]
+    .filter((room) => room.status !== 'FINISHED')
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((room) => ({
+      id: room.roomId,
+      code: room.code,
+      status: room.status,
+      level: room.level,
+      maxPlayers: room.maxPlayers,
+      playerCount: room.players.size,
+      createdAt: new Date(room.createdAt).toISOString(),
+    }))
 }
 
 export function closeRoom(roomId: string): void {

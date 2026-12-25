@@ -447,7 +447,7 @@ describe('integration: admin stats', () => {
   })
 
   it('AC-06: a database error returns 500 with the generic message', async () => {
-    db.failOn = 'RaceRoom.findMany'
+    db.failOn = 'User.count'
     const res = await GET(new Request('http://localhost/api/admin/stats'))
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ success: false, error: 'Failed to fetch admin stats' })

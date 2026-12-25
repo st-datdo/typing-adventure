@@ -6,6 +6,8 @@ interface WordPackFieldProps {
   gameMode: GameMode
   wordPacks: WordPackSummary[]
   selectedWordPackId: string | null
+  pendingPackId: string | null
+  loadFailed: boolean
   lang: Lang
   onSelect: (packId: string) => void
 }
@@ -14,6 +16,8 @@ export function WordPackField({
   gameMode,
   wordPacks,
   selectedWordPackId,
+  pendingPackId,
+  loadFailed,
   lang,
   onSelect,
 }: WordPackFieldProps) {
@@ -27,7 +31,8 @@ export function WordPackField({
       <select
         id="nav-pack"
         className="ui-select"
-        value={selectedWordPackId ?? 'default'}
+        value={pendingPackId ?? selectedWordPackId ?? 'default'}
+        aria-busy={pendingPackId !== null}
         onChange={(e) => onSelect(e.target.value)}
       >
         <option value="default">{lang === 'vi' ? '📦 Mặc định' : '📦 Default'}</option>
@@ -37,6 +42,9 @@ export function WordPackField({
           </option>
         ))}
       </select>
+      <div role="status">
+        {loadFailed && <div className="ta-hint">{t(lang, 'wordPackLoadFailed')}</div>}
+      </div>
     </div>
   )
 }

@@ -1,15 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 import { seedSettings, textToType } from './helpers/kr'
 
-const PACK = {
+const SUMMARY = {
   id: 'pack-zoo',
   name: 'Zoo',
   level: 'easy',
   category: null,
   isDefault: false,
   wordCount: 3,
-  words: ['zebra', 'koala', 'llama'],
 }
+
+const PACK = { ...SUMMARY, words: ['zebra', 'koala', 'llama'] }
 
 const shownWords = async (page: Page) => (await textToType(page)).trim().split(/\s+/)
 
@@ -27,7 +28,10 @@ const chooseMode = async (page: Page, name: RegExp) => {
 
 test('AC-05 the word pack survives a visit to lesson mode', async ({ page }) => {
   await page.route('**/api/wordpacks?*', (route) =>
-    route.fulfill({ json: { success: true, data: [PACK] } }),
+    route.fulfill({ json: { success: true, data: [SUMMARY] } }),
+  )
+  await page.route(`**/api/wordpacks/${PACK.id}`, (route) =>
+    route.fulfill({ json: { success: true, data: PACK } }),
   )
   await seedSettings(page, { ageGroup: 'big', lang: 'vi' })
   await page.goto('/')
