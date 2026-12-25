@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { memo, useCallback, useState, useEffect, useRef } from 'react'
 import {
   KEYBOARD_ROWS,
   NUMPAD_ROWS,
@@ -8,9 +8,17 @@ import {
   getLessonKeypad,
   needsBackspace,
 } from '@typing-adventure/game-engine'
-import type { GameState, KeyDef, Keypad } from '@typing-adventure/game-engine'
+import type { GameState, Keypad } from '@typing-adventure/game-engine'
 import { t } from '@typing-adventure/i18n'
 import { useSettingsStore } from '@/stores/settings-store'
+import {
+  addKey,
+  clearFlash,
+  keyClassName,
+  removeKey,
+  setFlash,
+  type FlashMap,
+} from '@/lib/keyboard-visual'
 
 interface KeyFlash {
   key: string
@@ -24,14 +32,45 @@ interface KeyboardProps {
   lastKeyFlash?: KeyFlash | null
 }
 
+interface KeyCapProps {
+  className: string
+  dataKey: string
+  display: string
+  keyValue: string
+  onPress: (key: string) => void
+}
+
+const KeyCap = memo(function KeyCap({
+  className,
+  dataKey,
+  display,
+  keyValue,
+  onPress,
+}: KeyCapProps) {
+  return (
+    <div className={className} data-key={dataKey} onPointerDown={() => onPress(keyValue)}>
+      {display}
+    </div>
+  )
+})
+
 export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps) {
   const keyboardCase = useSettingsStore((s) => s.keyboardCase)
   const fingerGuide = useSettingsStore((s) => s.fingerGuide)
   const lang = useSettingsStore((s) => s.lang)
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set())
-  const [flashKeys, setFlashKeys] = useState<Record<string, 'correct' | 'wrong'>>({})
+  const [flashKeys, setFlashKeys] = useState<FlashMap>({})
   const lastFlashIdRef = useRef(0)
   const flashTimestampRef = useRef<Record<string, number>>({})
+  const onKeyClickRef = useRef(onKeyClick)
+
+  useEffect(() => {
+    onKeyClickRef.current = onKeyClick
+  }, [onKeyClick])
+
+  const handlePress = useCallback((key: string) => {
+    if (key.length === 1 || key === 'Backspace') onKeyClickRef.current(key)
+  }, [])
 
   const expectedKey =
     gameState.currentIndex < gameState.text.length ? gameState.text[gameState.currentIndex] : null
@@ -64,15 +103,11 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
     const type = lastKeyFlash.correct ? 'correct' : 'wrong'
     // Track which flash ID is active for this key
     flashTimestampRef.current[keyName] = flashId
-    setFlashKeys((prev) => ({ ...prev, [keyName]: type }))
+    setFlashKeys((prev) => setFlash(prev, keyName, type))
     setTimeout(() => {
       // Only clear if this is still the active flash for this key
       if (flashTimestampRef.current[keyName] !== flashId) return
-      setFlashKeys((prev) => {
-        const next = { ...prev }
-        delete next[keyName]
-        return next
-      })
+      setFlashKeys((prev) => clearFlash(prev, keyName))
     }, 200)
   }, [lastKeyFlash])
 
@@ -80,15 +115,11 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
   useEffect(() => {
     const handleDown = (e: KeyboardEvent) => {
       const keyName = e.key.toLowerCase()
-      setPressedKeys((prev) => new Set(prev).add(keyName))
+      setPressedKeys((prev) => addKey(prev, keyName))
     }
     const handleUp = (e: KeyboardEvent) => {
       const keyName = e.key.toLowerCase()
-      setPressedKeys((prev) => {
-        const next = new Set(prev)
-        next.delete(keyName)
-        return next
-      })
+      setPressedKeys((prev) => removeKey(prev, keyName))
     }
     window.addEventListener('keydown', handleDown)
     window.addEventListener('keyup', handleUp)
@@ -97,26 +128,6 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
       window.removeEventListener('keyup', handleUp)
     }
   }, [])
-
-  const renderNumpadKey = (k: KeyDef) => {
-    const dataKey = `numpad-${k.key}`
-    let className = 'key numpad-key'
-    if (k.cls) className += ` key--${k.cls}`
-    className += ` key--finger-${k.finger}`
-    if (highlightKeys.has(dataKey)) className += ' key--highlight'
-    return (
-      <div
-        key={dataKey}
-        className={className}
-        data-key={dataKey}
-        onPointerDown={() => {
-          if (k.key.length === 1) onKeyClick(k.key)
-        }}
-      >
-        {k.label ?? k.key}
-      </div>
-    )
-  }
 
   return (
     <section className="keyboard-section">
@@ -134,31 +145,23 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
           {KEYBOARD_ROWS.map((row, ri) => (
             <div key={ri} className="keyboard-row">
               {row.map((k) => {
-                const keyLower = k.key.toLowerCase()
-                const displayText = k.label ?? k.key
-                const display = keyboardCase === 'upper' ? displayText.toUpperCase() : displayText
-
-                let className = 'key'
-                if (k.cls) className += ` key--${k.cls}`
-                if (k.finger) className += ` key--finger-${k.finger}`
-                if (highlightKeys.has(keyLower)) className += ' key--highlight'
-                if (pressedKeys.has(keyLower)) className += ' key--pressed'
-                if (flashKeys[keyLower] === 'correct') className += ' key--correct'
-                if (flashKeys[keyLower] === 'wrong') className += ' key--wrong'
-
+                const dataKey = k.key.toLowerCase()
+                const label = k.label ?? k.key
                 return (
-                  <div
+                  <KeyCap
                     key={k.key}
-                    className={className}
-                    data-key={keyLower}
-                    onPointerDown={() => {
-                      if (k.key.length === 1 || k.key === ' ' || k.key === 'Backspace') {
-                        onKeyClick(k.key)
-                      }
-                    }}
-                  >
-                    {display}
-                  </div>
+                    className={keyClassName({
+                      cls: k.cls,
+                      finger: k.finger,
+                      highlighted: highlightKeys.has(dataKey),
+                      pressed: pressedKeys.has(dataKey),
+                      flash: flashKeys[dataKey],
+                    })}
+                    dataKey={dataKey}
+                    display={keyboardCase === 'upper' ? label.toUpperCase() : label}
+                    keyValue={k.key}
+                    onPress={handlePress}
+                  />
                 )
               })}
             </div>
@@ -166,7 +169,24 @@ export function Keyboard({ gameState, onKeyClick, lastKeyFlash }: KeyboardProps)
         </div>
         {showNumpad && (
           <div className={`numpad ${!fingerGuide ? 'keyboard--hide-fingers' : ''}`}>
-            {NUMPAD_ROWS.flat().map(renderNumpadKey)}
+            {NUMPAD_ROWS.flat().map((k) => {
+              const dataKey = `numpad-${k.key}`
+              return (
+                <KeyCap
+                  key={dataKey}
+                  className={keyClassName({
+                    cls: k.cls,
+                    finger: k.finger,
+                    highlighted: highlightKeys.has(dataKey),
+                    numpad: true,
+                  })}
+                  dataKey={dataKey}
+                  display={k.label ?? k.key}
+                  keyValue={k.key}
+                  onPress={handlePress}
+                />
+              )
+            })}
           </div>
         )}
       </div>
