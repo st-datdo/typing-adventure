@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/stores/settings-store'
 import { useComboCelebrationStore } from '@/stores/combo-celebration-store'
 import { useFxStore } from '@/stores/fx-store'
 import { useDailyGoalStore } from '@/stores/daily-goal-store'
+import { useAccuracyGoalStore } from '@/stores/accuracy-goal-store'
 import { localToday } from '@/lib/little/today'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { effectiveLevel } from '@/lib/fx/levels'
@@ -53,6 +54,9 @@ export function useGameEngine() {
     if (result && showCelebration) {
       playComplete()
       recordFinishedGame(gameState.level, result)
+      if (gameState.gameMode === 'lesson') {
+        useAccuracyGoalStore.getState().recordResult(gameState.lessonIndex, result)
+      }
     }
   }, [result, showCelebration])
 

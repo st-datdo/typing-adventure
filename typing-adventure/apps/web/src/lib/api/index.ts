@@ -22,3 +22,5 @@ export type { AdminWordPack, WordPackDetail, WordPackInput, WordPackSummary } fr
 export { getChildProgress, saveChildProgress } from './progress'
 export { getChildren, createChild, resetChildPin } from './children'
 export type { ChildSummary } from './children'
+export { updateClassroomMinAccuracy, getAccuracyGoal } from './classrooms'
+export type { AccuracyGoal } from './classrooms'
