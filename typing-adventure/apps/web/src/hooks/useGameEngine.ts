@@ -21,7 +21,7 @@ export function useGameEngine() {
   const settings = useSettingsStore()
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
   const reducedMotion = usePrefersReducedMotion()
-  const { speakLetter, speakWord, cancel: cancelSpeech } = useSpeech()
+  const { speakLetter, speakWord } = useSpeech()
   const hiddenInputRef = useRef<HTMLInputElement | null>(null)
 
   const { gameState, result, showCelebration } = gameStore
@@ -122,25 +122,6 @@ export function useGameEngine() {
     if (useGameStore.getState().gameState !== before) playClick()
   }, [playClick])
 
-  const resetGame = useCallback(() => {
-    cancelSpeech()
-    const { customWords } = useGameStore.getState()
-    gameStore.startGame(
-      gameState.gameMode,
-      settings.level,
-      settings.wordCount,
-      gameState.lessonIndex,
-      gameState.timeAttackDuration,
-      customWords,
-    )
-  }, [
-    gameState.gameMode,
-    settings.level,
-    settings.wordCount,
-    gameState.lessonIndex,
-    gameState.timeAttackDuration,
-  ])
-
   const focusInput = useCallback(() => {
     hiddenInputRef.current?.focus()
   }, [])
@@ -151,7 +132,6 @@ export function useGameEngine() {
     showCelebration,
     handleKeypress,
     handleBackspace,
-    resetGame,
     focusInput,
     hiddenInputRef,
   }

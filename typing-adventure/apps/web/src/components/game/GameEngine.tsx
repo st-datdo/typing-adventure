@@ -92,15 +92,8 @@ type Panel =
 const HIDDEN_INPUT_PAD = ' '
 
 export function GameEngine() {
-  const {
-    gameState,
-    result,
-    showCelebration,
-    handleKeypress,
-    handleBackspace,
-    resetGame,
-    hiddenInputRef,
-  } = useGameEngine()
+  const { gameState, result, showCelebration, handleKeypress, handleBackspace, hiddenInputRef } =
+    useGameEngine()
 
   const { data: session } = useSession()
   const gameStore = useGameStore()
@@ -414,24 +407,9 @@ export function GameEngine() {
   )
 
   const handlePlayAgain = useCallback(() => {
-    gameStore.startGame(
-      gameState.gameMode,
-      settings.level,
-      settings.wordCount,
-      gameState.lessonIndex,
-      gameState.timeAttackDuration,
-      selectedWordPackWords,
-    )
+    useGameStore.getState().resetGame(settings.level, settings.wordCount)
     focusInput()
-  }, [
-    gameState.gameMode,
-    settings.level,
-    settings.wordCount,
-    gameState.lessonIndex,
-    gameState.timeAttackDuration,
-    selectedWordPackWords,
-    focusInput,
-  ])
+  }, [settings.level, settings.wordCount, focusInput])
 
   const handleTryLevel = useCallback(
     (level: string) => {

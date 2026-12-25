@@ -15,6 +15,7 @@
 @import './little-world.css';
 @import './certificate.css';
 @import './adventure.css';
+@import './high-contrast.css';
 
 :root {
   --sky: #bfe9ff;
