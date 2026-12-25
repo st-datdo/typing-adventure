@@ -225,8 +225,13 @@ export function processKeypress(state: GameState, inputChar: string): KeypressRe
   if (advancesOnError) {
     newState.wrongIndices = [...(state.wrongIndices ?? []), state.currentIndex]
     newState.currentIndex = state.currentIndex + 1
-    if (limit === 0 && newState.currentIndex >= state.text.length) {
-      newState.isFinished = true
+    if (limit === 0) {
+      if (getCompletedWord(state.wordBoundaries, state.currentIndex) !== null) {
+        newState.wordsCompleted = state.wordsCompleted + 1
+      }
+      if (newState.currentIndex >= state.text.length) {
+        newState.isFinished = true
+      }
     }
   }
 
@@ -235,8 +240,7 @@ export function processKeypress(state: GameState, inputChar: string): KeypressRe
 
 function getCompletedWord(boundaries: WordBoundary[], charIndex: number): string | null {
   for (const b of boundaries) {
-    if (charIndex === b.endIndex - 1) return b.word
-    if (charIndex === b.endIndex) return b.word
+    if (b.word !== '' && charIndex === b.endIndex - 1) return b.word
   }
   return null
 }
@@ -277,7 +281,7 @@ export function calculateResult(state: GameState, elapsedSeconds: number): GameR
     score: finalScore,
     stars,
     timeSeconds: Number(elapsedSeconds.toFixed(1)),
-    wordCount: state.wordBoundaries.length,
+    wordCount: state.wordsCompleted,
     maxCombo: state.maxCombo,
     mistakeMap: { ...state.mistakeMap },
   }
