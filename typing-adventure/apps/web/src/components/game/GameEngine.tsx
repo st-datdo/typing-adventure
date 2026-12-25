@@ -362,6 +362,9 @@ export function GameEngine() {
     return () => window.clearTimeout(id)
   }, [goalCelebratedAt])
 
+  const openSettings = useCallback(() => setPanel('settings'), [])
+  const openHistory = useCallback(() => setPanel('history'), [])
+
   const handleModeChange = useCallback(
     (mode: GameMode) => {
       gameStore.startGame(mode, settings.level, settings.wordCount, 0, 60, selectedWordPackWords)
@@ -509,8 +512,8 @@ export function GameEngine() {
         onLessonChange={handleLessonChange}
         onTimeAttackChange={handleTimeAttackChange}
         onWordPackChange={handleWordPackChange}
-        onOpenSettings={() => setPanel('settings')}
-        onOpenHistory={() => setPanel('history')}
+        onOpenSettings={openSettings}
+        onOpenHistory={openHistory}
       />
 
       <FxBackdrop suppressed={fxSuppressed} />

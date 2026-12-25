@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useGameStore } from '@/stores/game-store'
 import { useSettingsStore } from '@/stores/settings-store'
@@ -57,7 +57,7 @@ interface SideNavProps {
   onOpenHistory: () => void
 }
 
-export function SideNav({
+export const SideNav = memo(function SideNav({
   open,
   onClose,
   gameMode,
@@ -316,4 +316,4 @@ export function SideNav({
       </nav>
     </>
   )
-}
+})
