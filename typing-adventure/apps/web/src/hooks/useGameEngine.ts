@@ -127,6 +127,11 @@ export function useGameEngine() {
       settings.soundMode,
       settings.dailyGoalMinutes,
       readGuideReady,
+      play,
+      playStep,
+      playWrong,
+      speakLetter,
+      speakWord,
     ],
   )
 
