@@ -2,17 +2,23 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PROGRESS_INTERVAL_MS, startRaceReporter } from '../race-reporter'
+import { createRaceState, getRaceStats, typeRaceKey } from '../race-session'
 
 const START = 1_000_000
 
 function setup() {
+  const initial = createRaceState('cat dog', 'easy', START)
   const typed = { currentIndex: 0, correctKeys: 0, totalKeys: 0 }
   const onStats = vi.fn()
   const sendProgress = vi.fn()
   const sendFinish = vi.fn()
   const reporter = startRaceReporter({
-    startTime: START,
-    read: () => typed,
+    read: () => ({
+      ...initial,
+      currentIndex: typed.currentIndex,
+      correctKeystrokes: typed.correctKeys,
+      totalKeystrokes: typed.totalKeys,
+    }),
     onStats,
     sendProgress,
     sendFinish,
@@ -114,6 +120,33 @@ describe('startRaceReporter', () => {
     Object.assign(typed, { currentIndex: 1, correctKeys: 1, totalKeys: 1 })
     expect(reporter.finish()).toBe(0)
     expect(sendFinish).toHaveBeenCalledWith(0, 100, 0)
+  })
+})
+
+describe('startRaceReporter with a typed race state', () => {
+  it('sends the stats of the current race state on each tick and at the finish', () => {
+    let state = createRaceState('cat dog', 'easy', START)
+    const onStats = vi.fn()
+    const sendProgress = vi.fn()
+    const sendFinish = vi.fn()
+    const reporter = startRaceReporter({ read: () => state, onStats, sendProgress, sendFinish })
+    const type = (keys: string) => {
+      for (const char of keys) state = typeRaceKey(state, char, Date.now())!.state
+    }
+
+    type('cxat')
+    vi.advanceTimersByTime(PROGRESS_INTERVAL_MS)
+    const tick = getRaceStats(state, Date.now())
+    expect(tick.accuracy).toBe(75)
+    expect(sendProgress.mock.calls).toEqual([[3, tick.wpm, tick.accuracy]])
+    expect(onStats).toHaveBeenLastCalledWith(tick.wpm, tick.accuracy)
+
+    vi.advanceTimersByTime(100)
+    type(' dog')
+    const final = getRaceStats(state, Date.now())
+    expect(state.isFinished).toBe(true)
+    expect(reporter.finish()).toBe(final.timeSeconds)
+    expect(sendFinish.mock.calls).toEqual([[final.wpm, final.accuracy, final.timeSeconds]])
   })
 })
 

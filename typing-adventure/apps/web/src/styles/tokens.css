@@ -26,6 +26,10 @@
   --kr-dur-confetti: 2200ms;
 }
 
+:root[data-font='readable'] {
+  --font-kid: var(--font-readable);
+}
+
 :root,
 [data-theme='light'] {
   --kr-bg: #eff6ff;

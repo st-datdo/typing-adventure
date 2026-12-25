@@ -220,6 +220,33 @@
   min-height: 46px;
 }
 
+.choice-group {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.choice-group:first-child {
+  margin-top: 0;
+}
+
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.choice-hint {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--ink-dim);
+}
+
 .side-nav-actions {
   display: flex;
   flex-direction: column;
