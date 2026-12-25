@@ -82,3 +82,4 @@ bash ../scripts/ci/check-tdd-commits.sh origin/main HEAD
 - v1 2026-12-11 15:35: bản đầu.
 - 11/12/2026: duyệt
 - v2 2026-12-11 16:30: implementer thêm export `goalPercentOf(activeMs, goalMinutes)` (DailyGoalRing dùng, `dailyGoalPercent` gọi lại) và `activeMsToday(p, today)` vào `daily-goal.ts` để web không tự viết lại luật ngày; `.games-locked` đặt trong `game.css`.
+- v3 2026-12-25 03:00: phạm vi mở rộng thêm Bản đồ phiêu lưu (`/adventure`), xem `docs/plans/20261225-ban-do-tinh-muc-tieu-ngay.md`. Mini-game, Little và multiplayer vẫn không được tính.
