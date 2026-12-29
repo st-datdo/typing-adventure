@@ -21,7 +21,11 @@ const db = vi.hoisted(() => ({
 }))
 const getSessionUser = vi.hoisted(() => vi.fn())
 
-const matches = (row: Row, where: Row) => Object.entries(where).every(([k, v]) => row[k] === v)
+const isNotIn = (v: unknown): v is { notIn: unknown[] } =>
+  typeof v === 'object' && v !== null && 'notIn' in v
+
+const matches = (row: Row, where: Row) =>
+  Object.entries(where).every(([k, v]) => (isNotIn(v) ? !v.notIn.includes(row[k]) : row[k] === v))
 
 const createMany = vi.fn(async ({ data }: CreateManyArgs) => {
   db.achievements.push(...data)
@@ -264,16 +268,63 @@ describe('POST /api/achievements/check', () => {
   })
 })
 
+describe('POST /api/achievements/check practice games', () => {
+  const SKILL_IDS = ['combo_50', 'cps_5', 'perfect', 'three_star_all']
+
+  const addQualifying = (over: Row = {}) => {
+    for (const level of ['easy', 'medium', 'hard']) {
+      addSession({ level, accuracy: 100, stars: 3, maxCombo: 50, cps: 5, ...over })
+    }
+  }
+
+  it.each(['custom', 'weakPractice'])(
+    'AC-04 %s games alone unlock no skill achievement',
+    async (gameMode) => {
+      addQualifying({ gameMode })
+
+      expect(await unlocks({ goalStreak: 0 })).toEqual([])
+      expect(createMany).not.toHaveBeenCalled()
+    },
+  )
+
+  it('AC-04 better practice games do not hide qualifying normal games', async () => {
+    addQualifying({ gameMode: 'custom', cps: 9, maxCombo: 90 })
+    addQualifying({ gameMode: 'weakPractice', cps: 9, maxCombo: 90 })
+    addQualifying()
+
+    expect((await unlocks({ goalStreak: 0 })).sort()).toEqual(SKILL_IDS)
+  })
+
+  it('AC-04 custom cps 9 with classic cps 5 still unlocks cps_5', async () => {
+    addSession({ gameMode: 'custom', cps: 9 })
+    addSession({ cps: 5 })
+
+    expect(await unlocks({ goalStreak: 0 })).toEqual(['cps_5'])
+  })
+
+  it('AC-06 keeps an unlocked perfect when the user only has practice games', async () => {
+    db.achievements.push({ userId: 'u1', achievementId: 'perfect' })
+    addRecord({ totalGames: 6 })
+    addQualifying({ gameMode: 'custom' })
+    addQualifying({ gameMode: 'weakPractice' })
+
+    expect(await unlocks({ goalStreak: 0 })).toEqual(['first_game'])
+    expect(db.achievements.map((a) => a.achievementId)).toEqual(['perfect', 'first_game'])
+  })
+})
+
 describe('POST /api/achievements/check session queries', () => {
   const HISTORY_IDS = ['perfect', 'combo_50', 'cps_5', 'three_star_all']
 
   const unlock = (ids: string[]) =>
     db.achievements.push(...ids.map((achievementId) => ({ userId: 'u1', achievementId })))
 
+  const ranked = { notIn: ['custom', 'weakPractice'] }
+
   const queries = () => findFirst.mock.calls.map(([{ where, orderBy }]) => ({ where, orderBy }))
 
   const byStars = ['easy', 'medium', 'hard'].map((level) => ({
-    where: { userId: 'u1', level },
+    where: { userId: 'u1', level, gameMode: ranked },
     orderBy: { stars: 'desc' },
   }))
 
@@ -292,9 +343,9 @@ describe('POST /api/achievements/check session queries', () => {
     expect(findFirst).toHaveBeenCalledTimes(6)
     expect(queries()).toEqual(
       expect.arrayContaining([
-        { where: { userId: 'u1' }, orderBy: { accuracy: 'desc' } },
-        { where: { userId: 'u1' }, orderBy: { maxCombo: 'desc' } },
-        { where: { userId: 'u1' }, orderBy: { cps: 'desc' } },
+        { where: { userId: 'u1', gameMode: ranked }, orderBy: { accuracy: 'desc' } },
+        { where: { userId: 'u1', gameMode: ranked }, orderBy: { maxCombo: 'desc' } },
+        { where: { userId: 'u1', gameMode: ranked }, orderBy: { cps: 'desc' } },
         ...byStars,
       ]),
     )
@@ -304,17 +355,17 @@ describe('POST /api/achievements/check session queries', () => {
     {
       id: 'perfect',
       games: [{ accuracy: 100 }],
-      expected: [{ where: { userId: 'u1' }, orderBy: { accuracy: 'desc' } }],
+      expected: [{ where: { userId: 'u1', gameMode: ranked }, orderBy: { accuracy: 'desc' } }],
     },
     {
       id: 'combo_50',
       games: [{ maxCombo: 50 }],
-      expected: [{ where: { userId: 'u1' }, orderBy: { maxCombo: 'desc' } }],
+      expected: [{ where: { userId: 'u1', gameMode: ranked }, orderBy: { maxCombo: 'desc' } }],
     },
     {
       id: 'cps_5',
       games: [{ cps: 5 }],
-      expected: [{ where: { userId: 'u1' }, orderBy: { cps: 'desc' } }],
+      expected: [{ where: { userId: 'u1', gameMode: ranked }, orderBy: { cps: 'desc' } }],
     },
     {
       id: 'three_star_all',
@@ -336,6 +387,15 @@ describe('POST /api/achievements/check session queries', () => {
       expect(queries()).toEqual(expected)
     },
   )
+
+  it('AC-05 leaves practice modes out of every session query', async () => {
+    await unlocks({ goalStreak: 0 })
+
+    expect(findFirst).toHaveBeenCalledTimes(6)
+    for (const [{ where }] of findFirst.mock.calls) {
+      expect(where).toMatchObject({ userId: 'u1', gameMode: ranked })
+    }
+  })
 
   it('AC-04 selects only the mapped columns in every session query', async () => {
     await unlocks({ goalStreak: 0 })

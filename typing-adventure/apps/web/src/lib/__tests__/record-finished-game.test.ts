@@ -5,6 +5,7 @@ import {
   LESSONS,
   calculateResult,
   createInitialState,
+  getDailyKey,
   processKeypress,
 } from '@typing-adventure/game-engine'
 import type { GameResult } from '@typing-adventure/game-engine'
@@ -52,6 +53,7 @@ describe('recordFinishedGame', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
@@ -186,6 +188,26 @@ describe('recordFinishedGame', () => {
     expect(records().records.bestAccuracy.easy).toBe(100)
     expect(records().records.bestScore.easy).toBe(9000)
     expect(records().history.map((h) => h.practice ?? false)).toEqual([false, true, false])
+  })
+
+  it('AC-03 a perfect practice game unlocks first_game but not perfect', () => {
+    const unlocked = recordMod.recordFinishedGame('easy', finished(100), true)
+
+    expect(unlocked).toEqual(['first_game'])
+    expect(records().unlockedAchievements).toEqual(['first_game'])
+  })
+
+  it('AC-03 a practice game that extends the day streak to 3 unlocks streak_3', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-29T05:00:00.000Z'), toFake: ['Date'] })
+    const yesterday = getDailyKey(new Date('2026-12-28T05:00:00.000Z'))
+    recordsMod.useRecordsStore.setState((s) => ({
+      records: { ...s.records, dayStreak: 2, lastPlayDate: yesterday },
+    }))
+
+    const unlocked = recordMod.recordFinishedGame('easy', finished(100), true)
+
+    expect(records().records.dayStreak).toBe(3)
+    expect(unlocked).toEqual(['first_game', 'streak_3'])
   })
 
   it('AC-04 updateRecords reports no new best for practice', () => {

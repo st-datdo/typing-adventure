@@ -117,6 +117,37 @@ describe('checkAchievements', () => {
   })
 })
 
+describe('practice games and skill achievements', () => {
+  const SKILL_IDS = ['perfect', 'three_star_all', 'combo_50', 'cps_5']
+  const LEVELS = ['easy', 'medium', 'hard'] as const
+  const qualifying = (overrides: Partial<HistoryEntry> = {}) =>
+    LEVELS.map((level) =>
+      makeHistory({ level, accuracy: 100, stars: 3, maxCombo: 50, cps: 5, ...overrides }),
+    )
+
+  it('AC-01 practice games alone unlock no skill achievement', () => {
+    expect(checkAchievements(makeRecords(), qualifying({ practice: true }), [])).toEqual([])
+  })
+
+  it('AC-02 the same numbers in normal games unlock all four', () => {
+    expect(checkAchievements(makeRecords(), qualifying(), [])).toEqual(SKILL_IDS)
+  })
+
+  it('AC-02 practice games mixed in do not block normal games', () => {
+    const history = [
+      ...qualifying({ practice: true, cps: 9, maxCombo: 90 }),
+      ...qualifying(),
+      ...qualifying({ practice: true }),
+    ]
+    expect(checkAchievements(makeRecords(), history, [])).toEqual(SKILL_IDS)
+  })
+
+  it.each(LEVELS)('AC-02 three_star_all stays locked when %s has 3 stars by practice', (level) => {
+    const history = qualifying().map((g) => (g.level === level ? { ...g, practice: true } : g))
+    expect(checkAchievements(makeRecords(), history, [])).toEqual(['perfect', 'combo_50', 'cps_5'])
+  })
+})
+
 describe('goal streak achievements', () => {
   it('DG-05 no goal streak unlocks nothing goal-related', () => {
     const result = checkAchievements(makeRecords(), [], [])

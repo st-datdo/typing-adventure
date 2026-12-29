@@ -4,15 +4,37 @@ import { prisma } from '@typing-adventure/db'
 
 const runId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 const userId = `it-ach-${runId}`
+const practiceUserId = `it-ach-practice-${runId}`
+let currentUserId = userId
 
 vi.mock('@/lib/auth', () => ({
-  getSessionUser: async () => ({ id: userId, email: `${userId}@int.test`, name: 'Ach' }),
+  getSessionUser: async () => ({
+    id: currentUserId,
+    email: `${currentUserId}@int.test`,
+    name: 'Ach',
+  }),
 }))
 
 const { POST } = await import('@/app/api/achievements/check/route')
 const { GET: getUser } = await import('@/app/api/users/[id]/route')
 
 const EXPECTED = ['first_game', 'perfect']
+const SKILL_IDS = ['combo_50', 'cps_5', 'perfect', 'three_star_all']
+
+const qualifyingGames = (gameMode: string) =>
+  ['easy', 'medium', 'hard'].map((level) => ({
+    userId: practiceUserId,
+    gameMode,
+    level,
+    wpm: 12,
+    cps: 5,
+    accuracy: 100,
+    score: 50,
+    stars: 3,
+    timeSeconds: 30,
+    wordCount: 5,
+    maxCombo: 50,
+  }))
 
 async function check(): Promise<string[]> {
   const res = await POST(
@@ -27,7 +49,7 @@ async function check(): Promise<string[]> {
 }
 
 async function cleanup() {
-  await prisma.user.deleteMany({ where: { id: userId } })
+  await prisma.user.deleteMany({ where: { id: { in: [userId, practiceUserId] } } })
 }
 
 beforeAll(async () => {
@@ -77,5 +99,23 @@ describe('integration: achievements', () => {
     const body = await res.json()
     const ids = body.data.achievements.map((a: { achievementId: string }) => a.achievementId)
     expect(ids.sort()).toEqual(EXPECTED)
+  })
+
+  it('AC-07 practice games unlock no skill achievement until classic games qualify', async () => {
+    currentUserId = practiceUserId
+    try {
+      await prisma.user.create({
+        data: { id: practiceUserId, name: 'Ach', email: `${practiceUserId}@int.test` },
+      })
+      await prisma.gameSession.createMany({
+        data: [...qualifyingGames('custom'), ...qualifyingGames('weakPractice')],
+      })
+      expect(await check()).toEqual([])
+
+      await prisma.gameSession.createMany({ data: qualifyingGames('classic') })
+      expect((await check()).sort()).toEqual(SKILL_IDS)
+    } finally {
+      currentUserId = userId
+    }
   })
 })
