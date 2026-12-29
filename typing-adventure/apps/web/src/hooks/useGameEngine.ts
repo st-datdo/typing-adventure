@@ -19,7 +19,7 @@ import { startTimeAttackTimer } from '@/lib/time-attack-timer'
 import { recordFinishedGame } from '@/lib/record-finished-game'
 import { claimFinishedGame } from '@/lib/finished-game-claims'
 
-export function useGameEngine() {
+export function useGameEngine(onKeyResult?: (char: string, isCorrect: boolean) => void) {
   const gameStore = useGameStore()
   const settings = useSettingsStore()
   const { play, playStep, playWrong, playComplete, playClick } = useSound()
@@ -79,6 +79,7 @@ export function useGameEngine() {
 
       const before = useGameStore.getState().gameState
       const { isCorrect, completedWord, isMilestone } = gameStore.handleKeypress(char)
+      onKeyResult?.(char, isCorrect)
 
       const celebration = useComboCelebrationStore.getState()
       const fx = useFxStore.getState()
@@ -133,6 +134,7 @@ export function useGameEngine() {
       playWrong,
       speakLetter,
       speakWord,
+      onKeyResult,
     ],
   )
 
