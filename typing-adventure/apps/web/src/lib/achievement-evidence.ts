@@ -1,9 +1,10 @@
 import { prisma } from '@typing-adventure/db'
 import type { Prisma } from '@typing-adventure/db'
-import { getDailyKey } from '@typing-adventure/game-engine'
+import { SESSION_MODES, getDailyKey, isPracticeSession } from '@typing-adventure/game-engine'
 import type { HistoryEntry, Level, UserRecord } from '@typing-adventure/game-engine'
 
 const LEVELS: Level[] = ['easy', 'medium', 'hard']
+const PRACTICE_MODES = SESSION_MODES.filter(isPracticeSession)
 const EMPTY_BEST = { easy: 0, medium: 0, hard: 0 }
 
 const SESSION_SELECT = {
@@ -25,7 +26,11 @@ const findTopSession = (
   where: Prisma.GameSessionWhereInput,
   orderBy: Prisma.GameSessionOrderByWithRelationInput,
 ): Promise<SessionEvidence | null> =>
-  prisma.gameSession.findFirst({ where, orderBy, select: SESSION_SELECT })
+  prisma.gameSession.findFirst({
+    where: { ...where, gameMode: { notIn: PRACTICE_MODES } },
+    orderBy,
+    select: SESSION_SELECT,
+  })
 
 export const SESSION_EVIDENCE_QUERIES: Record<
   string,

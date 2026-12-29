@@ -137,10 +137,11 @@ export function checkAchievements(
   history: HistoryEntry[],
   unlockedIds: string[],
 ): string[] {
+  const rankedHistory = history.filter((g) => !g.practice)
   const newUnlocks: string[] = []
   for (const ach of ACHIEVEMENTS) {
     if (unlockedIds.includes(ach.id)) continue
-    if (ach.check(records, history)) {
+    if (ach.check(records, rankedHistory)) {
       newUnlocks.push(ach.id)
     }
   }
