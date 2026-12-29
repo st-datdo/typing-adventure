@@ -99,6 +99,18 @@ type Panel =
 const HIDDEN_INPUT_PAD = ' '
 
 export function GameEngine() {
+  const flashIdRef = useRef(0)
+  const [lastKeyFlash, setLastKeyFlash] = useState<{
+    key: string
+    correct: boolean
+    id: number
+  } | null>(null)
+  const doFlash = useCallback((char: string, isCorrect: boolean) => {
+    const keyName = char === ' ' ? ' ' : char.toLowerCase()
+    flashIdRef.current++
+    setLastKeyFlash({ key: keyName, correct: isCorrect, id: flashIdRef.current })
+  }, [])
+
   const {
     gameState,
     result,
@@ -107,7 +119,7 @@ export function GameEngine() {
     handleBackspace,
     playAgain,
     hiddenInputRef,
-  } = useGameEngine()
+  } = useGameEngine(doFlash)
 
   const { data: session } = useSession()
   const userId = session?.user?.id ?? null
@@ -141,12 +153,6 @@ export function GameEngine() {
       }),
     [],
   )
-  const flashIdRef = useRef(0)
-  const [lastKeyFlash, setLastKeyFlash] = useState<{
-    key: string
-    correct: boolean
-    id: number
-  } | null>(null)
   const [selectedWordPackId, setSelectedWordPackId] = useState<string | null>(null)
   const [selectedWordPackWords, setSelectedWordPackWords] = useState<string[] | undefined>(
     undefined,
@@ -229,17 +235,6 @@ export function GameEngine() {
     }
   }, [breakPlayedMinutes, showCelebration, navOpen, panel])
 
-  // Flash key helper — reads fresh state from store
-  const doFlash = useCallback((char: string) => {
-    const { gameState: gs } = useGameStore.getState()
-    const expected = gs.text[gs.currentIndex]
-    if (expected === undefined) return
-    const isCorrect = char === expected
-    const keyName = char === ' ' ? ' ' : char.toLowerCase()
-    flashIdRef.current++
-    setLastKeyFlash({ key: keyName, correct: isCorrect, id: flashIdRef.current })
-  }, [])
-
   // Keyboard input
   useEffect(() => {
     const padHiddenInput = () => {
@@ -263,7 +258,6 @@ export function GameEngine() {
         if (inputEvent.inputType === 'deleteContentBackward') {
           handleBackspace()
         } else if (data && data.length === 1) {
-          doFlash(data)
           handleKeypress(data)
         }
       }
@@ -288,7 +282,6 @@ export function GameEngine() {
       }
       if (!shouldCaptureSpace(input)) return
       e.preventDefault()
-      doFlash(' ')
       handleKeypress(' ')
     }
 
@@ -302,7 +295,7 @@ export function GameEngine() {
       input?.removeEventListener('compositionstart', blockIme)
       document.removeEventListener('keydown', handleKeydown)
     }
-  }, [handleKeypress, handleBackspace, gameState.isFinished, panel, navOpen, doFlash])
+  }, [handleKeypress, handleBackspace, gameState.isFinished, panel, navOpen])
 
   // Auto-focus
   const focusInput = useCallback(() => {
